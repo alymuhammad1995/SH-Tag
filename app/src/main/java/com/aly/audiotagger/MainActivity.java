@@ -47,6 +47,9 @@ public class MainActivity extends Activity {
     private long playlistId;
     private String playlistName = "";
     private long originPlaylistId;
+    private TextView coverStatus;
+    private volatile boolean coverRunning;
+    private volatile boolean coverStop;
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private int originTab = TAB_SONGS;
@@ -313,6 +316,93 @@ public class MainActivity extends Activity {
         return R.string.tab_songs;
     }
 
+
+
+    /**
+     * Fetches one cover per album for the current selection: three lookups at a time, a hard
+     * ceiling on the run, a live progress line, and a stop that only stops new work.
+     */
+    private void fetchBatchCovers(final TextView button) {
+        if (selected.isEmpty()) {
+            Toast.makeText(this, s(R.string.pick_files_first), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final java.util.List<String> paths = new ArrayList<String>(selected);
+        coverRunning = true;
+        coverStop = false;
+        button.setText(s(R.string.fetch_stop));
+        coverStatus.setText(s(R.string.fetch_running));
+
+        final java.util.LinkedHashMap<String, java.util.List<AudioRepo.Item>> groups =
+                new java.util.LinkedHashMap<String, java.util.List<AudioRepo.Item>>();
+        for (AudioRepo.Item it : all) {
+            if (!paths.contains(it.path) || it.hasCover) continue;
+            String key = CoverFetch.albumKey(it.artist, it.album);
+            java.util.List<AudioRepo.Item> g = groups.get(key);
+            if (g == null) { g = new ArrayList<AudioRepo.Item>(); groups.put(key, g); }
+            g.add(it);
+        }
+        if (groups.isEmpty()) {
+            coverRunning = false;
+            button.setText(s(R.string.fetch_covers));
+            coverStatus.setText(s(R.string.fetch_covers_hint));
+            return;
+        }
+        final long deadline = System.currentTimeMillis() + 90000L;
+        final java.util.concurrent.atomic.AtomicInteger albums = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger covered = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger missed = new java.util.concurrent.atomic.AtomicInteger();
+        final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger(groups.size());
+        final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
+
+        for (final java.util.List<AudioRepo.Item> group : groups.values()) {
+            pool.execute(new Runnable() {
+                public void run() {
+                    try {
+                        if (coverStop || System.currentTimeMillis() > deadline) return;
+                        AudioRepo.Item first = group.get(0);
+                        CoverFetch.Hit hit = CoverFetch.resolve(MainActivity.this, first.artist, first.album, first.title);
+                        albums.incrementAndGet();
+                        if (hit.image == null) { missed.incrementAndGet(); return; }
+                        for (AudioRepo.Item it : group) {
+                            if (coverStop) break;
+                            try {
+                                java.io.File f = new java.io.File(it.path);
+                                BackupStore.save(MainActivity.this, f);
+                                com.aly.audiotagger.core.TagData want = new com.aly.audiotagger.core.TagData();
+                                want.partial = true;
+                                want.cover = hit.image;
+                                want.coverMime = CoverFetch.mimeOf(hit.image);
+                                com.aly.audiotagger.core.TagEngine.write(f, want);
+                                MediaRefresh.scan(MainActivity.this, it.path);
+                                covered.incrementAndGet();
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    } finally {
+                        final int left = pending.decrementAndGet();
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                if (coverStatus != null && coverRunning) {
+                                    coverStatus.setText(getString(R.string.fetch_progress, covered.get(), left));
+                                }
+                                if (left == 0) finishCoverRun(button, albums.get(), covered.get(), missed.get());
+                            }
+                        });
+                    }
+                }
+            });
+        }
+        pool.shutdown();
+    }
+
+    private void finishCoverRun(TextView button, int albums, int covered, int missed) {
+        coverRunning = false;
+        coverStop = false;
+        if (button != null) button.setText(s(R.string.fetch_covers));
+        if (coverStatus != null) coverStatus.setText(getString(R.string.fetch_done, albums, covered, missed));
+        if (hasRead()) load();
+    }
 
     // ------------------------------------------------------------ playlists
 
@@ -1391,6 +1481,24 @@ public class MainActivity extends Activity {
         bCoverHint.setGravity(Gravity.CENTER);
         bCoverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(bCoverHint);
+
+        coverStatus = Fmt.text(this, s(R.string.fetch_covers_hint), 13, Fmt.MUTED, false);
+        coverStatus.setGravity(Gravity.CENTER);
+        coverStatus.setPadding(0, Fmt.dp(this, 8), 0, 0);
+        coverCard.addView(coverStatus);
+        final TextView coverBtn = Fmt.text(this, s(R.string.fetch_covers), 15, 0xFFFFFFFF, true);
+        coverBtn.setGravity(Gravity.CENTER);
+        coverBtn.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        coverBtn.setBackground(Fmt.round(Fmt.PRIMARY, 12, this));
+        coverBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (coverRunning) { coverStop = true; return; }
+                fetchBatchCovers(coverBtn);
+            }
+        });
+        LinearLayout.LayoutParams cbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        cbp.topMargin = Fmt.dp(this, 10);
+        coverCard.addView(coverBtn, cbp);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);

@@ -245,4 +245,12 @@
     <string name="delete_word">Delete</string>
     <string name="playlist_none">No playlists yet. Create one first.</string>
     <string name="playlist_empty">This playlist is empty</string>
+    <string name="cover_found_from">Cover found on %1$s</string>
+    <string name="fetch_covers">Fetch covers</string>
+    <string name="fetch_covers_hint">Looks up each album once and applies the cover to its songs that have none.</string>
+    <string name="fetch_running">Fetching album covers…</string>
+    <string name="fetch_stopped">Stopped. Files already written are done.</string>
+    <string name="fetch_done">Done: %1$d albums, %2$d files covered, %3$d albums with no match.</string>
+    <string name="fetch_stop">Stop</string>
+    <string name="fetch_progress">%1$d files covered, %2$d albums to go</string>
 </resources>

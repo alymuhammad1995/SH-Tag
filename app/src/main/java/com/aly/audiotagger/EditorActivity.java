@@ -1002,9 +1002,14 @@ public class EditorActivity extends Activity {
         status.setText(s(R.string.fetching_cover));
         io.execute(new Runnable() {
             public void run() {
-                final java.util.List<CoverFetch.Candidate> found = CoverFetch.find(artist, album, title);
+                final CoverFetch.Hit hit = CoverFetch.resolve(EditorActivity.this, artist, album, title);
                 runOnUiThread(new Runnable() {
                     public void run() {
+                        if (hit.image != null) {
+                            applyCoverBytes(hit.image, hit.source);
+                            return;
+                        }
+                        final java.util.List<CoverFetch.Candidate> found = hit.candidates;
                         if (found.isEmpty()) {
                             status.setText(s(R.string.cover_not_found));
                             Sheet.message(EditorActivity.this, s(R.string.pick_cover), s(R.string.cover_not_found_body));
@@ -1050,6 +1055,18 @@ public class EditorActivity extends Activity {
             public void onClick(View v) { h.dismiss(); }
         }));
         h.dialog.show();
+    }
+
+    private void applyCoverBytes(byte[] img, String source) {
+        newCover = img;
+        newCoverMime = CoverFetch.mimeOf(img);
+        removeCover = false;
+        shownCover = img;
+        cover.setImageBitmap(BitmapFactory.decodeByteArray(img, 0, img.length));
+        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, img.length / 1024)));
+        status.setText(source == null || source.length() == 0
+                ? s(R.string.cover_found)
+                : getString(R.string.cover_found_from, source));
     }
 
     private void chooseCover(final CoverFetch.Candidate c) {
