@@ -386,7 +386,7 @@ public class MainActivity extends Activity {
                                 if (coverStatus != null && coverRunning) {
                                     coverStatus.setText(getString(R.string.fetch_progress, covered.get(), left));
                                 }
-                                if (left == 0) finishCoverRun(button, albums.get(), covered.get(), missed.get());
+                                if (left == 0) finishCoverRun(button, albums.get(), covered.get(), missed.get(), coverStop);
                             }
                         });
                     }
@@ -396,11 +396,15 @@ public class MainActivity extends Activity {
         pool.shutdown();
     }
 
-    private void finishCoverRun(TextView button, int albums, int covered, int missed) {
+    private void finishCoverRun(TextView button, int albums, int covered, int missed, boolean stopped) {
         coverRunning = false;
         coverStop = false;
         if (button != null) button.setText(s(R.string.fetch_covers));
-        if (coverStatus != null) coverStatus.setText(getString(R.string.fetch_done, albums, covered, missed));
+        if (coverStatus != null) {
+            coverStatus.setText(stopped
+                    ? getString(R.string.fetch_stopped) + " " + getString(R.string.fetch_done, albums, covered, missed)
+                    : getString(R.string.fetch_done, albums, covered, missed));
+        }
         if (hasRead()) load();
     }
 
