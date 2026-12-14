@@ -674,12 +674,14 @@ public class MainActivity extends Activity {
             col.setOrientation(LinearLayout.VERTICAL);
             TextView t = Fmt.text(MainActivity.this, it.title, 15, Fmt.TEXT, true);
             t.setMaxLines(1);
+            t.setGravity(LocaleHelper.isRtl(MainActivity.this) ? Gravity.RIGHT : Gravity.LEFT);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(t);
             String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
             if (it.album.length() > 0) sub += " • " + it.album;
             TextView s = Fmt.text(MainActivity.this, sub, 13, Fmt.MUTED, false);
             s.setMaxLines(1);
+            s.setGravity(LocaleHelper.isRtl(MainActivity.this) ? Gravity.RIGHT : Gravity.LEFT);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             s.setPadding(0, Fmt.dp(MainActivity.this, 2), 0, 0);
             col.addView(s);
@@ -741,12 +743,15 @@ public class MainActivity extends Activity {
         }
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
+        int startG = LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT;
         TextView t = Fmt.text(this, g.title, 15, Fmt.TEXT, true);
         t.setMaxLines(1);
+        t.setGravity(startG);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(t);
         TextView sub = Fmt.text(this, g.sub, 13, Fmt.MUTED, false);
         sub.setMaxLines(1);
+        sub.setGravity(startG);
         sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
         sub.setPadding(0, Fmt.dp(this, 2), 0, 0);
         col.addView(sub);

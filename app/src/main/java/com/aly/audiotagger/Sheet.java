@@ -115,13 +115,16 @@ final class Sheet {
         if (left != null) row.addView(left);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);
+        int startGravity = LocaleHelper.isRtl(c) ? Gravity.RIGHT : Gravity.LEFT;
         TextView t = Fmt.text(c, main, Fmt.T_SUB, Fmt.TEXT, true);
         t.setMaxLines(1);
+        t.setGravity(startGravity);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(t);
         if (sub != null && sub.length() > 0) {
             TextView s = Fmt.text(c, sub, Fmt.T_FOOT, Fmt.MUTED, false);
             s.setMaxLines(1);
+            s.setGravity(startGravity);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(s);
         }
