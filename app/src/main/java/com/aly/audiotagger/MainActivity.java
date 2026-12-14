@@ -39,14 +39,16 @@ import java.util.Set;
 
 public class MainActivity extends Activity {
 
-    private static final int TAB_SONGS = 0, TAB_BATCH = 1, TAB_SETTINGS = 2;
+    private static final int TAB_SONGS = 0, TAB_ALBUM = 1, TAB_ARTIST = 2, TAB_SETTINGS = 3;
     private int tab = TAB_SONGS;
     private int barInset;
-    private final android.widget.ImageView[] tabIcons = new android.widget.ImageView[3];
-    private final android.view.View[] tabPills = new android.view.View[3];
+    private final android.widget.ImageView[] tabIcons = new android.widget.ImageView[4];
+    private final android.view.View[] tabPills = new android.view.View[4];
+    private boolean batchOpen, folderMode;
+    private int originTab = TAB_SONGS;
 
     private FrameLayout content;
-    private final TextView[] tabButtons = new TextView[3];
+    private final TextView[] tabButtons = new TextView[4];
 
     // songs tab
     private ListView list;
@@ -87,7 +89,6 @@ public class MainActivity extends Activity {
     private String browseMode = "songs";
     private String openGroup;
     private final List<Group> groups = new ArrayList<Group>();
-    private final java.util.Map<String, TextView> modeBtns = new java.util.HashMap<String, TextView>();
     private TextView groupBack, selBtn, navTitle, largeTitle;
     private final java.util.Map<String, TextView> chips = new java.util.HashMap<String, TextView>();
     private int hiddenBySize;
@@ -117,8 +118,8 @@ public class MainActivity extends Activity {
      * and only then leave the app.
      */
     private void goBack() {
-        if (tab != TAB_SONGS) {
-            showTab(TAB_SONGS);
+        if (batchOpen) {
+            showTab(originTab);
             return;
         }
         if (openGroup != null) {
@@ -131,6 +132,10 @@ public class MainActivity extends Activity {
             selecting = false;
             selected.clear();
             refreshSelection();
+            return;
+        }
+        if (tab != TAB_SONGS) {
+            showTab(TAB_SONGS);
             return;
         }
         finish();
@@ -169,9 +174,9 @@ public class MainActivity extends Activity {
         capsule.setCornerRadius(Fmt.dp(this, 32));
         bar.setBackground(capsule);
         bar.setElevation(Fmt.dp(this, 8));
-        String[] labels = {s(R.string.tab_songs), s(R.string.tab_batch), s(R.string.tab_settings)};
-        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
-        for (int i = 0; i < 3; i++) {
+        String[] labels = {s(R.string.tab_songs), s(R.string.tab_album), s(R.string.tab_artist), s(R.string.tab_settings)};
+        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_artist, R.drawable.ic_tab_settings};
+        for (int i = 0; i < 4; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -218,7 +223,12 @@ public class MainActivity extends Activity {
 
     private void showTab(int idx) {
         tab = idx;
-        for (int i = 0; i < 3; i++) {
+        batchOpen = false;
+        openGroup = null;
+        if (idx == TAB_ALBUM) browseMode = "album";
+        else if (idx == TAB_ARTIST) browseMode = "artist";
+        else if (idx == TAB_SONGS) browseMode = folderMode ? "folder" : "songs";
+        for (int i = 0; i < 4; i++) {
             boolean on = i == idx;
             int col = on ? Fmt.PRIMARY : Fmt.MUTED;
             tabButtons[i].setTextColor(col);
@@ -230,17 +240,36 @@ public class MainActivity extends Activity {
             tabPills[i].setBackground(pill);
         }
         content.removeAllViews();
-        View v;
-        if (idx == TAB_SONGS) v = buildSongsTab();
-        else if (idx == TAB_BATCH) v = buildBatchTab();
-        else v = buildSettingsTab();
-        content.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        if (idx == TAB_SONGS) {
-            updatePermCard();
-            if (hasRead()) load();
+        if (idx == TAB_SETTINGS) {
+            content.addView(buildSettingsTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            refreshExclusions();
+            return;
         }
-        if (idx == TAB_BATCH) refreshBatchCount();
-        if (idx == TAB_SETTINGS) refreshExclusions();
+        content.addView(buildListTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        updatePermCard();
+        if (hasRead()) load();
+    }
+
+    /** Batch is a screen pushed from a selection, not a tab; it remembers where it came from. */
+    private void showBatch() {
+        if (selected.isEmpty()) return;
+        batchOpen = true;
+        originTab = tab;
+        content.removeAllViews();
+        content.addView(buildBatchTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        refreshBatchCount();
+    }
+
+    private int emptyTextRes() {
+        if ("album".equals(browseMode)) return R.string.empty_albums;
+        if ("artist".equals(browseMode)) return R.string.empty_artists;
+        return R.string.empty_none;
+    }
+
+    private int listTitleRes() {
+        if ("album".equals(browseMode)) return R.string.tab_album;
+        if ("artist".equals(browseMode)) return R.string.tab_artist;
+        return R.string.tab_songs;
     }
 
     private LinearLayout header(String title, String sub) {
@@ -262,7 +291,7 @@ public class MainActivity extends Activity {
     }
 
     /** Nav bar: the large title shrinks and hands over to a small one as the list scrolls. */
-    private FrameLayout topBar() {
+    private FrameLayout topBar(int titleRes) {
         FrameLayout wrap = new FrameLayout(this);
         wrap.setBackgroundColor(Fmt.BG);
         LinearLayout bar = new LinearLayout(this);
@@ -270,10 +299,26 @@ public class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         int p = Fmt.dp(this, 16);
         bar.setPadding(p, 0, p, 0);
-        largeTitle = Fmt.text(this, s(R.string.app_name), 34, Fmt.TEXT, true);
+        largeTitle = Fmt.text(this, s(titleRes), 34, Fmt.TEXT, true);
         largeTitle.setSingleLine(true);
         largeTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(largeTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (tab == TAB_SONGS) {
+            android.widget.ImageButton folderBtn = new android.widget.ImageButton(this);
+            folderBtn.setImageResource(R.drawable.ic_folder);
+            folderBtn.setColorFilter(folderMode ? Fmt.PRIMARY : Fmt.MUTED);
+            folderBtn.setBackgroundColor(0x00000000);
+            folderBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+            folderBtn.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    folderMode = !folderMode;
+                    openGroup = null;
+                    browseMode = folderMode ? "folder" : "songs";
+                    showTab(TAB_SONGS);
+                }
+            });
+            bar.addView(folderBtn);
+        }
         android.widget.ImageButton searchBtn = new android.widget.ImageButton(this);
         searchBtn.setImageResource(R.drawable.ic_search);
         searchBtn.setColorFilter(Fmt.PRIMARY);
@@ -352,46 +397,6 @@ public class MainActivity extends Activity {
                 if (bg != null) bg.setAlpha((int) (255 * p));
             }
         });
-    }
-
-    /** اغاني / ألبوم / فنان / مجلد: plain text, a step lighter than the filter chips. */
-    private LinearLayout browseBar() {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        int p = Fmt.dp(this, 16);
-        row.setPadding(p, Fmt.dp(this, 2), p, Fmt.dp(this, 2));
-        String[] keys = {"songs", "album", "artist", "folder"};
-        int[] labels = {R.string.mode_songs, R.string.mode_album, R.string.mode_artist, R.string.mode_folder};
-        modeBtns.clear();
-        for (int i = 0; i < 4; i++) {
-            final String key = keys[i];
-            TextView t = Fmt.text(this, s(labels[i]), 15, Fmt.MUTED, false);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
-            t.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    if (key.equals(browseMode)) return;
-                    browseMode = key;
-                    openGroup = null;
-                    Prefs.setBrowseMode(MainActivity.this, key);
-                    updateBrowseUi();
-                    filter(search == null ? "" : search.getText().toString());
-                }
-            });
-            modeBtns.put(key, t);
-            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        updateBrowseUi();
-        return row;
-    }
-
-    private void updateBrowseUi() {
-        for (java.util.Map.Entry<String, TextView> e : modeBtns.entrySet()) {
-            boolean on = e.getKey().equals(browseMode);
-            e.getValue().setTextColor(on ? Fmt.PRIMARY : Fmt.MUTED);
-            e.getValue().setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
-        }
     }
 
     private android.widget.ImageView chevron() {
@@ -477,13 +482,11 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ songs tab
 
-    private View buildSongsTab() {
-        browseMode = Prefs.browseMode(this);
+    private View buildListTab() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
-        root.addView(topBar());
-        root.addView(browseBar());
+        root.addView(topBar(listTitleRes()));
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -541,7 +544,7 @@ public class MainActivity extends Activity {
         batchBtn.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
         batchBtn.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
         batchBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showTab(1); }
+            public void onClick(View v) { showBatch(); }
         });
         LinearLayout.LayoutParams bbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bbp.setMarginEnd(Fmt.dp(this, 8));
@@ -609,13 +612,6 @@ public class MainActivity extends Activity {
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (!selecting && grouping()) {
-                    browseMode = "songs";
-                    openGroup = null;
-                    Prefs.setBrowseMode(MainActivity.this, "songs");
-                    updateBrowseUi();
-                    filter(search == null ? "" : search.getText().toString());
-                }
                 selecting = !selecting;
                 if (!selecting) selected.clear();
                 refreshSelection();
@@ -635,7 +631,7 @@ public class MainActivity extends Activity {
         emptyIcon.setColorFilter(Fmt.MUTED);
         LinearLayout.LayoutParams eip = new LinearLayout.LayoutParams(Fmt.dp(this, 56), Fmt.dp(this, 56));
         emptyBox.addView(emptyIcon, eip);
-        TextView emptyText = Fmt.text(this, s(R.string.empty_none), 15, Fmt.TEXT, true);
+        TextView emptyText = Fmt.text(this, s(emptyTextRes()), 15, Fmt.TEXT, true);
         emptyText.setGravity(Gravity.CENTER);
         emptyText.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 14));
         emptyBox.addView(emptyText);
@@ -664,6 +660,7 @@ public class MainActivity extends Activity {
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int pos, long id) {
                 if (grouping()) {
+                    if (selecting) { toggleGroup(groups.get(pos).key); return; }
                     openGroup = groups.get(pos).key;
                     filter(search == null ? "" : search.getText().toString());
                     list.setSelection(0);
@@ -968,6 +965,16 @@ public class MainActivity extends Activity {
         frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52), Gravity.TOP));
         attachCollapse(sc, bar);
         root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        android.widget.ImageView backIc = new android.widget.ImageView(this);
+        backIc.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_left);
+        backIc.setColorFilter(Fmt.PRIMARY);
+        backIc.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { goBack(); }
+        });
+        FrameLayout.LayoutParams bic = new FrameLayout.LayoutParams(Fmt.dp(this, 24), Fmt.dp(this, 24));
+        bic.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        bic.setMarginStart(Fmt.dp(this, 14));
+        bar.addView(backIc, bic);
 
         bResultCard = new LinearLayout(this);
         bResultCard.setOrientation(LinearLayout.VERTICAL);
@@ -989,6 +996,16 @@ public class MainActivity extends Activity {
             }
         });
         bResultCard.addView(detailsToggle);
+        TextView doneBtn = Fmt.text(this, s(R.string.batch_done_btn), 15, 0xFFFFFFFF, true);
+        doneBtn.setGravity(Gravity.CENTER);
+        doneBtn.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        doneBtn.setBackground(Fmt.round(Fmt.PRIMARY, 12, this));
+        doneBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { goBack(); }
+        });
+        LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        dlp.topMargin = Fmt.dp(this, 12);
+        bResultCard.addView(doneBtn, dlp);
         bResultCard.setVisibility(View.GONE);
         root.addView(bResultCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -1851,6 +1868,18 @@ public class MainActivity extends Activity {
         list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);
         if (groupBack != null) groupBack.setVisibility(openGroup == null ? View.GONE : View.VISIBLE);
         if (selBtn != null) selBtn.setVisibility(View.VISIBLE);
+        refreshSelection();
+    }
+
+    /** Selects or clears every track in one album/artist/folder group. */
+    private void toggleGroup(String key) {
+        java.util.List<String> paths = new java.util.ArrayList<String>();
+        for (AudioRepo.Item it : shown) {
+            if (key.equals(groupKey(it))) paths.add(it.path);
+        }
+        if (paths.isEmpty()) return;
+        if (selected.containsAll(paths)) selected.removeAll(paths);
+        else selected.addAll(paths);
         refreshSelection();
     }
 

@@ -132,10 +132,6 @@
     <string name="cover_not_found_body">No matching cover found. Check the artist and album, make sure you are online, and try again.</string>
     <string name="batch_stop">Stop</string>
     <string name="batch_stopped">Stopped after %1$d of %2$d. The rest were not touched.</string>
-    <string name="mode_songs">Songs</string>
-    <string name="mode_album">Albums</string>
-    <string name="mode_artist">Artists</string>
-    <string name="mode_folder">Folders</string>
     <string name="unknown_album">Unknown album</string>
     <string name="skip_rec_hint">Voice recordings and recorder calls stay out of the list.</string>
     <string name="skip_rec_none">No recordings are hidden.</string>
@@ -200,4 +196,9 @@
     <string name="remember_sort_hint">The sort you pick stays as it is when you open the app again.</string>
     <string name="licences_body">This app was written for you. It uses only the standard Android libraries, no third-party packages, and all of its code is on GitHub.</string>
     <string name="version_value">1.0 (test build)</string>
+    <string name="tab_album">Albums</string>
+    <string name="tab_artist">Artists</string>
+    <string name="batch_done_btn">Done</string>
+    <string name="empty_albums">No albums yet</string>
+    <string name="empty_artists">No artists yet</string>
 </resources>

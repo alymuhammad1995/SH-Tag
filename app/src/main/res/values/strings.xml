@@ -132,10 +132,6 @@
     <string name="cover_not_found_body">مالقيناش غلاف مناسب. اتأكد إن الفنان والألبوم مكتوبين صح وإن النت شغال، وجرّب تاني.</string>
     <string name="batch_stop">إيقاف</string>
     <string name="batch_stopped">اتوقف بعد %1$d من %2$d. الباقي ماتلمسش.</string>
-    <string name="mode_songs">أغاني</string>
-    <string name="mode_album">ألبوم</string>
-    <string name="mode_artist">فنان</string>
-    <string name="mode_folder">مجلد</string>
     <string name="unknown_album">ألبوم غير معروف</string>
     <string name="skip_rec_hint">تسجيلات الصوت ومكالمات المسجل متشالة من القائمة.</string>
     <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
@@ -232,4 +228,9 @@
     <string name="remember_sort_hint">الترتيب اللي تختاره يفضل زي ما هو لما تفتح التطبيق تاني.</string>
     <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، من غير أي مكتبة خارجية، وكل الكود بتاعه موجود على GitHub.</string>
     <string name="version_value">1.0 (نسخة تجريبية)</string>
+    <string name="tab_album">ألبوم</string>
+    <string name="tab_artist">فنان</string>
+    <string name="batch_done_btn">تم</string>
+    <string name="empty_albums">مفيش ألبومات</string>
+    <string name="empty_artists">مفيش فنانين</string>
 </resources>
