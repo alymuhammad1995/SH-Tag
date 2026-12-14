@@ -37,7 +37,11 @@ final class AudioRepo {
         return false;
     }
 
-    private static final java.util.Map<String, Boolean> COVER_CACHE = new java.util.HashMap<String, Boolean>();
+    private static final java.util.Map<String, Boolean> COVER_CACHE = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
+
+    static boolean coverKnown(String path, long size) {
+        return COVER_CACHE.containsKey(path + ":" + size);
+    }
 
     /** Real tag read: does the file actually carry an embedded picture? Cached per path+size. */
     static boolean realHasCover(String path, long size) {
@@ -118,7 +122,8 @@ final class AudioRepo {
                             MediaStore.Audio.Media._ID + "=?", new String[]{String.valueOf(it.id)}); } catch (Throwable ignored) {}
                     continue;
                 }
-                it.hasCover = realHasCover(it.path, it.size);
+                Boolean known = COVER_CACHE.get(it.path + ":" + it.size);
+                it.hasCover = known != null && known.booleanValue();
                 out.add(it);
             }
         } catch (Throwable ignored) {

@@ -72,6 +72,7 @@ public class MainActivity extends Activity {
     private LinearLayout exList;
     private TextView minSizeInfo;
     private TextView minSizeHint;
+    private View sizeStepRow;
     private String quickFilter = "all";
     private final java.util.Map<String, TextView> chips = new java.util.HashMap<String, TextView>();
     private int hiddenBySize;
@@ -831,6 +832,7 @@ public class MainActivity extends Activity {
                 Prefs.setMinSizeOn(MainActivity.this, on);
                 sizeToggle.setText(on ? s(R.string.min_size_on) : s(R.string.min_size_off));
                 sizeToggle.setBackground(on ? Fmt.round(Fmt.PRIMARY, 10, MainActivity.this) : Fmt.round(Fmt.MUTED, 10, MainActivity.this));
+                updateSizeUi();
                 load();
             }
         });
@@ -872,6 +874,7 @@ public class MainActivity extends Activity {
         stepRow.addView(minus);
         stepRow.addView(kbValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         stepRow.addView(plus);
+        sizeStepRow = stepRow;
         lib.addView(stepRow, stp);
 
         minSizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 13, Fmt.MUTED, false);
@@ -880,6 +883,7 @@ public class MainActivity extends Activity {
         minSizeInfo = Fmt.text(this, getString(R.string.min_size_hidden, hiddenBySize), 13, Fmt.PRIMARY, true);
         minSizeInfo.setPadding(0, Fmt.dp(this, 4), 0, 0);
         lib.addView(minSizeInfo);
+        updateSizeUi();
 
         TextView exclHint = Fmt.text(this, s(R.string.excluded_hint), 13, Fmt.MUTED, false);
         exclHint.setPadding(0, Fmt.dp(this, 16), 0, Fmt.dp(this, 4));
@@ -1118,10 +1122,41 @@ public class MainActivity extends Activity {
                         all.addAll(kept);
                         if (minSizeInfo != null) minSizeInfo.setText(getString(R.string.min_size_hidden, hiddenBySize));
                         filter(search == null ? "" : search.getText().toString());
+                        scanCovers(new ArrayList<AudioRepo.Item>(kept));
                     }
                 });
             }
         }).start();
+    }
+
+    private int scanGeneration = 0;
+
+    /** Reads cover flags in the background, newest rows first, and refreshes counts as it goes. */
+    private void scanCovers(final List<AudioRepo.Item> items) {
+        final int gen = ++scanGeneration;
+        new Thread(new Runnable() {
+            public void run() {
+                int sinceRefresh = 0;
+                for (final AudioRepo.Item it : items) {
+                    if (gen != scanGeneration) return;
+                    if (AudioRepo.coverKnown(it.path, it.size)) continue;
+                    it.hasCover = AudioRepo.realHasCover(it.path, it.size);
+                    if (++sinceRefresh >= 20) {
+                        sinceRefresh = 0;
+                        refreshAfterScan(gen);
+                    }
+                }
+                refreshAfterScan(gen);
+            }
+        }).start();
+    }
+
+    private void refreshAfterScan(final int gen) {
+        runOnUiThread(new Runnable() {
+            public void run() {
+                if (gen == scanGeneration) filter(search == null ? "" : search.getText().toString());
+            }
+        });
     }
 
     private void filter(String q) {
@@ -1179,6 +1214,20 @@ public class MainActivity extends Activity {
         t.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         t.setBackground(on ? Fmt.round(Fmt.CARD, 7, this) : null);
         t.setElevation(on ? Fmt.dp(this, 2) : 0);
+    }
+
+    private void updateSizeUi() {
+        boolean on = Prefs.minSizeOn(this);
+        if (sizeStepRow != null) {
+            sizeStepRow.setAlpha(on ? 1f : 0.35f);
+            sizeStepRow.setEnabled(on);
+            if (sizeStepRow instanceof ViewGroup) {
+                ViewGroup g = (ViewGroup) sizeStepRow;
+                for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).setEnabled(on);
+            }
+        }
+        if (minSizeHint != null) minSizeHint.setText(on ? getString(R.string.min_size_hint, Prefs.minSizeKb(this)) : s(R.string.min_size_off_hint));
+        if (minSizeInfo != null) minSizeInfo.setVisibility(on ? View.VISIBLE : View.GONE);
     }
 
     private void pickSort() {
