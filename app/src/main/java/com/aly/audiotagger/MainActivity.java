@@ -160,15 +160,19 @@ public class MainActivity extends Activity {
         content.setClipToPadding(false);
         root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
+        final int navInset = navBarHeight();
+        final int barTop = Fmt.dp(this, 56);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-        pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-        pill.setColor(Fmt.DARK ? Fmt.CARD : 0xFFFFFFFF);
-        pill.setCornerRadius(Fmt.dp(this, 32));
-        bar.setBackground(pill);
-        bar.setElevation(Fmt.dp(this, 8));
+        bar.setPadding(Fmt.dp(this, 4), 0, Fmt.dp(this, 4), navInset);
+        android.graphics.drawable.GradientDrawable shellBg = new android.graphics.drawable.GradientDrawable();
+        shellBg.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        shellBg.setColor(Fmt.DARK ? Fmt.CARD : 0xFFFFFFFF);
+        float tr = Fmt.dp(this, 26);
+        shellBg.setCornerRadii(new float[]{tr, tr, tr, tr, 0, 0, 0, 0});
+        bar.setBackground(shellBg);
+        bar.setElevation(Fmt.dp(this, 10));
         String[] labels = {s(R.string.tab_songs), s(R.string.tab_batch), s(R.string.tab_settings)};
         int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
         for (int i = 0; i < 3; i++) {
@@ -185,7 +189,7 @@ public class MainActivity extends Activity {
             icp.gravity = Gravity.CENTER;
             holder.addView(ic, icp);
             tabPills[i] = holder;
-            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 28));
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 26));
             item.addView(holder, hlp);
 
             TextView label = Fmt.text(this, labels[i], 11, Fmt.MUTED, false);
@@ -199,11 +203,11 @@ public class MainActivity extends Activity {
             });
             bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 64));
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, barTop + navInset);
         blp.gravity = Gravity.BOTTOM;
-        blp.setMargins(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12) + navBarHeight());
+        blp.setMargins(Fmt.dp(this, 12), 0, Fmt.dp(this, 12), 0);
         root.addView(bar, blp);
-        barInset = Fmt.dp(this, 64) + Fmt.dp(this, 12) + navBarHeight();
+        barInset = barTop + navInset;
         content.setPadding(0, 0, 0, barInset);
         root.setFocusableInTouchMode(true);
         root.requestFocus();
@@ -223,11 +227,6 @@ public class MainActivity extends Activity {
             int col = on ? Fmt.PRIMARY : Fmt.MUTED;
             tabButtons[i].setTextColor(col);
             tabIcons[i].setColorFilter(col);
-            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-            pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            pill.setCornerRadius(Fmt.dp(this, 14));
-            pill.setColor(on ? (0x1F000000 | (Fmt.PRIMARY & 0xFFFFFF)) : 0x00000000);
-            tabPills[i].setBackground(pill);
         }
         content.removeAllViews();
         View v;

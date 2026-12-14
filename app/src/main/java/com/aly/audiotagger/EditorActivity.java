@@ -113,9 +113,12 @@ public class EditorActivity extends Activity {
 
     private View buildUi() {
         LinearLayout root = new LinearLayout(this);
+        int navId = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+        int navPx = navId > 0 ? getResources().getDimensionPixelSize(navId) : Fmt.dp(this, 24);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
         root.setLayoutDirection(LocaleHelper.direction(this));
+        root.setPadding(0, 0, 0, navPx);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
