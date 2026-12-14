@@ -39,9 +39,8 @@ final class Recordings {
     }
 
     /**
-     * Notification, ringtone and alarm audio, plus anything shorter than three seconds.
-     * Android keeps those in known folders, so the path is the reliable signal; duration
-     * alone would not be, except for the very short clips that are never music.
+     * Notification, ringtone and alarm audio. Android keeps those in known folders, so the
+     * path is the reliable signal; length is a separate rule and lives in isShort below.
      */
     static boolean isNotificationSound(AudioRepo.Item it) {
         if (it == null) return false;
@@ -54,6 +53,11 @@ final class Recordings {
                 || p.startsWith("/oem/media/") || p.startsWith("/vendor/media/audio/")) {
             return true;
         }
-        return it.duration > 0 && it.duration < 3000L;
+        return false;
+    }
+
+    /** Anything under a minute, the one place a duration threshold lives. */
+    static boolean isShort(AudioRepo.Item it) {
+        return it != null && it.duration > 0 && it.duration < 60000L;
     }
 }

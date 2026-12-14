@@ -202,6 +202,12 @@
     <string name="empty_albums">No albums yet</string>
     <string name="empty_artists">No artists yet</string>
     <string name="row_skip_sounds">Skip notification sounds</string>
-    <string name="skip_sounds_hint">Ringtones, alarms and notification sounds, and anything under three seconds, stay out of the library.</string>
+    <string name="skip_sounds_hint">Ringtones, alarms and notification sounds stay out of the library.</string>
     <string name="empty_sounds_hint">Notification and ringtone audio is skipped in Settings.</string>
+    <string name="row_skip_short">Skip clips shorter than 60 seconds</string>
+    <string name="skip_short_hint">Anything under a minute stays out of the library.</string>
+    <string name="empty_rule_sounds">notification sounds are skipped in Settings</string>
+    <string name="empty_rule_short">clips under a minute are skipped in Settings</string>
+    <string name="empty_rule_size">small files are skipped in Settings</string>
+    <string name="rule_join">, </string>
 </resources>

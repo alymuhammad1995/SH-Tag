@@ -57,6 +57,7 @@ public class MainActivity extends Activity {
     private LinearLayout emptyBox;
     private TextView emptySoundsHint;
     private int hiddenSounds;
+    private int hiddenShort;
     private LinearLayout permCard, selectionBar;
     private TextView permTitle, permBody, selCount;
     private Button permButton;
@@ -260,6 +261,21 @@ public class MainActivity extends Activity {
         content.removeAllViews();
         content.addView(buildBatchTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         refreshBatchCount();
+    }
+
+    /** Names the rules that actually emptied the list, so the empty box is never vague. */
+    private String emptyReasons() {
+        StringBuilder sb = new StringBuilder();
+        if (hiddenSounds > 0 && Prefs.skipSounds(this)) sb.append(s(R.string.empty_rule_sounds));
+        if (hiddenShort > 0 && Prefs.skipShort(this)) {
+            if (sb.length() > 0) sb.append(s(R.string.rule_join));
+            sb.append(s(R.string.empty_rule_short));
+        }
+        if (hiddenBySize > 0 && Prefs.minSizeOn(this)) {
+            if (sb.length() > 0) sb.append(s(R.string.rule_join));
+            sb.append(s(R.string.empty_rule_size));
+        }
+        return sb.toString();
     }
 
     private int emptyTextRes() {
@@ -1356,6 +1372,15 @@ public class MainActivity extends Activity {
         });
         body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_skip_sounds), s(R.string.skip_sounds_hint), soundsToggle, false, null));
 
+        IosSwitch shortToggle = new IosSwitch(this, Prefs.skipShort(this));
+        shortToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setSkipShort(MainActivity.this, on);
+                load();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_clock, s(R.string.row_skip_short), s(R.string.skip_short_hint), shortToggle, false, null));
+
         IosSwitch sortToggle = new IosSwitch(this, Prefs.rememberSort(this));
         sortToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
@@ -1768,23 +1793,28 @@ public class MainActivity extends Activity {
                 int minKb = Prefs.minSizeOn(MainActivity.this) ? Prefs.minSizeKb(MainActivity.this) : 0;
                 boolean skipRec = Prefs.skipRecordings(MainActivity.this);
                 boolean skipSounds = Prefs.skipSounds(MainActivity.this);
+                boolean skipShort = Prefs.skipShort(MainActivity.this);
                 Set<String> recKept = Prefs.recordingKept(MainActivity.this);
                 int hidden = 0;
                 int sounds = 0;
+                int shorts = 0;
                 for (AudioRepo.Item it : items) {
                     if (Prefs.isExcluded(MainActivity.this, it.path)) continue;
                     if (skipRec && Recordings.isRecording(it) && !recKept.contains(it.path)) { recs.add(it); continue; }
                     if (skipSounds && Recordings.isNotificationSound(it)) { sounds++; continue; }
+                    if (skipShort && Recordings.isShort(it)) { shorts++; continue; }
                     if (minKb > 0 && it.size < (long) minKb * 1024L) { hidden++; continue; }
                     kept.add(it);
                 }
                 final int fhidden = hidden;
                 final int fsounds = sounds;
+                final int fshorts = shorts;
                 final int frecs = recs.size();
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hiddenBySize = fhidden;
                         hiddenSounds = fsounds;
+                        hiddenShort = fshorts;
                         hiddenRecs = frecs;
                         hiddenRecList.clear();
                         hiddenRecList.addAll(recs);
@@ -1887,7 +1917,9 @@ public class MainActivity extends Activity {
         }
         emptyBox.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
         if (emptySoundsHint != null) {
-            emptySoundsHint.setVisibility(hiddenSounds > 0 && Prefs.skipSounds(this) ? View.VISIBLE : View.GONE);
+            String why = emptyReasons();
+            emptySoundsHint.setText(why);
+            emptySoundsHint.setVisibility(why.length() > 0 ? View.VISIBLE : View.GONE);
         }
         list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);
         if (groupBack != null) groupBack.setVisibility(openGroup == null ? View.GONE : View.VISIBLE);
