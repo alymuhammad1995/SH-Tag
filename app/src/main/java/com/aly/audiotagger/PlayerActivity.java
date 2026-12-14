@@ -631,11 +631,33 @@ public class PlayerActivity extends Activity {
             public void onClick(View v) { h.dismiss(); showSleepTimer(); }
         });
         h.add(sleep);
+        TextView speed = sheetRow(s(R.string.speed));
+        speed.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); showSpeed(); }
+        });
+        h.add(speed);
         TextView share = sheetRow(s(R.string.share));
         share.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { h.dismiss(); share(); }
         });
         h.add(share);
+        h.dialog.show();
+    }
+
+    private void showSpeed() {
+        final Sheet.Handle h = Sheet.open(this, s(R.string.speed));
+        int[] speeds = {75, 100, 125, 150, 200};
+        for (final int pct : speeds) {
+            TextView t = sheetRow((pct / 100f) + "\u00d7");
+            if (pct == PlayerState.speedPercent) t.setTextColor(Fmt.ACCENT_RED);
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    h.dismiss();
+                    PlaybackService.send(PlayerActivity.this, PlaybackService.CMD_SPEED, pct);
+                }
+            });
+            h.add(t);
+        }
         h.dialog.show();
     }
 

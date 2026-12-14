@@ -26,6 +26,9 @@ final class PlayerState {
     static int durationMs;
     static boolean hasCover;
     static int queueSize;
+    static int speedPercent = 100;
+    static int eqPreset = -1;
+    static int bassBoost;
     static int queueIndex;
 
     private PlayerState() {}
@@ -54,6 +57,9 @@ final class PlayerState {
                     .putBoolean("cover", hasCover)
                     .putInt("qsize", queueSize)
                     .putInt("qindex", queueIndex)
+                    .putInt("speed", speedPercent)
+                    .putInt("eq", eqPreset)
+                    .putInt("bass", bassBoost)
                     .apply();
         } catch (Throwable ignored) {
         }
@@ -74,6 +80,9 @@ final class PlayerState {
             hasCover = p.getBoolean("cover", false);
             queueSize = p.getInt("qsize", 0);
             queueIndex = p.getInt("qindex", 0);
+            speedPercent = p.getInt("speed", 100);
+            eqPreset = p.getInt("eq", -1);
+            bassBoost = p.getInt("bass", 0);
         } catch (Throwable ignored) {
         }
     }

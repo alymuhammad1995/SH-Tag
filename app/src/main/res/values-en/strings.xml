@@ -369,4 +369,10 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="row_queue">Add to queue</string>
     <string name="row_favourite">Add to favourites</string>
     <string name="row_unfavourite">Remove from favourites</string>
+    <string name="speed">Playback speed</string>
+    <string name="row_equalizer">Equalizer</string>
+    <string name="eq_off">Off</string>
+    <string name="bass_boost">Bass boost</string>
+    <string name="sec_sound">Sound</string>
+    <string name="eq_unavailable">This device has no equalizer.</string>
 </resources>

@@ -33,7 +33,7 @@ public class PlaybackService extends Service {
     static final String CMD = "cmd";
     static final int CMD_PLAY = 1, CMD_TOGGLE = 2, CMD_NEXT = 3, CMD_PREV = 4,
             CMD_SEEK = 5, CMD_VOLUME = 6, CMD_SHUFFLE = 7, CMD_REPEAT = 8, CMD_STOP = 9,
-            CMD_PAUSE = 10, CMD_PLAY_INDEX = 11;
+            CMD_PAUSE = 10, CMD_PLAY_INDEX = 11, CMD_SPEED = 12, CMD_EQ = 13, CMD_BASS = 14;
     static final String EXTRA_QUEUE = "queue";
     static final String EXTRA_TITLES = "titles";
     static final String EXTRA_ARTISTS = "artists";
@@ -57,6 +57,11 @@ public class PlaybackService extends Service {
     private AudioManager audio;
     private int sleepMinutes;
     private boolean foreground;
+    private android.media.session.MediaSession session;
+    // Read once per track on the io thread: the notification and the lock screen both use it.
+    private android.graphics.Bitmap art;
+    private android.media.audiofx.Equalizer eq;
+    private android.media.audiofx.BassBoost bass;
 
     private final AudioManager.OnAudioFocusChangeListener focus =
             new AudioManager.OnAudioFocusChangeListener() {
@@ -75,6 +80,20 @@ public class PlaybackService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         PlayerState.load(this);
         ensureChannel();
+        // The lock screen and the headset buttons talk to this, not to the notification.
+        try {
+            session = new android.media.session.MediaSession(this, "SH-Tag");
+            session.setCallback(new android.media.session.MediaSession.Callback() {
+                @Override public void onPlay() { if (mp != null && !PlayerState.playing) start(); }
+                @Override public void onPause() { pause(); }
+                @Override public void onSkipToNext() { next(false); }
+                @Override public void onSkipToPrevious() { prev(); }
+                @Override public void onSeekTo(long pos) { seek((int) pos); }
+                @Override public void onStop() { stopPlayback(); }
+            });
+            session.setActive(true);
+        } catch (Throwable ignored) {
+        }
     }
 
     @Override
@@ -130,6 +149,21 @@ public class PlaybackService extends Service {
             case CMD_REPEAT:
                 PlayerState.repeat = (PlayerState.repeat + 1) % 3;
                 applyRepeat();
+                publish();
+                break;
+            case CMD_SPEED:
+                PlayerState.speedPercent = Math.max(50, Math.min(300, intent.getIntExtra(EXTRA_VALUE, 100)));
+                applySpeed();
+                publish();
+                break;
+            case CMD_EQ:
+                PlayerState.eqPreset = intent.getIntExtra(EXTRA_VALUE, -1);
+                applyEqualizer();
+                publish();
+                break;
+            case CMD_BASS:
+                PlayerState.bassBoost = Math.max(0, Math.min(1000, intent.getIntExtra(EXTRA_VALUE, 0)));
+                applyEqualizer();
                 publish();
                 break;
             case CMD_STOP:
@@ -196,9 +230,12 @@ public class PlaybackService extends Service {
             PlayerState.durationMs = p.getDuration();
             readTags(path);
             PlayerState.hasCover = com.aly.audiotagger.core.TagEngine.readCover(new File(path)) != null;
+            art = PlayerState.hasCover ? Widgets.cover(this, path, 320, 8) : null;
             PlayerState.queueSize = queue.size();
             PlayerState.queueIndex = index;
             applyRepeat();
+            applySpeed();
+            applyEqualizer();
             return true;
         } catch (Throwable t) {
             mp = null;
@@ -359,6 +396,56 @@ public class PlaybackService extends Service {
         }
     }
 
+    /** Playback speed, kept across tracks. */
+    private void applySpeed() {
+        if (mp == null) return;
+        try {
+            android.media.PlaybackParams p = mp.getPlaybackParams();
+            p.setSpeed(Math.max(0.5f, Math.min(3f, PlayerState.speedPercent / 100f)));
+            mp.setPlaybackParams(p);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /**
+     * The equalizer and bass boost ride on this player's own audio session, so they are made
+     * when a track is loaded and thrown away with it. The preset list is the device's own.
+     */
+    private void applyEqualizer() {
+        if (mp == null) return;
+        try {
+            if (eq != null) { eq.release(); eq = null; }
+            if (bass != null) { bass.release(); bass = null; }
+            int sessionId = mp.getAudioSessionId();
+            eq = new android.media.audiofx.Equalizer(0, sessionId);
+            eq.setEnabled(PlayerState.eqPreset >= 0);
+            if (PlayerState.eqPreset >= 0) {
+                short[] range = eq.getBandLevelRange();
+                short n = eq.getNumberOfPresets();
+                short p = (short) Math.min(PlayerState.eqPreset, n - 1);
+                if (p >= 0 && p < n) eq.usePreset(p);
+                eq.setBandLevel((short) 0, range[0]);
+            }
+            bass = new android.media.audiofx.BassBoost(0, sessionId);
+            bass.setEnabled(PlayerState.bassBoost > 0);
+            if (PlayerState.bassBoost > 0) bass.setStrength((short) PlayerState.bassBoost);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** The presets this device offers, so the list is never invented. */
+    static java.util.List<String> equalizerPresets(Context c) {
+        java.util.List<String> out = new java.util.ArrayList<String>();
+        try {
+            android.media.audiofx.Equalizer probe = new android.media.audiofx.Equalizer(0, 0);
+            short n = probe.getNumberOfPresets();
+            for (short i = 0; i < n; i++) out.add(probe.getPresetName(i));
+            probe.release();
+        } catch (Throwable ignored) {
+        }
+        return out;
+    }
+
     private void applyRepeat() {
         if (mp == null) return;
         try {
@@ -382,10 +469,18 @@ public class PlaybackService extends Service {
 
     private void release() {
         handler.removeCallbacks(tick);
+        if (session != null) {
+            try { session.setActive(false); } catch (Throwable ignored) {}
+            try { session.release(); } catch (Throwable ignored) {}
+            session = null;
+        }
         if (mp != null) {
             try { mp.release(); } catch (Throwable ignored) {}
             mp = null;
         }
+        art = null;
+        if (eq != null) { try { eq.release(); } catch (Throwable ignored) {} eq = null; }
+        if (bass != null) { try { bass.release(); } catch (Throwable ignored) {} bass = null; }
         if (audio != null) {
             try { audio.abandonAudioFocus(focus); } catch (Throwable ignored) {}
         }
@@ -434,6 +529,7 @@ public class PlaybackService extends Service {
     /** Every change goes out three ways: the in-app readers, the widgets, the notification. */
     private void publish() {
         PlayerState.save(this);
+        publishSession();
         // Reading the artwork for the widgets is disk work; it must not sit on the main thread.
         final Context app = getApplicationContext();
         io.execute(new Runnable() {
@@ -445,6 +541,32 @@ public class PlaybackService extends Service {
         Intent i = new Intent(ACTION_STATE);
         i.setPackage(getPackageName());
         sendBroadcast(i);
+    }
+
+    /** What the lock screen and any paired headset see. */
+    private void publishSession() {
+        if (session == null) return;
+        try {
+            int state = PlayerState.playing
+                    ? android.media.session.PlaybackState.STATE_PLAYING
+                    : android.media.session.PlaybackState.STATE_PAUSED;
+            session.setPlaybackState(new android.media.session.PlaybackState.Builder()
+                    .setActions(android.media.session.PlaybackState.ACTION_PLAY
+                            | android.media.session.PlaybackState.ACTION_PAUSE
+                            | android.media.session.PlaybackState.ACTION_PLAY_PAUSE
+                            | android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT
+                            | android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                            | android.media.session.PlaybackState.ACTION_SEEK_TO)
+                    .setState(state, PlayerState.positionMs, 1f)
+                    .build());
+            android.media.MediaMetadata.Builder md = new android.media.MediaMetadata.Builder()
+                    .putString(android.media.MediaMetadata.METADATA_KEY_TITLE, PlayerState.title)
+                    .putString(android.media.MediaMetadata.METADATA_KEY_ARTIST, PlayerState.artist)
+                    .putLong(android.media.MediaMetadata.METADATA_KEY_DURATION, PlayerState.durationMs);
+            if (art != null) md.putBitmap(android.media.MediaMetadata.METADATA_KEY_ALBUM_ART, art);
+            session.setMetadata(md.build());
+        } catch (Throwable ignored) {
+        }
     }
 
     private void ensureChannel() {
@@ -470,15 +592,31 @@ public class PlaybackService extends Service {
         PendingIntent pi = PendingIntent.getActivity(this, 0, open, flags);
         Intent toggle = new Intent(this, PlayerReceiver.class).setAction(PlayerReceiver.ACTION_TOGGLE);
         PendingIntent pt = PendingIntent.getBroadcast(this, 1, toggle, flags);
+        Intent prevI = new Intent(this, PlayerReceiver.class).setAction(PlayerReceiver.ACTION_PREV);
+        PendingIntent pp = PendingIntent.getBroadcast(this, 2, prevI, flags);
+        Intent nextI = new Intent(this, PlayerReceiver.class).setAction(PlayerReceiver.ACTION_NEXT);
+        PendingIntent pn = PendingIntent.getBroadcast(this, 3, nextI, flags);
         b.setSmallIcon(R.drawable.ic_note)
                 .setContentTitle(PlayerState.title)
                 .setContentText(PlayerState.artist)
                 .setContentIntent(pi)
                 .setOngoing(PlayerState.playing)
                 .setOnlyAlertOnce(true)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .addAction(new Notification.Action.Builder(
-                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_pause),
-                        getString(PlayerState.playing ? R.string.pause : R.string.play), pt).build());
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_prev_solid),
+                        getString(R.string.previous), pp).build())
+                .addAction(new Notification.Action.Builder(
+                        android.graphics.drawable.Icon.createWithResource(this,
+                                PlayerState.playing ? R.drawable.ic_pause_solid : R.drawable.ic_play_solid),
+                        getString(PlayerState.playing ? R.string.pause : R.string.play), pt).build())
+                .addAction(new Notification.Action.Builder(
+                        android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_next_solid),
+                        getString(R.string.next), pn).build());
+        if (art != null) b.setLargeIcon(art);
+        if (Build.VERSION.SDK_INT >= 24 && session != null) {
+            b.setStyle(new Notification.MediaStyle().setMediaSession(session.getSessionToken()).setShowActionsInCompactView(0, 1, 2));
+        }
         try {
             if (!foreground) {
                 startForeground(NOTIFICATION_ID, b.build());

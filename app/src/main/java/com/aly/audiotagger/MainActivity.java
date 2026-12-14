@@ -2644,6 +2644,14 @@ public class MainActivity extends Activity {
         });
         body.addView(flatRow(R.drawable.ic_sort, s(R.string.row_remember_sort), s(R.string.remember_sort_hint), sortToggle, false, null));
 
+        // ---- sound: the equalizer rides on the player's own session
+        body.addView(sectionHeader(R.string.sec_sound));
+        body.addView(flatRow(R.drawable.ic_filter, s(R.string.row_equalizer),
+                PlayerState.eqPreset < 0 ? s(R.string.eq_off) : s(R.string.eq_off), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) { showEqualizer(); }
+                }));
+
         // ---- editor
         body.addView(sectionHeader(R.string.sec_editor));
         IosSwitch simpleToggle = new IosSwitch(this, Prefs.simpleEditor(this));
@@ -2756,6 +2764,64 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ about screen
+
+    /** The device's own presets, plus bass boost. Nothing here is invented. */
+    private void showEqualizer() {
+        final Sheet.Handle h = Sheet.open(this, s(R.string.row_equalizer));
+        TextView off = Fmt.text(this, s(R.string.eq_off), Fmt.T_SUB,
+                PlayerState.eqPreset < 0 ? Fmt.PRIMARY : Fmt.MUTED, true);
+        off.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        off.setMinimumHeight(Fmt.dp(this, 48));
+        off.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlaybackService.send(MainActivity.this, PlaybackService.CMD_EQ, -1);
+            }
+        });
+        Fmt.pressable(off);
+        h.add(off);
+        java.util.List<String> presets = PlaybackService.equalizerPresets(this);
+        if (presets.isEmpty()) {
+            TextView none = Fmt.text(this, s(R.string.eq_unavailable), Fmt.T_FOOT, Fmt.MUTED, false);
+            none.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
+            h.add(none);
+        }
+        for (int i = 0; i < presets.size(); i++) {
+            final int at = i;
+            TextView t = Fmt.text(this, presets.get(i), Fmt.T_SUB,
+                    PlayerState.eqPreset == i ? Fmt.PRIMARY : Fmt.TEXT, true);
+            t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+            t.setMinimumHeight(Fmt.dp(this, 48));
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    h.dismiss();
+                    PlaybackService.send(MainActivity.this, PlaybackService.CMD_EQ, at);
+                }
+            });
+            Fmt.pressable(t);
+            h.add(t);
+        }
+        // Bass boost: three steps, because a slider in a sheet cannot be dragged anyway.
+        final int[] steps = {0, 400, 800};
+        for (int i = 0; i < steps.length; i++) {
+            final int value = steps[i];
+            String label = i == 0 ? s(R.string.bass_boost) + " \u2022 " + s(R.string.eq_off)
+                    : s(R.string.bass_boost) + " \u2022 " + (i * 50) + "%";
+            TextView t = Fmt.text(this, label, Fmt.T_SUB,
+                    PlayerState.bassBoost == value ? Fmt.PRIMARY : Fmt.TEXT, true);
+            t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+            t.setMinimumHeight(Fmt.dp(this, 48));
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    h.dismiss();
+                    PlaybackService.send(MainActivity.this, PlaybackService.CMD_BASS, value);
+                }
+            });
+            Fmt.pressable(t);
+            h.add(t);
+        }
+        h.dialog.show();
+    }
 
     /** The answer to "check now" when there is nothing to do about it, in the same shape as the update dialog. */
     private void showCheckResultDialog(String message) {

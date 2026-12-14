@@ -409,4 +409,10 @@ Almarai — Almarai Project Authors
     <string name="row_queue">ضيف لقائمة التشغيل</string>
     <string name="row_favourite">ضيف للمفضلة</string>
     <string name="row_unfavourite">شيل من المفضلة</string>
+    <string name="speed">سرعة التشغيل</string>
+    <string name="row_equalizer">المعادل</string>
+    <string name="eq_off">إيقاف</string>
+    <string name="bass_boost">تقوية الباس</string>
+    <string name="sec_sound">الصوت</string>
+    <string name="eq_unavailable">المعادل مش متاح على الجهاز ده.</string>
 </resources>
