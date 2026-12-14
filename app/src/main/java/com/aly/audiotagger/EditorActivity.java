@@ -383,7 +383,8 @@ public class EditorActivity extends Activity {
         resultRow.setGravity(Gravity.END);
         TextView ok = smallButton(s(R.string.done), true);
         ok.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { resultBar.setVisibility(View.GONE); }
+            // Done with this song: close the editor and go back to the list he came from.
+            public void onClick(View v) { finish(); }
         });
         TextView undoNow = smallButton(s(R.string.undo_last), false);
         undoNow.setOnClickListener(new View.OnClickListener() {
