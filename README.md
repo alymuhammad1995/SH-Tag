@@ -45,7 +45,7 @@ permission.
 There is no Gradle build here, same as the other app: the toolchain is `aapt2`, `javac` and `d8`.
 
 ```sh
-./build.sh --out build/out/AudioTagger-1.0.apk --version 1.0 --version-code 1
+./build.sh    # writes build/out/SH-Tag-<version>-<hash>.apk
 ```
 
 `build.sh` expects `JAVA_HOME` (JDK 17) and an Android SDK with `build-tools/34.0.0` and
@@ -61,8 +61,8 @@ this repository.
 MP3/FLAC/M4A/Ogg write paths were checked before anything touched a phone:
 
 ```sh
-javac -cp libs/jaudiotagger-android.jar -d build/testcls core/src/com/aly/audiotagger/core/*.java tests/jvm/Test.java
-java -cp build/testcls:libs/jaudiotagger-android.jar Test write song.mp3 cover.jpg "Title" "Artist" "Album" "Album Artist" "1966" "Pop" "3"
+javac -cp libs/adonai-2.3.14.jar -d /tmp/cls core/src/com/aly/audiotagger/core/*.java app/src/main/java/com/aly/audiotagger/Nav.java app/src/main/java/com/aly/audiotagger/EditorBind.java app/src/main/java/com/aly/audiotagger/BatchPrefill.java tests/CoreTest.java
+java -cp /tmp/cls:libs/adonai-2.3.14.jar com.aly.audiotagger.CoreTest /tmp/t.mp3 /tmp/t.flac /tmp/t.ogg /tmp/t.m4a
 ```
 
 `tests/jvm/stub` holds a two-method stand-in for `android.text.TextUtils`; the MP4 reader calls it,
@@ -70,9 +70,11 @@ and it only exists so the desktop test can run.
 
 ## Releases
 
-Each version is a GitHub release tagged with its version, with that version's APK attached:
+Each version is a GitHub release tagged with its version, with that version's APK attached. The
+asset keeps the app's name: `SH-Tag-<version>-<hash>.apk`. Test builds are handed over as
+`SH-Tag-test-build-<n>-<hash>.apk`, so no artifact carries the old project name:
 
-https://github.com/alymuhammad1995/audio-tagger-aly/releases
+https://github.com/alymuhammad1995/SH-Tag/releases
 
 The release notes carry the file's size and sha256, so a download can be checked against the build
 it claims to be. `docs/tag-proof.txt` records what an independent reader (mutagen) saw in files

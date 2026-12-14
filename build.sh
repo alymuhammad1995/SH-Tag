@@ -40,13 +40,20 @@ print("dex added")
 PY
 
 echo "== align + sign"
+# The artifact carries the app's own name, the version from the manifest and the commit it came from.
+APP_NAME="SH-Tag"
+VERSION_NAME=$(grep -m1 'android:versionName' app/src/main/AndroidManifest.xml | sed 's/.*versionName="\([^"]*\)".*/\1/')
+HASH=$(git -C "$(dirname "$0")" rev-parse --short HEAD 2>/dev/null || true)
+if [ -z "$HASH" ]; then HASH=$(sha256sum build/out/unsigned.apk | cut -c1-7); fi
+OUT="build/out/${APP_NAME}-${VERSION_NAME}-${HASH}.apk"
 $BT/zipalign -f 4 build/out/unsigned.apk build/out/aligned.apk
 if [ ! -f release.keystore ]; then
   keytool -genkeypair -v -keystore release.keystore -alias aly -keyalg RSA -keysize 2048 -validity 10000 \
     -storepass alytag2026 -keypass alytag2026 -dname "CN=Aly Audio Tagger, O=Aly, C=EG" > /dev/null 2>&1
 fi
 $BT/apksigner sign --ks release.keystore --ks-pass pass:alytag2026 --key-pass pass:alytag2026 \
-  --out build/out/AudioTagger-1.0.apk build/out/aligned.apk
-$BT/apksigner verify --print-certs build/out/AudioTagger-1.0.apk | head -4
-ls -l build/out/AudioTagger-1.0.apk
-sha256sum build/out/AudioTagger-1.0.apk
+  --out "$OUT" build/out/aligned.apk
+$BT/apksigner verify --print-certs "$OUT" | head -4
+ls -l "$OUT"
+sha256sum "$OUT"
+echo "artifact: $OUT"
