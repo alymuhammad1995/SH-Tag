@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
     private LinearLayout lastCheckedRow;
+    private TextView updateStatus;
     private int updateDialogTries;
     // Where to land after a rebuild: the same tab, and the same place down the page.
     private static int pendingTab = -1;
@@ -1515,6 +1516,9 @@ public class MainActivity extends Activity {
 
     private void refreshSelection() {
         if (selectionBar == null) return;
+        // Nothing selected means selection mode is over: the bar goes, the header action hides,
+        // and only a long press brings it back.
+        if (selected.isEmpty()) selecting = false;
         selectionBar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
         if (!selected.isEmpty()) selCount.setText(getResources().getQuantityString(R.plurals.selected_count, selected.size(), selected.size()));
         if (selBtn != null) {
@@ -2175,18 +2179,48 @@ public class MainActivity extends Activity {
                 Updates.relative(this, Prefs.lastChecked(this)), null, false, null);
         body.addView(lastCheckedRow);
 
-        TextView checkNow = Fmt.text(this, s(R.string.check_now), Fmt.T_FOOT, Fmt.PRIMARY, true);
+        final TextView checkNow = Fmt.text(this, s(R.string.check_now), Fmt.T_FOOT, Fmt.PRIMARY, true);
         checkNow.setGravity(Gravity.CENTER);
         checkNow.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 7), Fmt.dp(this, 12), Fmt.dp(this, 7));
         checkNow.setBackground(Fmt.round(Fmt.CHIP, 9, this));
         checkNow.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                Prefs.setLastChecked(MainActivity.this, System.currentTimeMillis());
-                refreshLastChecked();
-                openReleasesPage();
+                // In place: no browser unless he taps update in the dialog.
+                checkNow.setText(s(R.string.update_checking));
+                checkNow.setEnabled(false);
+                Updates.check(MainActivity.this, new Updates.Callback() {
+                    public void done(final String tag) {
+                        runOnUiThread(new Runnable() {
+                            public void run() {
+                                checkNow.setText(s(R.string.check_now));
+                                checkNow.setEnabled(true);
+                                refreshLastChecked();
+                                if (tag == null) {
+                                    updateStatus.setText(s(R.string.update_check_failed));
+                                    updateStatus.setVisibility(View.VISIBLE);
+                                    return;
+                                }
+                                String installed = installedVersion();
+                                if (Updates.isNewer(tag, installed)) {
+                                    updateStatus.setVisibility(View.GONE);
+                                    updateDialogTries = 0;
+                                    showUpdateDialog(tag);
+                                } else {
+                                    updateStatus.setText(getString(R.string.update_latest, installed));
+                                    updateStatus.setVisibility(View.VISIBLE);
+                                }
+                            }
+                        });
+                    }
+                });
             }
         });
         body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_look_for_update), (String) null, checkNow, false, null));
+
+        updateStatus = Fmt.text(this, "", Fmt.T_FOOT, Fmt.MUTED, false);
+        updateStatus.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 2), Fmt.dp(this, 16), Fmt.dp(this, 6));
+        updateStatus.setVisibility(View.GONE);
+        body.addView(updateStatus);
 
         IosSwitch updatesToggle = new IosSwitch(this, Prefs.updatesOn(this));
         updatesToggle.setListener(new IosSwitch.Listener() {
@@ -2288,6 +2322,15 @@ public class MainActivity extends Activity {
     }
 
     /** The last-check line, read from what is stored. */
+    private String installedVersion() {
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi.versionName != null) return pi.versionName;
+        } catch (Throwable ignored) {
+        }
+        return "1.0";
+    }
+
     private void refreshLastChecked() {
         if (lastCheckedRow == null) return;
         // flatRow keeps the supporting text as the second child of its text column.

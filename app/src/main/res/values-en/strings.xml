@@ -320,4 +320,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="update_available_body">Version %1$s is out on GitHub. The download is on the releases page in your browser.</string>
     <string name="update_now">Update now</string>
     <string name="update_later">Later</string>
+    <string name="update_checking">Checking…</string>
+    <string name="update_latest">You are on the latest version (%1$s).</string>
+    <string name="update_check_failed">Could not check just now. Check the connection and try again.</string>
 </resources>

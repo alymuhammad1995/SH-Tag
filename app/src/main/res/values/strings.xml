@@ -356,4 +356,7 @@ Almarai — Almarai Project Authors
     <string name="update_available_body">الإصدار %1$s نزل على GitHub. التنزيل من صفحة الإصدارات في المتصفح.</string>
     <string name="update_now">تحديث الآن</string>
     <string name="update_later">لاحقًا</string>
+    <string name="update_checking">بيفحص…</string>
+    <string name="update_latest">إنت على آخر إصدار (%1$s).</string>
+    <string name="update_check_failed">مقدرتش أفحص دلوقتي. اتأكد من الاتصال وجرب تاني.</string>
 </resources>
