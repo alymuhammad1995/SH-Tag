@@ -68,7 +68,7 @@ public class MainActivity extends Activity {
     private Adapter adapter;
 
     // batch tab
-    private EditText bArtist, bAlbum, bAlbumArtist, bGenre, bYear;
+    private EditText bTitle, bArtist, bAlbum, bAlbumArtist, bGenre, bYear, bTrack, bComment, bDisc;
     private ImageView bCover;
     private TextView bCoverHint, bStatus, bCount, bResultText, bResultDetail;
     private LinearLayout bResultCard;
@@ -949,11 +949,27 @@ public class MainActivity extends Activity {
         fields.setOrientation(LinearLayout.VERTICAL);
         fields.setBackground(Fmt.round(Fmt.CARD, 12, this));
         fields.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
+        bTitle = addField(fields, s(R.string.field_title));
         bArtist = addField(fields, s(R.string.field_artist));
         bAlbum = addField(fields, s(R.string.field_album));
         bAlbumArtist = addField(fields, s(R.string.field_album_artist));
+        LinearLayout bt = new LinearLayout(this);
+        bt.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout btc = new LinearLayout(this);
+        btc.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout bdc = new LinearLayout(this);
+        bdc.setOrientation(LinearLayout.VERTICAL);
+        bTrack = addField(btc, s(R.string.field_track));
+        bDisc = addField(bdc, s(R.string.field_disc));
+        LinearLayout.LayoutParams bh1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        bt.addView(btc, bh1);
+        LinearLayout.LayoutParams bh2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        bh2.rightMargin = Fmt.dp(this, 10);
+        bt.addView(bdc, bh2);
+        fields.addView(bt);
         bGenre = addField(fields, s(R.string.field_genre));
         bYear = addField(fields, s(R.string.field_year));
+        bComment = addField(fields, s(R.string.field_comment));
         LinearLayout.LayoutParams fp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fp.topMargin = Fmt.dp(this, 12);
         body.addView(fields, fp);
@@ -1036,6 +1052,13 @@ public class MainActivity extends Activity {
         return root;
     }
 
+    /** Track and disc are digits only; null when they are fine. */
+    private String checkBatchNumbers(String track, String disc) {
+        if (track != null && track.trim().length() > 0 && !track.trim().matches("[0-9]+")) return s(R.string.invalid_track);
+        if (disc != null && disc.trim().length() > 0 && !disc.trim().matches("[0-9]+")) return s(R.string.invalid_disc);
+        return null;
+    }
+
     private void refreshBatchCount() {
         if (bCount == null) return;
         if (selected.isEmpty()) {
@@ -1063,11 +1086,20 @@ public class MainActivity extends Activity {
             Toast.makeText(this, s(R.string.pick_files_first), Toast.LENGTH_SHORT).show();
             return;
         }
+        String bad = checkBatchNumbers(bTrack.getText().toString(), bDisc.getText().toString());
+        if (bad != null) {
+            Toast.makeText(this, bad, Toast.LENGTH_SHORT).show();
+            return;
+        }
         final TagData t = new TagData();
         t.partial = true;
+        t.title = bTitle.getText().toString();
         t.artist = bArtist.getText().toString();
         t.album = bAlbum.getText().toString();
         t.albumArtist = bAlbumArtist.getText().toString();
+        t.track = bTrack.getText().toString();
+        t.disc = bDisc.getText().toString();
+        t.comment = bComment.getText().toString();
         t.genre = bGenre.getText().toString();
         t.year = bYear.getText().toString();
         t.cover = bCoverBytes;
@@ -1131,7 +1163,7 @@ public class MainActivity extends Activity {
         bResultDetail.setText(detail.toString().trim());
         bResultCard.setVisibility(View.VISIBLE);
         if (s.ok > 0) {
-            EditText[] fields = {bArtist, bAlbum, bAlbumArtist, bGenre, bYear};
+            EditText[] fields = {bTitle, bArtist, bAlbum, bAlbumArtist, bGenre, bYear, bTrack, bComment, bDisc};
             for (EditText f : fields) if (f != null) f.setText("");
         }
     }

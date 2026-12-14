@@ -40,12 +40,24 @@ public class EditorActivity extends Activity {
 
     private String path;
     private EditText fTitle, fArtist, fAlbum, fAlbumArtist, fYear, fGenre, fTrack;
+    private EditText fComment, fBpm, fDisc;
     private ImageView cover;
     private TextView coverHint, status, meta;
     private Button saveBtn, undoBtn, renameBtn;
     private TextView coverBtn, removeCoverBtn;
     private android.widget.ImageButton playBtn;
     private android.media.MediaPlayer player;
+    private android.widget.SeekBar seek;
+    private TextView posText, durText, repeatBtn;
+    private boolean dragging;
+    private int repeatMode;   // 0 off, 1 one, 2 all
+    private final android.os.Handler ticker = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable tick = new Runnable() {
+        public void run() {
+            refreshPosition();
+            if (player != null) ticker.postDelayed(this, 400);
+        }
+    };
     private LinearLayout resultBar;
     private TextView resultText;
     private byte[] newCover;
@@ -106,6 +118,7 @@ public class EditorActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        ticker.removeCallbacks(tick);
         if (player != null) { try { player.release(); } catch (Throwable ignored) {} player = null; }
         io.shutdownNow();
         super.onDestroy();
@@ -138,15 +151,6 @@ public class EditorActivity extends Activity {
         bar.addView(back);
         TextView t = Fmt.text(this, s(R.string.editor_title), 17, Fmt.TEXT, true);
         bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        playBtn = new android.widget.ImageButton(this);
-        playBtn.setImageResource(R.drawable.ic_play);
-        playBtn.setColorFilter(Fmt.PRIMARY);
-        playBtn.setBackgroundColor(0x00000000);
-        playBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
-        playBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { togglePlay(); }
-        });
-        bar.addView(playBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
         root.addView(bar);
 
         ScrollView sc = new ScrollView(this);
@@ -246,6 +250,30 @@ public class EditorActivity extends Activity {
         if (simple) { duo.setVisibility(View.GONE); }
         body.addView(fields);
 
+        if (!simple) {
+            body.addView(sectionLabel(R.string.block_extra));
+            LinearLayout extra = new LinearLayout(this);
+            extra.setOrientation(LinearLayout.VERTICAL);
+            extra.setBackground(Fmt.round(Fmt.CARD, 12, this));
+            extra.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
+            fComment = addField(extra, s(R.string.field_comment));
+            LinearLayout pair = new LinearLayout(this);
+            pair.setOrientation(LinearLayout.HORIZONTAL);
+            LinearLayout pc = new LinearLayout(this);
+            pc.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout pd = new LinearLayout(this);
+            pd.setOrientation(LinearLayout.VERTICAL);
+            fBpm = addField(pc, s(R.string.field_bpm));
+            fDisc = addField(pd, s(R.string.field_disc));
+            LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            pair.addView(pc, h1);
+            LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            h2.rightMargin = Fmt.dp(this, 10);
+            pair.addView(pd, h2);
+            extra.addView(pair);
+            body.addView(extra);
+        }
+
         // file block
         body.addView(sectionLabel(R.string.block_file));
         LinearLayout fileCard = new LinearLayout(this);
@@ -268,7 +296,7 @@ public class EditorActivity extends Activity {
         undoBtn.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
         undoBtn.setVisibility(View.GONE);
         undoBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { undo(); }
+            public void onClick(View v) { showUndoList(); }
         });
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         up.topMargin = Fmt.dp(this, 10);
@@ -289,6 +317,54 @@ public class EditorActivity extends Activity {
         body.addView(fileCard);
 
         root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        // pinned mini player, above the save footer
+        LinearLayout playerBar = new LinearLayout(this);
+        playerBar.setOrientation(LinearLayout.HORIZONTAL);
+        playerBar.setGravity(Gravity.CENTER_VERTICAL);
+        playerBar.setBackgroundColor(Fmt.CARD);
+        playerBar.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 8), Fmt.dp(this, 12), Fmt.dp(this, 8));
+
+        playBtn = new android.widget.ImageButton(this);
+        playBtn.setImageResource(R.drawable.ic_play);
+        playBtn.setColorFilter(Fmt.PRIMARY);
+        playBtn.setBackgroundColor(0x00000000);
+        playBtn.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6));
+        playBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { togglePlay(); }
+        });
+        playerBar.addView(playBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 36), Fmt.dp(this, 36)));
+
+        posText = Fmt.text(this, "0:00", 11, Fmt.MUTED, false);
+        posText.setPadding(Fmt.dp(this, 6), 0, Fmt.dp(this, 4), 0);
+        playerBar.addView(posText);
+
+        seek = new android.widget.SeekBar(this);
+        seek.setMax(1000);
+        seek.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(android.widget.SeekBar sb, int progress, boolean fromUser) {
+                if (fromUser && player != null) {
+                    try { player.seekTo((int) (player.getDuration() * (progress / 1000f))); } catch (Throwable ignored) {}
+                    posText.setText(fmtTime((long) (player.getDuration() * (progress / 1000f))));
+                }
+            }
+            public void onStartTrackingTouch(android.widget.SeekBar sb) { dragging = true; }
+            public void onStopTrackingTouch(android.widget.SeekBar sb) { dragging = false; }
+        });
+        playerBar.addView(seek, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        durText = Fmt.text(this, "0:00", 11, Fmt.MUTED, false);
+        durText.setPadding(Fmt.dp(this, 4), 0, Fmt.dp(this, 6), 0);
+        playerBar.addView(durText);
+
+        repeatBtn = Fmt.text(this, "", 11, Fmt.MUTED, true);
+        repeatBtn.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6));
+        repeatBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { cycleRepeat(); }
+        });
+        playerBar.addView(repeatBtn);
+        updateRepeatUi();
+        root.addView(playerBar);
 
         // pinned footer: result bar + save
         LinearLayout footer = new LinearLayout(this);
@@ -412,6 +488,9 @@ public class EditorActivity extends Activity {
                         fYear.setText(fd.year);
                         fGenre.setText(fd.genre);
                         fTrack.setText(fd.track);
+                        if (fComment != null) fComment.setText(fd.comment);
+                        if (fBpm != null) fBpm.setText(fd.bpm);
+                        if (fDisc != null) fDisc.setText(fd.disc);
                         shownCover = fcov;
                         showCover(fcov);
                         long kb = new File(path).length() / 1024;
@@ -540,6 +619,14 @@ public class EditorActivity extends Activity {
         want.year = fYear.getText().toString();
         want.genre = fGenre.getText().toString();
         want.track = fTrack.getText().toString();
+        if (fComment != null) want.comment = fComment.getText().toString();
+        if (fBpm != null) want.bpm = fBpm.getText().toString();
+        if (fDisc != null) want.disc = fDisc.getText().toString();
+        String bad = checkNumbers(want.track, want.bpm, want.disc);
+        if (bad != null) {
+            status.setText(bad);
+            return;
+        }
         want.cover = newCover;
         want.coverMime = newCoverMime;
         want.removeCover = removeCover;
@@ -551,6 +638,21 @@ public class EditorActivity extends Activity {
      * Android 11+ gives write access to someone else's music file one file at a time,
      * through the system's own dialog. Nothing broader is requested.
      */
+    /** Track and disc are digits only, BPM a positive whole number; null when all are fine. */
+    private String checkNumbers(String track, String bpm, String disc) {
+        if (track != null && track.trim().length() > 0 && !track.trim().matches("[0-9]+")) return s(R.string.invalid_track);
+        if (disc != null && disc.trim().length() > 0 && !disc.trim().matches("[0-9]+")) return s(R.string.invalid_disc);
+        if (bpm != null && bpm.trim().length() > 0) {
+            if (!bpm.trim().matches("[0-9]+")) return s(R.string.invalid_bpm);
+            try {
+                if (Long.parseLong(bpm.trim()) <= 0) return s(R.string.invalid_bpm);
+            } catch (Throwable t) {
+                return s(R.string.invalid_bpm);
+            }
+        }
+        return null;
+    }
+
     private void beginAction(int action, String msg) {
         pendingAction = action;
         if (!new File(path).exists() && FileIo.rowUri(this, path) == null) {
@@ -700,6 +802,128 @@ public class EditorActivity extends Activity {
         beginAction(2, s(R.string.restoring));
     }
 
+    /** Every kept save for this file, with the time and what restoring it would change. */
+    private void showUndoList() {
+        if (busy) return;
+        final java.util.List<File> backups = BackupStore.list(this, path);
+        if (backups.isEmpty()) {
+            Toast.makeText(this, s(R.string.no_backup), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final Sheet.Handle h = Sheet.open(this, s(R.string.undo_list_title));
+        TextView loading = Fmt.text(this, s(R.string.undo_loading), Fmt.T_FOOT, Fmt.MUTED, false);
+        loading.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
+        h.body.addView(loading);
+        h.dialog.show();
+        io.execute(new Runnable() {
+            public void run() {
+                final java.util.List<String> lines = new java.util.ArrayList<String>();
+                TagData cur = null;
+                try { cur = TagEngine.read(new File(path)); } catch (Throwable ignored) {}
+                for (File b : backups) {
+                    String detail;
+                    try {
+                        TagData old = TagEngine.read(b);
+                        detail = cur == null ? "" : diffFields(old, cur);
+                    } catch (Throwable t) {
+                        detail = "";
+                    }
+                    lines.add(detail);
+                }
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        h.body.removeAllViews();
+                        for (int i = 0; i < backups.size(); i++) {
+                            final File b = backups.get(i);
+                            String sub = lines.get(i).length() == 0 ? s(R.string.undo_no_detail)
+                                    : getString(R.string.undo_changes, lines.get(i));
+                            TextView when = Fmt.text(EditorActivity.this, BackupStore.stampOf(b), Fmt.T_SUB, Fmt.TEXT, true);
+                            TextView what = Fmt.text(EditorActivity.this, sub, Fmt.T_FOOT, Fmt.MUTED, false);
+                            what.setPadding(0, Fmt.dp(EditorActivity.this, 3), 0, 0);
+                            LinearLayout col = new LinearLayout(EditorActivity.this);
+                            col.setOrientation(LinearLayout.VERTICAL);
+                            col.addView(when);
+                            col.addView(what);
+                            col.setPadding(0, Fmt.dp(EditorActivity.this, 10), 0, Fmt.dp(EditorActivity.this, 10));
+                            col.setOnClickListener(new View.OnClickListener() {
+                                public void onClick(View v) {
+                                    h.dismiss();
+                                    restoreBackup(b);
+                                }
+                            });
+                            h.add(col);
+                        }
+                        h.dialog.show();
+                    }
+                });
+            }
+        });
+    }
+
+    /** Names the fields that differ between two tag snapshots, for the undo list. */
+    private String diffFields(TagData a, TagData b) {
+        StringBuilder sb = new StringBuilder();
+        if (!eq(a.title, b.title)) add(sb, R.string.field_title);
+        if (!eq(a.artist, b.artist)) add(sb, R.string.field_artist);
+        if (!eq(a.album, b.album)) add(sb, R.string.field_album);
+        if (!eq(a.albumArtist, b.albumArtist)) add(sb, R.string.field_album_artist);
+        if (!eq(a.track, b.track)) add(sb, R.string.field_track);
+        if (!eq(a.year, b.year)) add(sb, R.string.field_year);
+        if (!eq(a.genre, b.genre)) add(sb, R.string.field_genre);
+        if (!eq(a.comment, b.comment)) add(sb, R.string.field_comment);
+        if (!eq(a.bpm, b.bpm)) add(sb, R.string.field_bpm);
+        if (!eq(a.disc, b.disc)) add(sb, R.string.field_disc);
+        if (a.hasCover != b.hasCover) add(sb, R.string.field_cover);
+        return sb.toString();
+    }
+
+    private static boolean eq(String x, String y) {
+        return (x == null ? "" : x).equals(y == null ? "" : y);
+    }
+
+    private void add(StringBuilder sb, int labelRes) {
+        if (sb.length() > 0) sb.append("، ");
+        sb.append(s(labelRes));
+    }
+
+    /** Restores one specific backup, the same way the single-step undo did. */
+    private void restoreBackup(final File bak) {
+        if (busy) return;
+        setBusy(true, s(R.string.restoring));
+        io.execute(new Runnable() {
+            public void run() {
+                String err = null;
+                final File target = new File(path);
+                final Uri row = FileIo.rowUri(EditorActivity.this, path);
+                try {
+                    boolean direct = FileIo.canWriteByPath(path) && row == null;
+                    if (direct) {
+                        if (!BackupStore.restore(bak, target)) throw new Exception(s(R.string.restore_failed));
+                    } else {
+                        FileIo.copyBack(EditorActivity.this, bak, path, row);
+                    }
+                    TagData now = TagEngine.read(target);
+                    if (row != null) FileIo.updateRow(EditorActivity.this, row, now);
+                } catch (Throwable t) {
+                    err = String.valueOf(t.getMessage());
+                }
+                final String ferr = err;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        setBusy(false, "");
+                        if (ferr != null) {
+                            status.setText(getString(R.string.save_stopped, ferr));
+                            Sheet.message(EditorActivity.this, s(R.string.save_failed_title), getString(R.string.save_failed_body, ferr));
+                            return;
+                        }
+                        Toast.makeText(EditorActivity.this, s(R.string.restored), Toast.LENGTH_SHORT).show();
+                        load();
+                    }
+                });
+            }
+        });
+    }
+
     private void togglePlay() {
         try {
             if (player != null && player.isPlaying()) {
@@ -717,11 +941,53 @@ public class EditorActivity extends Activity {
                     }
                 });
             }
+            applyRepeat();
             player.start();
             playBtn.setImageResource(R.drawable.ic_pause);
+            durText.setText(fmtTime(player.getDuration()));
+            ticker.removeCallbacks(tick);
+            ticker.post(tick);
         } catch (Throwable t) {
-            Toast.makeText(this, s(R.string.rename_failed), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, s(R.string.play_failed), Toast.LENGTH_SHORT).show();
         }
+    }
+
+    private void applyRepeat() {
+        if (player == null) return;
+        try { player.setLooping(repeatMode != 0); } catch (Throwable ignored) {}
+    }
+
+    private void cycleRepeat() {
+        repeatMode = (repeatMode + 1) % 3;
+        applyRepeat();
+        updateRepeatUi();
+    }
+
+    private void updateRepeatUi() {
+        if (repeatBtn == null) return;
+        repeatBtn.setText(s(repeatMode == 0 ? R.string.repeat_off : repeatMode == 1 ? R.string.repeat_one : R.string.repeat_all));
+        repeatBtn.setTextColor(repeatMode == 0 ? Fmt.MUTED : Fmt.PRIMARY);
+    }
+
+    private void refreshPosition() {
+        if (player == null || seek == null) return;
+        try {
+            int dur = player.getDuration();
+            int pos = player.getCurrentPosition();
+            if (dur > 0) {
+                if (!dragging) seek.setProgress((int) (1000L * pos / dur));
+                durText.setText(fmtTime(dur));
+                posText.setText(fmtTime(pos));
+            }
+        } catch (Throwable ignored) {}
+    }
+
+    private static String fmtTime(long ms) {
+        if (ms < 0) ms = 0;
+        long total = ms / 1000L;
+        long m = total / 60L;
+        long sec = total % 60L;
+        return m + ":" + (sec < 10 ? "0" + sec : String.valueOf(sec));
     }
 
     private void fetchCover() {

@@ -67,7 +67,7 @@
     <string name="cover_unreadable">Has an image that cannot be shown</string>
     <string name="save_to_file">Save to file</string>
     <string name="saving">Working...</string>
-    <string name="undo_last">Undo last save</string>
+    <string name="undo_last">Earlier saves</string>
     <string name="reading_file">Reading the file...</string>
     <string name="read_failed">Could not read the file: %1$s</string>
     <string name="meta_line">%1$s • %2$d s • %3$d KB</string>
@@ -210,4 +210,20 @@
     <string name="empty_rule_short">clips under a minute are skipped in Settings</string>
     <string name="empty_rule_size">small files are skipped in Settings</string>
     <string name="rule_join">, </string>
+    <string name="block_extra">More tags</string>
+    <string name="field_comment">Comment</string>
+    <string name="field_bpm">BPM</string>
+    <string name="field_disc">Disc number</string>
+    <string name="field_cover">Cover</string>
+    <string name="repeat_off">No repeat</string>
+    <string name="repeat_one">Repeat one</string>
+    <string name="repeat_all">Repeat</string>
+    <string name="invalid_track">Track number must be digits only.</string>
+    <string name="invalid_disc">Disc number must be digits only.</string>
+    <string name="invalid_bpm">BPM must be a whole number above zero.</string>
+    <string name="play_failed">Could not play this file.</string>
+    <string name="undo_list_title">Earlier saves</string>
+    <string name="undo_loading">Reading the copies…</string>
+    <string name="undo_changes">Changes: %1$s</string>
+    <string name="undo_no_detail">Same as the current values</string>
 </resources>

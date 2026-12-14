@@ -67,7 +67,7 @@
     <string name="cover_unreadable">فيها صورة بس مش قادر أعرضها</string>
     <string name="save_to_file">حفظ في الملف</string>
     <string name="saving">لحظة...</string>
-    <string name="undo_last">تراجع عن آخر حفظ</string>
+    <string name="undo_last">فتح الحفظ السابق</string>
     <string name="reading_file">بيقرا بيانات الملف...</string>
     <string name="read_failed">مش قادر أقرا الملف: %1$s</string>
     <string name="meta_line">%1$s • %2$d ثانية • %3$d كيلوبايت</string>
@@ -242,4 +242,20 @@
     <string name="empty_rule_short">المقاطع الأقصر من دقيقة متخطية من الإعدادات</string>
     <string name="empty_rule_size">الملفات الصغيرة متخطية من الإعدادات</string>
     <string name="rule_join">، </string>
+    <string name="block_extra">حقول إضافية</string>
+    <string name="field_comment">تعليق</string>
+    <string name="field_bpm">BPM</string>
+    <string name="field_disc">رقم القرص</string>
+    <string name="field_cover">الغلاف</string>
+    <string name="repeat_off">بلا تكرار</string>
+    <string name="repeat_one">تكرار المقطع</string>
+    <string name="repeat_all">تكرار</string>
+    <string name="invalid_track">رقم المقطع أرقام بس.</string>
+    <string name="invalid_disc">رقم القرص أرقام بس.</string>
+    <string name="invalid_bpm">BPM لازم يكون رقم صحيح أكبر من صفر.</string>
+    <string name="play_failed">مش قادر أشغّل الملف ده.</string>
+    <string name="undo_list_title">الحفظ السابق</string>
+    <string name="undo_loading">بقرأ النسخ…</string>
+    <string name="undo_changes">هيتغير: %1$s</string>
+    <string name="undo_no_detail">نفس القيم الحالية</string>
 </resources>

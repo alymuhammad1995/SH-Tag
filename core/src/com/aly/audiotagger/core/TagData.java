@@ -9,6 +9,9 @@ public final class TagData {
     public String year = "";
     public String genre = "";
     public String track = "";
+    public String comment = "";
+    public String bpm = "";
+    public String disc = "";
 
     /** New cover bytes to embed, or null to leave the current cover alone. */
     public byte[] cover;

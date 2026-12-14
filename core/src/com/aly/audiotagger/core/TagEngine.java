@@ -28,14 +28,19 @@ public final class TagEngine {
     public static final String KEY_YEAR = "year";
     public static final String KEY_GENRE = "genre";
     public static final String KEY_TRACK = "track";
+    public static final String KEY_COMMENT = "comment";
+    public static final String KEY_BPM = "bpm";
+    public static final String KEY_DISC = "disc";
     public static final String KEY_COVER = "cover";
 
     private static final FieldKey[] KEYS = {
             FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM, FieldKey.ALBUM_ARTIST,
-            FieldKey.YEAR, FieldKey.GENRE, FieldKey.TRACK
+            FieldKey.YEAR, FieldKey.GENRE, FieldKey.TRACK,
+            FieldKey.COMMENT, FieldKey.BPM, FieldKey.DISC_NO
     };
     private static final String[] NAMES = {
-            KEY_TITLE, KEY_ARTIST, KEY_ALBUM, KEY_ALBUM_ARTIST, KEY_YEAR, KEY_GENRE, KEY_TRACK
+            KEY_TITLE, KEY_ARTIST, KEY_ALBUM, KEY_ALBUM_ARTIST, KEY_YEAR, KEY_GENRE, KEY_TRACK,
+            KEY_COMMENT, KEY_BPM, KEY_DISC
     };
 
     static {
@@ -92,6 +97,9 @@ public final class TagEngine {
             d.year = vals[4];
             d.genre = vals[5];
             d.track = vals[6];
+            d.comment = vals[7];
+            d.bpm = vals[8];
+            d.disc = vals[9];
             Artwork art = firstArtwork(tag);
             if (art != null && art.getBinaryData() != null && art.getBinaryData().length > 0) {
                 d.hasCover = true;
@@ -128,7 +136,8 @@ public final class TagEngine {
 
         String[] wanted = {
                 nz(want.title), nz(want.artist), nz(want.album), nz(want.albumArtist),
-                nz(want.year), nz(want.genre), nz(want.track)
+                nz(want.year), nz(want.genre), nz(want.track),
+                nz(want.comment), nz(want.bpm), nz(want.disc)
         };
         for (int i = 0; i < KEYS.length; i++) {
             String old = first(tag, KEYS[i]);

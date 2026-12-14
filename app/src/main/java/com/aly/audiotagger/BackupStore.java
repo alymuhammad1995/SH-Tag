@@ -24,7 +24,7 @@ final class BackupStore {
         String label;
     }
 
-    private static final int KEEP = 3;
+    private static final int KEEP = 5;
 
     private BackupStore() {}
 
@@ -66,6 +66,32 @@ final class BackupStore {
         int n = 0;
         for (File f : all) if (f.getName().startsWith(prefix) && f.getName().endsWith(".bak")) n++;
         return n;
+    }
+
+    /** Every kept backup for this file, newest first. */
+    static java.util.List<File> list(Context ctx, String path) {
+        java.util.List<File> out = new java.util.ArrayList<File>();
+        File[] all = dir(ctx).listFiles();
+        if (all == null) return out;
+        String prefix = key(path) + "-";
+        for (File f : all) {
+            if (f.getName().startsWith(prefix) && f.getName().endsWith(".bak")) out.add(f);
+        }
+        java.util.Collections.sort(out, new java.util.Comparator<File>() {
+            public int compare(File a, File b) { return b.getName().compareTo(a.getName()); }
+        });
+        return out;
+    }
+
+    /** The timestamp encoded in a backup file name, as text for the list. */
+    static String stampOf(File backup) {
+        String n = backup.getName();
+        int dash = n.lastIndexOf('-');
+        int dot = n.lastIndexOf(".bak");
+        if (dash < 0 || dot < 0) return "";
+        String s = n.substring(dash + 1, dot);
+        if (s.length() < 13) return s;
+        return s.substring(9, 11) + ":" + s.substring(11, 13) + "  " + s.substring(6, 8) + "/" + s.substring(4, 6);
     }
 
     static Backup latest(Context ctx, String path) {
