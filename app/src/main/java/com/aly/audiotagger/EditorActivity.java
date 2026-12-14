@@ -539,6 +539,7 @@ public class EditorActivity extends Activity {
                 runAction(pendingAction, pendingAction == 1 ? s(R.string.saving_in_file) : s(R.string.restoring));
             } else {
                 status.setText(s(R.string.write_denied_status));
+                ErrorLog.add(this, s(R.string.screen_permissions), s(R.string.write_denied_status));
                 Sheet.message(this, s(R.string.write_denied_title), s(R.string.write_denied_body));
             }
             return;
@@ -723,6 +724,7 @@ public class EditorActivity extends Activity {
                     if (wrote) verdict = scanAndWait(restored != null ? restored : want);
                 } catch (Throwable t) {
                     err = String.valueOf(t.getMessage());
+                    ErrorLog.add(EditorActivity.this, s(R.string.screen_editor), err);
                 }
                 final String ferr = err;
                 final List<Change> fch = changes;

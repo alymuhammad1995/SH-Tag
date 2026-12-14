@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">وسوم الأغاني</string>
+    <string name="app_name">SH-Tag</string>
     <string name="tab_songs">الأغاني</string>
     <string name="tab_batch">تعديل جماعي</string>
     <string name="tab_settings">الإعدادات</string>
@@ -220,14 +220,12 @@
     <string name="row_remember_sort">تذكّر الترتيب</string>
     <string name="row_simple_editor">محرر مبسط</string>
     <string name="row_round_covers">أغلفة دائرية</string>
-    <string name="row_version">الإصدار</string>
     <string name="row_licences">التراخيص</string>
     <string name="ok">موافق</string>
     <string name="simple_editor_hint">شاشة التعديل بتعرض الاسم والفنان والألبوم والغلاف بس.</string>
     <string name="round_covers_hint">أغلفة الألبومات في القائمة بتظهر دايرة.</string>
     <string name="remember_sort_hint">الترتيب اللي تختاره يفضل زي ما هو لما تفتح التطبيق تاني.</string>
     <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، من غير أي مكتبة خارجية، وكل الكود بتاعه موجود على GitHub.</string>
-    <string name="version_value">1.0 (نسخة تجريبية)</string>
     <string name="tab_album">ألبوم</string>
     <string name="tab_artist">فنان</string>
     <string name="batch_done_btn">تم</string>
@@ -287,4 +285,39 @@
     <string name="fetch_progress">%1$d ملف اتغطّى، فاضل %2$d ألبوم</string>
     <string name="select_all">تحديد الكل</string>
     <string name="deselect_all">إلغاء الكل</string>
+
+    <!-- SH-Tag rename and the About screen -->
+    <string name="about_subtitle">محرر وسوم الصوت</string>
+    <string name="about_version">الإصدار %1$s (%2$d)</string>
+    <string name="about_author">طُوّر بواسطة Aly Shoughi</string>
+    <string name="about_row_formats">الصيغ</string>
+    <string name="about_formats_value">MP3، FLAC، M4A، OGG</string>
+    <string name="about_row_account">الحساب</string>
+    <string name="about_account_value">كل حاجة بتتحصل على الجهاز، من غير إنترنت</string>
+    <string name="about_row_cover">جلب الغلاف</string>
+    <string name="about_cover_value">بيحتاج إنترنت</string>
+    <string name="about_row_playlists">القوائم</string>
+    <string name="about_playlists_value">محفوظة جوه التطبيق</string>
+    <string name="about_row_backups">النسخ الاحتياطية</string>
+    <string name="about_backups_value">آخر 5 حفظات لكل ملف</string>
+    <string name="errors_card_title">آخر الأخطاء</string>
+    <string name="errors_open">فتح</string>
+    <string name="errors_empty">لسه مفيش أخطاء محفوظة.</string>
+    <string name="errors_clear_all">مسح الكل</string>
+    <string name="errors_cleared">اتشالت كل الأخطاء</string>
+    <string name="screen_editor">التحرير</string>
+    <string name="screen_batch">التعديل الجماعي</string>
+    <string name="screen_cover">جلب الغلاف</string>
+    <string name="screen_permissions">الأذونات</string>
+    <string name="log_perm_refused">الإذن مرفوض</string>
+    <string name="log_cover_missed">%1$d ألبومات من غير غلاف</string>
+    <string name="log_batch_failed">%1$d ملفات فشلت، أول خطأ: %2$s</string>
+    <plurals name="errors_count">
+        <item quantity="zero">مفيش أخطاء محفوظة</item>
+        <item quantity="one">خطأ واحد محفوظ</item>
+        <item quantity="two">خطأين محفوظين</item>
+        <item quantity="few">%1$d أخطاء محفوظة</item>
+        <item quantity="many">%1$d خطأ محفوظ</item>
+        <item quantity="other">%1$d خطأ محفوظ</item>
+    </plurals>
 </resources>

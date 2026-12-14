@@ -19,7 +19,7 @@ import org.json.JSONObject;
 /** Finds cover candidates: iTunes first, Deezer second, MusicBrainz + Cover Art Archive last. */
 final class CoverFetch {
 
-    private static final String UA = "AudioTagger/1.0 ( https://github.com/alymuhammad1995/audio-tagger-aly )";
+    private static final String UA = "SH-Tag/1.0 ( https://github.com/alymuhammad1995/audio-tagger-aly )";
     private static long lastMb = 0;
 
     private CoverFetch() {}

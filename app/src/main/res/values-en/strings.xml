@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Audio Tagger</string>
+    <string name="app_name">SH-Tag</string>
     <string name="tab_songs">Songs</string>
     <string name="tab_batch">Batch</string>
     <string name="tab_settings">Settings</string>
@@ -188,14 +188,12 @@
     <string name="row_remember_sort">Remember sort</string>
     <string name="row_simple_editor">Simple editor</string>
     <string name="row_round_covers">Round covers</string>
-    <string name="row_version">Version</string>
     <string name="row_licences">Licences</string>
     <string name="ok">OK</string>
     <string name="simple_editor_hint">The editor shows title, artist, album and cover only.</string>
     <string name="round_covers_hint">Album covers in the list are drawn as circles.</string>
     <string name="remember_sort_hint">The sort you pick stays as it is when you open the app again.</string>
     <string name="licences_body">This app was written for you. It uses only the standard Android libraries, no third-party packages, and all of its code is on GitHub.</string>
-    <string name="version_value">1.0 (test build)</string>
     <string name="tab_album">Albums</string>
     <string name="tab_artist">Artists</string>
     <string name="batch_done_btn">Done</string>
@@ -255,4 +253,35 @@
     <string name="fetch_progress">%1$d files covered, %2$d albums to go</string>
     <string name="select_all">Select all</string>
     <string name="deselect_all">Deselect all</string>
+
+    <!-- SH-Tag rename and the About screen -->
+    <string name="about_subtitle">Audio tag editor</string>
+    <string name="about_version">Version %1$s (%2$d)</string>
+    <string name="about_author">Built by Aly Shoughi</string>
+    <string name="about_row_formats">Formats</string>
+    <string name="about_formats_value">MP3, FLAC, M4A, OGG</string>
+    <string name="about_row_account">Account</string>
+    <string name="about_account_value">Everything happens on the device, with no internet</string>
+    <string name="about_row_cover">Cover fetch</string>
+    <string name="about_cover_value">Needs internet</string>
+    <string name="about_row_playlists">Playlists</string>
+    <string name="about_playlists_value">Saved inside the app</string>
+    <string name="about_row_backups">Backups</string>
+    <string name="about_backups_value">The last 5 saves per file</string>
+    <string name="errors_card_title">Recent errors</string>
+    <string name="errors_open">Open</string>
+    <string name="errors_empty">No errors stored yet.</string>
+    <string name="errors_clear_all">Clear all</string>
+    <string name="errors_cleared">All errors cleared</string>
+    <string name="screen_editor">Editor</string>
+    <string name="screen_batch">Batch edit</string>
+    <string name="screen_cover">Cover fetch</string>
+    <string name="screen_permissions">Permissions</string>
+    <string name="log_perm_refused">Permission refused</string>
+    <string name="log_cover_missed">%1$d albums with no cover</string>
+    <string name="log_batch_failed">%1$d files failed, first error: %2$s</string>
+    <plurals name="errors_count">
+        <item quantity="one">%1$d error stored</item>
+        <item quantity="other">%1$d errors stored</item>
+    </plurals>
 </resources>

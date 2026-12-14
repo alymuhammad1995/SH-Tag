@@ -52,6 +52,7 @@ public class MainActivity extends Activity {
     private volatile boolean coverStop;
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
+    private boolean aboutOpen, errorsOpen;
     private int originTab = TAB_SONGS;
 
     private FrameLayout content;
@@ -128,6 +129,8 @@ public class MainActivity extends Activity {
      * and only then leave the app.
      */
     private void goBack() {
+        if (errorsOpen) { errorsOpen = false; openAbout(); return; }
+        if (aboutOpen) { aboutOpen = false; showTab(TAB_SETTINGS); return; }
         if (batchOpen) {
             if (originPlaylistId != 0) openPlaylist(originPlaylistId);
             else showTab(originTab);
@@ -244,6 +247,8 @@ public class MainActivity extends Activity {
 
     private void showTab(int idx) {
         tab = idx;
+        aboutOpen = false;
+        errorsOpen = false;
         batchOpen = false;
         openGroup = null;
         playlistId = 0;
@@ -404,6 +409,9 @@ public class MainActivity extends Activity {
             coverStatus.setText(stopped
                     ? getString(R.string.fetch_stopped) + " " + getString(R.string.fetch_done, albums, covered, missed)
                     : getString(R.string.fetch_done, albums, covered, missed));
+        }
+        if (missed > 0) {
+            ErrorLog.add(this, s(R.string.screen_cover), getString(R.string.log_cover_missed, missed));
         }
         if (hasRead()) load();
     }
@@ -1765,6 +1773,13 @@ public class MainActivity extends Activity {
         }
         bResultDetail.setText(detail.toString().trim());
         bResultCard.setVisibility(View.VISIBLE);
+        if (s.failed > 0) {
+            String first = "";
+            for (BatchRunner.ItemResult r : s.results) {
+                if (!r.ok) { first = r.error == null ? "" : r.error; break; }
+            }
+            ErrorLog.add(this, s(R.string.screen_batch), getString(R.string.log_batch_failed, s.failed, first));
+        }
         if (s.ok > 0) {
             EditText[] fields = {bTitle, bArtist, bAlbum, bAlbumArtist, bGenre, bYear, bTrack, bComment, bDisc};
             for (EditText f : fields) if (f != null) f.setText("");
@@ -2042,18 +2057,11 @@ public class MainActivity extends Activity {
         });
         body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_round_covers), s(R.string.round_covers_hint), roundToggle, false, null));
 
-        // ---- about
+        // ---- about: one row that opens the About screen; version and licences live in there
         body.addView(sectionHeader(R.string.sec_about));
-        body.addView(flatRow(R.drawable.ic_info, s(R.string.row_version), s(R.string.version_value), null, false, null));
-        body.addView(flatRow(R.drawable.ic_doc, s(R.string.row_licences), (String) null, null, true,
+        body.addView(flatRow(R.drawable.ic_info, s(R.string.sec_about), s(R.string.about_subtitle), null, true,
                 new View.OnClickListener() {
-                    public void onClick(View v) {
-                        new android.app.AlertDialog.Builder(MainActivity.this)
-                                .setTitle(s(R.string.row_licences))
-                                .setMessage(s(R.string.licences_body))
-                                .setPositiveButton(s(R.string.ok), null)
-                                .show();
-                    }
+                    public void onClick(View v) { openAbout(); }
                 }));
 
         page.addView(body);
@@ -2068,6 +2076,291 @@ public class MainActivity extends Activity {
         updateRecUi();
         refreshExclusions();
         return root;
+    }
+
+    // ------------------------------------------------------------ about screen
+
+    private void openAbout() {
+        aboutOpen = true;
+        errorsOpen = false;
+        content.removeAllViews();
+        content.addView(buildAboutScreen(),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    private void openErrors() {
+        aboutOpen = true;
+        errorsOpen = true;
+        content.removeAllViews();
+        content.addView(buildErrorsScreen(),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /** A full screen under a plain bar: back arrow on the leading edge, title in the middle. */
+    private View screenFrame(int titleRes, LinearLayout page, View.OnClickListener back) {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Fmt.BG);
+        root.setLayoutDirection(LocaleHelper.direction(this));
+
+        FrameLayout bar = new FrameLayout(this);
+        bar.setBackgroundColor(Fmt.BG);
+        android.widget.ImageButton b = new android.widget.ImageButton(this);
+        b.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_left);
+        b.setColorFilter(Fmt.PRIMARY);
+        b.setBackgroundColor(0x00000000);
+        b.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10));
+        b.setContentDescription(s(R.string.back));
+        b.setOnClickListener(back);
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44),
+                Gravity.CENTER_VERTICAL);
+        bp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
+        bp.setMarginStart(Fmt.dp(this, 6));
+        bar.addView(b, bp);
+        TextView title = Fmt.text(this, s(titleRes), 17, Fmt.TEXT, true);
+        title.setGravity(Gravity.CENTER);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams tp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
+        tp.setMarginStart(Fmt.dp(this, 60));
+        tp.setMarginEnd(Fmt.dp(this, 60));
+        bar.addView(title, tp);
+        root.addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52)));
+
+        ScrollView sc = new ScrollView(this);
+        sc.setFillViewport(true);
+        sc.addView(page);
+        root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return root;
+    }
+
+    private View buildAboutScreen() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(Fmt.dp(this, 20), Fmt.dp(this, 12), Fmt.dp(this, 20), Fmt.dp(this, 28));
+
+        ImageView icon = new ImageView(this);
+        icon.setImageResource(R.mipmap.ic_launcher);
+        icon.setClipToOutline(true);
+        icon.setOutlineProvider(new android.view.ViewOutlineProvider() {
+            public void getOutline(View v, android.graphics.Outline o) {
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.235f);
+            }
+        });
+        LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(Fmt.dp(this, 76), Fmt.dp(this, 76));
+        ip.gravity = Gravity.CENTER_HORIZONTAL;
+        page.addView(icon, ip);
+
+        TextView name = Fmt.text(this, s(R.string.app_name), Fmt.T_LARGE, Fmt.TEXT, true);
+        name.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        np.topMargin = Fmt.dp(this, 16);
+        page.addView(name, np);
+
+        TextView sub = Fmt.text(this, s(R.string.about_subtitle), Fmt.T_SUB, Fmt.MUTED, false);
+        sub.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        sp.topMargin = Fmt.dp(this, 4);
+        page.addView(sub, sp);
+
+        String versionName = "1.0";
+        int versionCode = 1;
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi.versionName != null) versionName = pi.versionName;
+            versionCode = pi.versionCode;
+        } catch (Throwable ignored) {
+        }
+        TextView pill = Fmt.text(this, getString(R.string.about_version, versionName, versionCode),
+                Fmt.T_SUB, Fmt.PRIMARY, true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setBackground(Fmt.round(Fmt.CHIP, 14, this));
+        pill.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        pp.topMargin = Fmt.dp(this, 18);
+        page.addView(pill, pp);
+
+        TextView author = Fmt.text(this, s(R.string.about_author), Fmt.T_FOOT, Fmt.MUTED, false);
+        author.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        ap.topMargin = Fmt.dp(this, 14);
+        page.addView(author, ap);
+
+        LinearLayout facts = aboutCard();
+        facts.addView(aboutRow(s(R.string.about_row_formats), s(R.string.about_formats_value), false));
+        facts.addView(aboutRow(s(R.string.about_row_account), s(R.string.about_account_value), true));
+        facts.addView(aboutRow(s(R.string.about_row_cover), s(R.string.about_cover_value), true));
+        facts.addView(aboutRow(s(R.string.about_row_playlists), s(R.string.about_playlists_value), true));
+        facts.addView(aboutRow(s(R.string.about_row_backups), s(R.string.about_backups_value), true));
+        page.addView(facts, cardParams(18));
+
+        page.addView(errorsCard(), cardParams(18));
+
+        LinearLayout licences = aboutCard();
+        licences.addView(aboutRow(s(R.string.row_licences), null, false, new View.OnClickListener() {
+            public void onClick(View v) {
+                android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle(s(R.string.row_licences))
+                        .setMessage(s(R.string.licences_body))
+                        .setPositiveButton(s(R.string.ok), null)
+                        .create();
+                dlg.show();
+                tintDialog(dlg);
+            }
+        }));
+        page.addView(licences, cardParams(12));
+
+        return screenFrame(R.string.sec_about, page, new View.OnClickListener() {
+            public void onClick(View v) { goBack(); }
+        });
+    }
+
+    private LinearLayout aboutCard() {
+        LinearLayout c = new LinearLayout(this);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(Fmt.round(Fmt.CARD, 12, this));
+        c.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 2), Fmt.dp(this, 16), Fmt.dp(this, 2));
+        return c;
+    }
+
+    private LinearLayout.LayoutParams cardParams(int topDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT);
+        p.topMargin = Fmt.dp(this, topDp);
+        return p;
+    }
+
+    private View aboutRow(String label, String value, boolean divider) {
+        return aboutRow(label, value, divider, null);
+    }
+
+    /** Label on one side, value on the other; a long value wraps instead of being cut. */
+    private View aboutRow(String label, String value, boolean divider, View.OnClickListener click) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, Fmt.dp(this, 13), 0, Fmt.dp(this, 13));
+        TextView l = Fmt.text(this, label, Fmt.T_SUB, value == null ? Fmt.TEXT : Fmt.MUTED, value == null);
+        r.addView(l, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (value != null) {
+            TextView v = Fmt.text(this, value, Fmt.T_SUB, Fmt.TEXT, false);
+            v.setGravity(LocaleHelper.isRtl(this) ? Gravity.LEFT : Gravity.RIGHT);
+            v.setTextAlignment(View.TEXT_ALIGNMENT_VIEW_END);
+            LinearLayout.LayoutParams vp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            vp.setMarginStart(Fmt.dp(this, 16));
+            r.addView(v, vp);
+        }
+        if (click != null) {
+            r.setOnClickListener(click);
+            android.widget.ImageView ch = chevron();
+            r.addView(ch, new LinearLayout.LayoutParams(Fmt.dp(this, 20), Fmt.dp(this, 20)));
+        }
+        wrap.addView(r);
+        if (divider) {
+            View line = new View(this);
+            line.setBackgroundColor(Fmt.LINE);
+            wrap.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Fmt.dp(this, 0.5f))));
+        }
+        return wrap;
+    }
+
+    private View errorsCard() {
+        LinearLayout card = aboutCard();
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView title = Fmt.text(this, s(R.string.errors_card_title), Fmt.T_BODY, Fmt.TEXT, true);
+        col.addView(title);
+        final int n = ErrorLog.count(this);
+        TextView countLine = Fmt.text(this,
+                n == 0 ? s(R.string.errors_empty) : getResources().getQuantityString(R.plurals.errors_count, n, n),
+                Fmt.T_FOOT, Fmt.MUTED, false);
+        countLine.setPadding(0, Fmt.dp(this, 3), 0, 0);
+        col.addView(countLine);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView open = Fmt.text(this, s(R.string.errors_open), Fmt.T_SUB, Fmt.PRIMARY, true);
+        open.setGravity(Gravity.CENTER);
+        open.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 7), Fmt.dp(this, 14), Fmt.dp(this, 7));
+        open.setBackground(Fmt.round(Fmt.CHIP, 10, this));
+        open.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openErrors(); }
+        });
+        row.addView(open, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(row);
+        return card;
+    }
+
+    private View buildErrorsScreen() {
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(Fmt.dp(this, 20), Fmt.dp(this, 12), Fmt.dp(this, 20), Fmt.dp(this, 28));
+
+        final java.util.List<ErrorLog.Entry> entries = ErrorLog.list(this);
+        if (entries.isEmpty()) {
+            TextView none = Fmt.text(this, s(R.string.errors_empty), Fmt.T_SUB, Fmt.MUTED, false);
+            none.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams np = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            np.topMargin = Fmt.dp(this, 40);
+            page.addView(none, np);
+        } else {
+            LinearLayout card = aboutCard();
+            for (int i = 0; i < entries.size(); i++) {
+                ErrorLog.Entry e = entries.get(i);
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.VERTICAL);
+                row.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+                TextView m = Fmt.text(this, e.message, Fmt.T_SUB, Fmt.TEXT, false);
+                row.addView(m);
+                String where = e.screen;
+                TextView meta = Fmt.text(this, where.length() == 0 ? ErrorLog.when(e.time) : where + " • " + ErrorLog.when(e.time),
+                        Fmt.T_FOOT, Fmt.MUTED, false);
+                meta.setPadding(0, Fmt.dp(this, 3), 0, 0);
+                row.addView(meta);
+                card.addView(row);
+                if (i < entries.size() - 1) {
+                    View line = new View(this);
+                    line.setBackgroundColor(Fmt.LINE);
+                    card.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Fmt.dp(this, 0.5f))));
+                }
+            }
+            page.addView(card);
+
+            TextView clear = Fmt.text(this, s(R.string.errors_clear_all), Fmt.T_BODY, Fmt.PRIMARY, true);
+            clear.setGravity(Gravity.CENTER);
+            clear.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+            clear.setBackground(Fmt.round(Fmt.SOFT, 12, this));
+            clear.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    ErrorLog.clear(MainActivity.this);
+                    Toast.makeText(MainActivity.this, s(R.string.errors_cleared), Toast.LENGTH_SHORT).show();
+                    openAbout();
+                }
+            });
+            LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            cp.topMargin = Fmt.dp(this, 18);
+            page.addView(clear, cp);
+        }
+
+        return screenFrame(R.string.errors_card_title, page, new View.OnClickListener() {
+            public void onClick(View v) { goBack(); }
+        });
     }
 
     private interface Choice { void pick(int index); }
@@ -2647,6 +2940,7 @@ public class MainActivity extends Activity {
         super.onRequestPermissionsResult(code, perms, res);
         updatePermCard();
         if (hasRead()) load();
+        else ErrorLog.add(this, s(R.string.screen_permissions), s(R.string.log_perm_refused));
     }
 
     private void updatePermCard() {
