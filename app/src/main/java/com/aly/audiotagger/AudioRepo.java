@@ -21,6 +21,7 @@ final class AudioRepo {
         long size;
         long duration;
         boolean hasCover;
+        boolean mediaRecording;
 
         String ext() {
             int i = path == null ? -1 : path.lastIndexOf('.');
@@ -89,10 +90,30 @@ final class AudioRepo {
                 MediaStore.Audio.Media.SIZE,
                 MediaStore.Audio.Media.DURATION
         };
+        // IS_RECORDING is not in every media database; ask for it, fall back if the query refuses.
+        String[] projRec = {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.MIME_TYPE,
+                MediaStore.Audio.Media.SIZE,
+                MediaStore.Audio.Media.DURATION,
+                MediaStore.Audio.Media.IS_RECORDING
+        };
         Cursor c = null;
         try {
-            c = ctx.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj, null, null,
-                    MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC");
+            try {
+                c = ctx.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, projRec, null, null,
+                        MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC");
+            } catch (Throwable ignored) {
+                c = null;
+            }
+            if (c == null) {
+                c = ctx.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj, null, null,
+                        MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC");
+            }
             if (c == null) return out;
             int iId = c.getColumnIndex(MediaStore.Audio.Media._ID);
             int iData = c.getColumnIndex(MediaStore.Audio.Media.DATA);
@@ -102,6 +123,7 @@ final class AudioRepo {
             int iMime = c.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE);
             int iSize = c.getColumnIndex(MediaStore.Audio.Media.SIZE);
             int iDur = c.getColumnIndex(MediaStore.Audio.Media.DURATION);
+            int iRec = c.getColumnIndex(MediaStore.Audio.Media.IS_RECORDING);
             while (c.moveToNext()) {
                 Item it = new Item();
                 it.id = c.getLong(iId);
@@ -112,6 +134,7 @@ final class AudioRepo {
                 it.mime = c.getString(iMime);
                 it.size = c.getLong(iSize);
                 it.duration = c.getLong(iDur);
+                it.mediaRecording = iRec >= 0 && c.getInt(iRec) == 1;
                 if (it.path == null || !isSupported(it.ext())) continue;
                 if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
                 if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";

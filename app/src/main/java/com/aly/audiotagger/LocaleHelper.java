@@ -16,6 +16,12 @@ final class LocaleHelper {
         String lang = Prefs.language(base);
         if ("system".equals(lang)) return base;
         Locale locale = new Locale(lang);
+        if ("ar".equals(lang)) {
+            // Western digits everywhere: the app shows 35, never ٣٥
+            try {
+                locale = new Locale.Builder().setLanguage("ar").setRegion("EG").setExtension('u', "nu-latn").build();
+            } catch (Throwable ignored) {}
+        }
         Locale.setDefault(locale);
         Configuration c = new Configuration(base.getResources().getConfiguration());
         if (Build.VERSION.SDK_INT >= 17) {

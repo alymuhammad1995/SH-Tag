@@ -20,6 +20,8 @@ final class Prefs {
     private static final String K_MIN_ON = "min_size_on";
     private static final String K_MIN_KB = "min_size_kb";
     private static final String K_BROWSE = "browse_mode";
+    private static final String K_SKIP_REC = "skip_recordings";
+    private static final String K_REC_KEPT = "recordings_kept";
 
     private Prefs() {}
 
@@ -113,6 +115,23 @@ final class Prefs {
 
     static void setBrowseMode(Context c, String v) {
         sp(c).edit().putString(K_BROWSE, v).apply();
+    }
+
+    /** Voice and call recordings stay out of the list unless the user restores them. */
+    static boolean skipRecordings(Context c) {
+        return sp(c).getBoolean(K_SKIP_REC, true);
+    }
+
+    static void setSkipRecordings(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_SKIP_REC, on).apply();
+    }
+
+    static Set<String> recordingKept(Context c) {
+        return new LinkedHashSet<String>(sp(c).getStringSet(K_REC_KEPT, new LinkedHashSet<String>()));
+    }
+
+    static void setRecordingKept(Context c, Set<String> s) {
+        sp(c).edit().putStringSet(K_REC_KEPT, new LinkedHashSet<String>(s)).apply();
     }
 
     static boolean isExcluded(Context c, String path) {

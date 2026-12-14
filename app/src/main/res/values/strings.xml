@@ -179,4 +179,13 @@
     <string name="group_albums">%1$d ألبوم</string>
     <string name="group_track_one">أغنية واحدة</string>
     <string name="group_album_one">ألبوم واحد</string>
+    <string name="skip_rec">تخطي التسجيلات الصوتية</string>
+    <string name="skip_rec_hint">تسجيلات الصوت ومكالمات المسجل متشالة من القائمة.</string>
+    <string name="skip_rec_count">مخفي %1$d تسجيل</string>
+    <string name="skip_rec_view">عرض</string>
+    <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
+    <string name="skip_rec_title">التسجيلات المخفية</string>
+    <string name="hidden_rec_row">تسجيلات مخفية</string>
+    <string name="min_size_value">%1$d ك.ب</string>
+    <string name="restore_item">استعادة</string>
 </resources>

@@ -179,4 +179,13 @@
     <string name="group_albums">%1$d albums</string>
     <string name="group_track_one">1 song</string>
     <string name="group_album_one">1 album</string>
+    <string name="skip_rec">Skip recordings</string>
+    <string name="skip_rec_hint">Voice recordings and recorder calls stay out of the list.</string>
+    <string name="skip_rec_count">%1$d hidden</string>
+    <string name="skip_rec_view">View</string>
+    <string name="skip_rec_none">No recordings are hidden.</string>
+    <string name="skip_rec_title">Hidden recordings</string>
+    <string name="hidden_rec_row">Hidden recordings</string>
+    <string name="min_size_value">%1$d KB</string>
+    <string name="restore_item">Restore</string>
 </resources>

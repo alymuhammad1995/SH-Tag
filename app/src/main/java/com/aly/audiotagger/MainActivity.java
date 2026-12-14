@@ -74,6 +74,9 @@ public class MainActivity extends Activity {
     // settings tab
     private LinearLayout exList;
     private TextView minSizeInfo;
+    private TextView recInfo;
+    private int hiddenRecs;
+    private final List<AudioRepo.Item> hiddenRecList = new ArrayList<AudioRepo.Item>();
     private TextView minSizeHint;
     private View sizeStepRow;
     private String quickFilter = "all";
@@ -1019,171 +1022,220 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ settings tab
 
+    /** Caption above a group of rows, the way iOS labels a settings card. */
+    private TextView caption(String text) {
+        TextView t = Fmt.text(this, text, 13, Fmt.MUTED, false);
+        t.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), Fmt.dp(this, 6));
+        return t;
+    }
+
+    private void divider(LinearLayout card) {
+        View line = new View(this);
+        line.setBackgroundColor(Fmt.LINE);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+        lp.setMarginStart(Fmt.dp(this, 16));
+        card.addView(line, lp);
+    }
+
+    /** One settings row: label on the leading edge, control on the trailing edge. */
+    private LinearLayout row(String label, View trailing, int labelColor, boolean bold) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(Fmt.dp(this, 48));
+        r.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 8));
+        TextView t = Fmt.text(this, label, 17, labelColor, bold);
+        r.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (trailing != null) r.addView(trailing);
+        return r;
+    }
+
+    private LinearLayout chevronRow(String label, View.OnClickListener click) {
+        LinearLayout r = row(label, chevron(), Fmt.TEXT, false);
+        r.setClickable(true);
+        r.setOnClickListener(click);
+        return r;
+    }
+
+    /** iOS segmented control: a soft track with a raised card pill on the chosen segment. */
+    private LinearLayout segmented(String[] labels, int sel, final android.widget.AdapterView.OnItemClickListener pick) {
+        LinearLayout track = new LinearLayout(this);
+        track.setOrientation(LinearLayout.HORIZONTAL);
+        track.setBackground(Fmt.round(Fmt.SOFT, 9, this));
+        track.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2));
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            boolean on = i == sel;
+            TextView b = Fmt.text(this, labels[i], 13, on ? Fmt.TEXT : Fmt.MUTED, on);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, Fmt.dp(this, 7), 0, Fmt.dp(this, 7));
+            b.setSingleLine(true);
+            b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            if (on) {
+                b.setBackground(Fmt.round(Fmt.CARD, 7, this));
+                b.setElevation(Fmt.dp(this, 2));
+            }
+            b.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    pick.onItemClick(null, v, idx, idx);
+                }
+            });
+            track.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        return track;
+    }
+
+    /** iOS stepper: minus and plus in one small control with a hairline between them. */
+    private LinearLayout stepper(final TextView value, final int step, final int min, final Runnable after) {
+        LinearLayout st = new LinearLayout(this);
+        st.setOrientation(LinearLayout.HORIZONTAL);
+        st.setBackground(Fmt.roundStroke(Fmt.FIELD, 8, Fmt.LINE, 1, this));
+        st.setClipToOutline(true);
+        st.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        TextView minus = Fmt.text(this, "\u2212", 20, Fmt.PRIMARY, false);
+        TextView plus = Fmt.text(this, "+", 20, Fmt.PRIMARY, false);
+        TextView[] both = {minus, plus};
+        for (TextView b : both) {
+            b.setGravity(Gravity.CENTER);
+            b.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(this, 46), Fmt.dp(this, 32)));
+        }
+        View line = new View(this);
+        line.setBackgroundColor(Fmt.LINE);
+        minus.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Prefs.setMinSizeKb(MainActivity.this, Math.max(min, Prefs.minSizeKb(MainActivity.this) - step));
+                value.setText(getString(R.string.min_size_value, Prefs.minSizeKb(MainActivity.this)));
+                after.run();
+            }
+        });
+        plus.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Prefs.setMinSizeKb(MainActivity.this, Math.min(20000, Prefs.minSizeKb(MainActivity.this) + step));
+                value.setText(getString(R.string.min_size_value, Prefs.minSizeKb(MainActivity.this)));
+                after.run();
+            }
+        });
+        st.addView(minus);
+        st.addView(line, new LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT));
+        st.addView(plus);
+        return st;
+    }
+
     private View buildSettingsTab() {
         String title = s(R.string.tab_settings);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
+
         ScrollView sc = new ScrollView(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header(s(R.string.tab_settings), s(R.string.settings_sub)));
+        page.addView(header(title, s(R.string.settings_sub)));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int p = Fmt.dp(this, 18);
-        body.setPadding(p, Fmt.dp(this, 12), p, Fmt.dp(this, 20));
+        int p = Fmt.dp(this, 16);
+        body.setPadding(p, 0, p, Fmt.dp(this, 24));
 
         // appearance
+        body.addView(caption(s(R.string.appearance)));
         LinearLayout appear = card();
-        appear.addView(Fmt.text(this, s(R.string.appearance), 15, Fmt.TEXT, true));
-        LinearLayout themeRow = new LinearLayout(this);
-        themeRow.setOrientation(LinearLayout.HORIZONTAL);
-        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        tp.topMargin = Fmt.dp(this, 10);
         final int mode = Prefs.themeMode(this);
-        String[] names = {s(R.string.theme_system), s(R.string.theme_light), s(R.string.theme_dark)};
-        for (int i = 0; i < 3; i++) {
-            final int m = i;
-            TextView b = Fmt.text(this, names[i], 13, mode == i ? 0xFFFFFFFF : Fmt.TEXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
-            b.setBackground(mode == i ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-            b.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    Prefs.setThemeMode(MainActivity.this, m);
-                    recreate();
-                }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.leftMargin = Fmt.dp(this, 4);
-            lp.rightMargin = Fmt.dp(this, 4);
-            themeRow.addView(b, lp);
-        }
-        appear.addView(themeRow, tp);
+        String[] themeNames = {s(R.string.theme_system), s(R.string.theme_light), s(R.string.theme_dark)};
+        LinearLayout themeSeg = segmented(themeNames, mode, new android.widget.AdapterView.OnItemClickListener() {
+            public void onItemClick(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                Prefs.setThemeMode(MainActivity.this, pos);
+                recreate();
+            }
+        });
+        LinearLayout themeRow = new LinearLayout(this);
+        themeRow.setOrientation(LinearLayout.VERTICAL);
+        themeRow.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
+        themeRow.addView(themeSeg);
+        appear.addView(themeRow);
         body.addView(appear);
 
         // language
+        body.addView(caption(s(R.string.language)));
         LinearLayout lang = card();
-        lang.addView(Fmt.text(this, s(R.string.language), 15, Fmt.TEXT, true));
-        LinearLayout langRow = new LinearLayout(this);
-        langRow.setOrientation(LinearLayout.HORIZONTAL);
         final String cur = Prefs.language(this);
         String[] langKeys = {"ar", "en", "system"};
         String[] langNames = {s(R.string.lang_ar), s(R.string.lang_en), s(R.string.lang_system)};
-        for (int i = 0; i < 3; i++) {
-            final String key = langKeys[i];
-            TextView b = Fmt.text(this, langNames[i], 13, cur.equals(key) ? 0xFFFFFFFF : Fmt.TEXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
-            b.setBackground(cur.equals(key) ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-            b.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    Prefs.setLanguage(MainActivity.this, key);
-                    recreate();
-                }
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            lp.leftMargin = Fmt.dp(this, 4);
-            lp.rightMargin = Fmt.dp(this, 4);
-            langRow.addView(b, lp);
-        }
-        LinearLayout.LayoutParams lrp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lrp.topMargin = Fmt.dp(this, 10);
-        lang.addView(langRow, lrp);
+        int langSel = cur.equals("ar") ? 0 : cur.equals("en") ? 1 : 2;
+        LinearLayout langSeg = segmented(langNames, langSel, new android.widget.AdapterView.OnItemClickListener() {
+            public void onItemClick(android.widget.AdapterView<?> parent, View view, int pos, long id) {
+                Prefs.setLanguage(MainActivity.this, langKeys[pos]);
+                recreate();
+            }
+        });
+        LinearLayout langRow = new LinearLayout(this);
+        langRow.setOrientation(LinearLayout.VERTICAL);
+        langRow.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
+        langRow.addView(langSeg);
+        lang.addView(langRow);
         body.addView(lang);
 
         // library
+        body.addView(caption(s(R.string.library)));
         LinearLayout lib = card();
-        lib.addView(Fmt.text(this, s(R.string.library), 15, Fmt.TEXT, true));
-        LinearLayout searchRow = new LinearLayout(this);
-        searchRow.setOrientation(LinearLayout.HORIZONTAL);
-        searchRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        srp.topMargin = Fmt.dp(this, 8);
-        TextView searchLabel = Fmt.text(this, s(R.string.show_search), 15, Fmt.TEXT, false);
-        searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        IosSwitch toggle = new IosSwitch(this, Prefs.showSearch(this));
-        toggle.setListener(new IosSwitch.Listener() {
+
+        IosSwitch searchToggle = new IosSwitch(this, Prefs.showSearch(this));
+        searchToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
         });
-        searchRow.addView(toggle);
-        lib.addView(searchRow, srp);
+        lib.addView(row(s(R.string.show_search), searchToggle, Fmt.TEXT, false));
 
-        // minimum size
-        LinearLayout sizeRow = new LinearLayout(this);
-        sizeRow.setOrientation(LinearLayout.HORIZONTAL);
-        sizeRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams szp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        szp.topMargin = Fmt.dp(this, 14);
-        sizeRow.addView(Fmt.text(this, s(R.string.min_size), 15, Fmt.TEXT, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        IosSwitch sizeToggle = new IosSwitch(this, Prefs.minSizeOn(this));
-        sizeToggle.setListener(new IosSwitch.Listener() {
+        divider(lib);
+        IosSwitch recToggle = new IosSwitch(this, Prefs.skipRecordings(this));
+        recToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
-                Prefs.setMinSizeOn(MainActivity.this, on);
-                updateSizeUi();
+                Prefs.setSkipRecordings(MainActivity.this, on);
+                updateRecUi();
                 load();
             }
         });
-        sizeRow.addView(sizeToggle);
-        lib.addView(sizeRow, szp);
+        lib.addView(row(s(R.string.skip_rec), recToggle, Fmt.TEXT, false));
 
-        LinearLayout stepRow = new LinearLayout(this);
-        stepRow.setOrientation(LinearLayout.HORIZONTAL);
-        stepRow.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stp.topMargin = Fmt.dp(this, 8);
-        TextView minus = Fmt.text(this, "−", 22, Fmt.PRIMARY, true);
-        minus.setGravity(Gravity.CENTER);
-        minus.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 2), Fmt.dp(this, 14), Fmt.dp(this, 4));
-        minus.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-        final TextView kbValue = Fmt.text(this, "", 15, Fmt.TEXT, true);
-        kbValue.setGravity(Gravity.CENTER);
-        TextView plus = Fmt.text(this, "+", 22, Fmt.PRIMARY, true);
-        plus.setGravity(Gravity.CENTER);
-        plus.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 2), Fmt.dp(this, 14), Fmt.dp(this, 4));
-        plus.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-        minus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Prefs.setMinSizeKb(MainActivity.this, Math.max(0, Prefs.minSizeKb(MainActivity.this) - 100));
-                kbValue.setText(String.valueOf(Prefs.minSizeKb(MainActivity.this)));
-                minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
-                load();
-            }
+        LinearLayout recLine = new LinearLayout(this);
+        recLine.setOrientation(LinearLayout.HORIZONTAL);
+        recLine.setGravity(Gravity.CENTER_VERTICAL);
+        recLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 10));
+        recInfo = Fmt.text(this, "", 13, Fmt.MUTED, false);
+        recInfo.setSingleLine(true);
+        recInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        recLine.addView(recInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView recView = Fmt.text(this, s(R.string.skip_rec_view), 13, Fmt.PRIMARY, true);
+        recView.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 2), 0, Fmt.dp(this, 2));
+        recView.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showHiddenRecordings(); }
         });
-        plus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Prefs.setMinSizeKb(MainActivity.this, Prefs.minSizeKb(MainActivity.this) + 100);
-                kbValue.setText(String.valueOf(Prefs.minSizeKb(MainActivity.this)));
-                minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
-                load();
-            }
-        });
-        kbValue.setText(String.valueOf(Prefs.minSizeKb(this)));
-        stepRow.addView(minus);
-        stepRow.addView(kbValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        stepRow.addView(plus);
-        sizeStepRow = stepRow;
-        lib.addView(stepRow, stp);
+        recLine.addView(recView);
+        lib.addView(recLine);
 
-        minSizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 13, Fmt.MUTED, false);
-        minSizeHint.setPadding(0, Fmt.dp(this, 6), 0, 0);
+        divider(lib);
+        final TextView kbValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 17, Fmt.TEXT, false);
+        kbValue.setPadding(0, 0, Fmt.dp(this, 12), 0);
+        LinearLayout sizeRow = row(s(R.string.min_size), kbValue, Fmt.TEXT, false);
+        LinearLayout st = stepper(kbValue, 100, 0, new Runnable() {
+            public void run() {
+                if (minSizeHint != null) minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
+                load();
+            }
+        });
+        sizeRow.addView(st);
+        sizeStepRow = st;
+        lib.addView(sizeRow);
+
+        minSizeHint = Fmt.text(this, "", 13, Fmt.MUTED, false);
+        minSizeHint.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 6));
         lib.addView(minSizeHint);
-        minSizeInfo = Fmt.text(this, getString(R.string.min_size_hidden, hiddenBySize), 13, Fmt.PRIMARY, true);
-        minSizeInfo.setPadding(0, Fmt.dp(this, 4), 0, 0);
+        minSizeInfo = Fmt.text(this, "", 13, Fmt.PRIMARY, true);
+        minSizeInfo.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12));
         lib.addView(minSizeInfo);
-        updateSizeUi();
 
-        TextView exclHint = Fmt.text(this, s(R.string.excluded_hint), 13, Fmt.MUTED, false);
-        exclHint.setPadding(0, Fmt.dp(this, 16), 0, Fmt.dp(this, 4));
-        lib.addView(exclHint);
-
-        TextView addDir = smallButton(s(R.string.exclude_folder), true);
-        addDir.setOnClickListener(new View.OnClickListener() {
+        divider(lib);
+        lib.addView(chevronRow(s(R.string.exclude_folder), new View.OnClickListener() {
             public void onClick(View v) { pickFolderToExclude(); }
-        });
-        LinearLayout.LayoutParams adp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        adp.topMargin = Fmt.dp(this, 8);
-        lib.addView(addDir, adp);
+        }));
 
         exList = new LinearLayout(this);
         exList.setOrientation(LinearLayout.VERTICAL);
@@ -1191,7 +1243,7 @@ public class MainActivity extends Activity {
         body.addView(lib);
 
         TextView note = Fmt.text(this, s(R.string.exclusions_note), 13, Fmt.MUTED, false);
-        note.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), 0);
+        note.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 8), Fmt.dp(this, 4), 0);
         body.addView(note);
 
         page.addView(body);
@@ -1202,15 +1254,60 @@ public class MainActivity extends Activity {
         frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52), Gravity.TOP));
         attachCollapse(sc, bar);
         root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        updateSizeUi();
+        updateRecUi();
         refreshExclusions();
         return root;
+    }
+
+    private void updateRecUi() {
+        if (recInfo == null) return;
+        boolean on = Prefs.skipRecordings(this);
+        recInfo.setText(on ? getString(R.string.skip_rec_count, hiddenRecs) : s(R.string.skip_rec_hint));
+    }
+
+    /** The list of recordings the switch is hiding, each with a way back. */
+    private void showHiddenRecordings() {
+        final Sheet.Handle h = Sheet.open(this, s(R.string.skip_rec_title));
+        if (hiddenRecList.isEmpty()) {
+            TextView none = Fmt.text(this, s(R.string.skip_rec_none), 15, Fmt.MUTED, false);
+            none.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
+            none.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+            h.add(none);
+        }
+        for (final AudioRepo.Item it : new ArrayList<AudioRepo.Item>(hiddenRecList)) {
+            LinearLayout r = new LinearLayout(this);
+            r.setOrientation(LinearLayout.HORIZONTAL);
+            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
+            TextView name = Fmt.text(this, it.title, 15, Fmt.TEXT, false);
+            name.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
+            name.setSingleLine(true);
+            name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+            r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView back = Fmt.text(this, s(R.string.restore_item), 15, Fmt.PRIMARY, true);
+            back.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 4), 0, Fmt.dp(this, 4));
+            back.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    Set<String> kept = Prefs.recordingKept(MainActivity.this);
+                    kept.add(it.path);
+                    Prefs.setRecordingKept(MainActivity.this, kept);
+                    h.dismiss();
+                    load();
+                }
+            });
+            r.addView(back);
+            h.add(r);
+        }
+        h.dialog.show();
     }
 
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setBackground(Fmt.round(Fmt.CARD, 12, this));
-        c.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
+        c.setClipToOutline(true);
+        c.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Fmt.dp(this, 12);
         c.setLayoutParams(lp);
@@ -1223,7 +1320,10 @@ public class MainActivity extends Activity {
         Set<String> dirs = Prefs.excludedDirs(this);
         Set<String> files = Prefs.excludedFiles(this);
         if (dirs.isEmpty() && files.isEmpty()) {
-            exList.addView(Fmt.text(this, s(R.string.nothing_excluded), 13, Fmt.MUTED, false));
+            divider(exList);
+            TextView none = Fmt.text(this, s(R.string.nothing_excluded), 15, Fmt.MUTED, false);
+            none.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 12), Fmt.dp(this, 16), Fmt.dp(this, 14));
+            exList.addView(none);
             return;
         }
         for (final String d : dirs) addExclusionRow(d, true);
@@ -1231,18 +1331,11 @@ public class MainActivity extends Activity {
     }
 
     private void addExclusionRow(final String path, final boolean isDir) {
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, Fmt.dp(this, 8), 0, 0);
+        if (exList.getChildCount() > 0) divider(exList);
         String base = path.substring(path.lastIndexOf('/') + 1);
         String label = isDir ? getString(R.string.dir_label, base) : getString(R.string.file_label, base);
-        TextView t = Fmt.text(this, label, 13, Fmt.TEXT, false);
-        t.setMaxLines(1);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-        row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView back = Fmt.text(this, s(R.string.restore), 13, Fmt.PRIMARY, true);
-        back.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 4), Fmt.dp(this, 4), Fmt.dp(this, 4));
+        TextView back = Fmt.text(this, s(R.string.restore), 15, Fmt.PRIMARY, true);
+        back.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 4), 0, Fmt.dp(this, 4));
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (isDir) {
@@ -1258,7 +1351,7 @@ public class MainActivity extends Activity {
                 load();
             }
         });
-        row.addView(back);
+        LinearLayout row = row(label, back, Fmt.TEXT, false);
         exList.addView(row);
     }
 
@@ -1396,17 +1489,26 @@ public class MainActivity extends Activity {
             public void run() {
                 List<AudioRepo.Item> items = AudioRepo.load(MainActivity.this);
                 final List<AudioRepo.Item> kept = new ArrayList<AudioRepo.Item>();
+                final List<AudioRepo.Item> recs = new ArrayList<AudioRepo.Item>();
                 int minKb = Prefs.minSizeOn(MainActivity.this) ? Prefs.minSizeKb(MainActivity.this) : 0;
+                boolean skipRec = Prefs.skipRecordings(MainActivity.this);
+                Set<String> recKept = Prefs.recordingKept(MainActivity.this);
                 int hidden = 0;
                 for (AudioRepo.Item it : items) {
                     if (Prefs.isExcluded(MainActivity.this, it.path)) continue;
+                    if (skipRec && Recordings.isRecording(it) && !recKept.contains(it.path)) { recs.add(it); continue; }
                     if (minKb > 0 && it.size < (long) minKb * 1024L) { hidden++; continue; }
                     kept.add(it);
                 }
                 final int fhidden = hidden;
+                final int frecs = recs.size();
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hiddenBySize = fhidden;
+                        hiddenRecs = frecs;
+                        hiddenRecList.clear();
+                        hiddenRecList.addAll(recs);
+                        updateRecUi();
                         all.clear();
                         all.addAll(kept);
                         if (minSizeInfo != null) minSizeInfo.setText(getString(R.string.min_size_hidden, hiddenBySize));
