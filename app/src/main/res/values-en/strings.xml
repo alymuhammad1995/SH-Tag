@@ -378,4 +378,49 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="browse_device_folders">Browse the device folders</string>
     <string name="rename_preview_title">Rename the file</string>
     <string name="rename_apply">Rename</string>
+    <string name="sec_playback">Playback</string>
+    <string name="sec_look">Appearance</string>
+    <string name="sec_notify">Notifications</string>
+    <string name="sec_tags">Tags</string>
+    <string name="row_replay_gain">Loudness levelling</string>
+    <string name="replay_gain_hint">Match every file by its ReplayGain value</string>
+    <string name="replay_gain_note">Android has no loudness API, so the app reads the file\'s own ReplayGain tags and turns the volume down by that amount. A file without those tags plays untouched, and a tag that asks for a boost cannot be honoured above the original level.</string>
+    <string name="replay_gain_mode">Levelling by</string>
+    <string name="replay_gain_track">Track</string>
+    <string name="replay_gain_album">Album</string>
+    <string name="row_resume_last">Resume the last track</string>
+    <string name="resume_last_hint">The player opens on the last track at the same second, without starting by itself</string>
+    <string name="row_headset">Headset control</string>
+    <string name="headset_hint">Headset buttons control playback</string>
+    <string name="row_scan_folders">Excluded folders</string>
+    <string name="row_short">Hide short files</string>
+    <string name="short_hint">Clips shorter than %1$d seconds are left out of the library</string>
+    <string name="short_threshold">Shortest length</string>
+    <string name="seconds_value">%1$d seconds</string>
+    <string name="cover_source">Cover source</string>
+    <string name="row_text_size">Text size</string>
+    <string name="row_lock_screen">Show on the lock screen</string>
+    <string name="lock_screen_hint">Title, artwork and transport on the lock screen</string>
+    <string name="notify_note">The headset buttons themselves are set on the Playback page, not here, so the setting lives in one place.</string>
+    <string name="row_backup">Back up before saving</string>
+    <string name="backup_hint">A copy of the file is kept before every edit so it can be restored</string>
+    <string name="row_editor_fields">Fields shown in the editor</string>
+    <string name="row_rename_pattern">Rename pattern</string>
+    <string name="pattern_artist_title">Artist - title</string>
+    <string name="pattern_title">Title only</string>
+    <string name="pattern_track">Track - title</string>
+    <string name="pattern_album">Artist - album - title</string>
+
+    <plurals name="folder_count">
+        <item quantity="one">%1$d folder</item>
+        <item quantity="other">%1$d folders</item>
+    </plurals>
+    <plurals name="field_count">
+        <item quantity="one">%1$d field</item>
+        <item quantity="other">%1$d fields</item>
+    </plurals>
+    <string name="row_clear_covers">Clear the cover cache</string>
+    <string name="covers_cleared">Cache cleared, covers are read again</string>
+    <string name="row_min_size">Smallest file size</string>
+    <string name="rec_hint">Voice and call recordings stay out of the library.</string>
 </resources>

@@ -32,6 +32,11 @@
         </activity>
 
         <activity
+            android:name=".SettingsActivity"
+            android:exported="false"
+            android:label="@string/tab_settings" />
+
+        <activity
             android:name=".PlayerActivity"
             android:exported="false"
             android:label="@string/player_title"

@@ -48,6 +48,9 @@ final class BackupStore {
 
     /** Copies the current file aside. Returns the backup file or null. */
     static File save(Context ctx, File src) {
+        // The setting is the user's: with it off nothing is copied, and the undo row in the
+        // editor simply has nothing to show, which is the truth.
+        if (!Prefs.backupBeforeSave(ctx)) return null;
         try {
             String stamp = new SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(new Date());
             File out = new File(dir(ctx), key(src.getAbsolutePath()) + "-" + stamp + ".bak");

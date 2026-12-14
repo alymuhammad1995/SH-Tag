@@ -140,6 +140,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.applyTheme(this);
+        Fmt.SCALE = Prefs.textScale(this);
         Fmt.statusBar(this);
         setContentView(buildShell());
         UpdateScheduler.sync(this);
@@ -395,8 +396,12 @@ public class MainActivity extends Activity {
             return;
         }
         if (idx == TAB_SETTINGS) {
-            content.addView(buildSettingsTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-            refreshExclusions();
+            // الضبط is a screen of its own now: one page per section, reached from the bar.
+            // The tab index stays where it was, so back returns to the list he left.
+            try {
+                startActivity(new Intent(this, SettingsActivity.class));
+            } catch (Throwable ignored) {
+            }
             return;
         }
         content.addView(buildListTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -3676,6 +3681,7 @@ public class MainActivity extends Activity {
                 boolean skipRec = Prefs.skipRecordings(MainActivity.this);
                 boolean skipSounds = Prefs.skipSounds(MainActivity.this);
                 boolean skipShort = Prefs.skipShort(MainActivity.this);
+                int shortSecs = Prefs.shortSeconds(MainActivity.this);
                 Set<String> recKept = Prefs.recordingKept(MainActivity.this);
                 int hidden = 0;
                 int sounds = 0;
@@ -3684,7 +3690,7 @@ public class MainActivity extends Activity {
                     if (Prefs.isExcluded(MainActivity.this, it.path)) continue;
                     if (skipRec && Recordings.isRecording(it) && !recKept.contains(it.path)) { recs.add(it); continue; }
                     if (skipSounds && Recordings.isNotificationSound(it)) { sounds++; continue; }
-                    if (skipShort && Recordings.isShort(it)) { shorts++; continue; }
+                    if (skipShort && Recordings.isShort(it, shortSecs)) { shorts++; continue; }
                     if (minKb > 0 && it.size < (long) minKb * 1024L) { hidden++; continue; }
                     kept.add(it);
                 }

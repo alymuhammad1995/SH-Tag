@@ -204,6 +204,76 @@ public final class TagEngine {
         return null;
     }
 
+    /**
+     * ReplayGain in dB, taken from the file's own tags: an ID3 TXXX frame, a Vorbis
+     * comment or an MP4 freeform atom. Null when the file carries no such tag, which is
+     * the normal case for a file that was never analysed. Nothing here invents a value.
+     */
+    public static Double gainDb(File file, boolean album) {
+        try {
+            AudioFile af = AudioFileIO.read(file);
+            for (Tag tag : tagsOf(af)) {
+                if (tag == null) continue;
+                Double d = gainFrom(tag, album);
+                if (d != null) return d;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    private static Double gainFrom(Tag tag, boolean album) {
+        try {
+            java.util.Iterator<org.jaudiotagger.tag.TagField> fields = tag.getFields();
+            while (fields != null && fields.hasNext()) {
+                org.jaudiotagger.tag.TagField f = fields.next();
+                String id = f.getId() == null ? "" : f.getId().toUpperCase(java.util.Locale.ROOT);
+                if (!id.contains("REPLAYGAIN")) continue;
+                boolean isAlbum = id.contains("ALBUM_GAIN") || id.contains("ALBUMGAIN");
+                boolean isTrack = id.contains("TRACK_GAIN") || id.contains("TRACKGAIN");
+                if (!(album ? isAlbum : isTrack)) continue;
+                String v = new String(f.getRawContent(), "UTF-8");
+                // The raw frame carries its own name: a Vorbis comment as NAME=value, an ID3
+                // TXXX frame as the description, a null byte, then the value. Keep the value.
+                int eq = v.lastIndexOf('=');
+                int nul = v.indexOf((char) 0);
+                int cut = Math.max(eq, nul);
+                if (cut >= 0) v = v.substring(cut + 1);
+                Double d = parseDb(v);
+                if (d != null) return d;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
+    /** "+2.35 dB", "-7.25 dB" or a bare number, in dB. Null when there is no number. */
+    public static Double parseDb(String raw) {
+        if (raw == null) return null;
+        String s = raw.trim();
+        int end = 0;
+        while (end < s.length() && (Character.isDigit(s.charAt(end)) || s.charAt(end) == '-'
+                || s.charAt(end) == '+' || s.charAt(end) == '.')) end++;
+        if (end == 0) return null;
+        try {
+            return Double.valueOf(s.substring(0, end));
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    /**
+     * The player gain for a dB value: an attenuation only, never a boost, so nothing clips.
+     * A file with no tag, or one that asks for a boost, plays at full scale.
+     */
+    public static float gainScale(Double db) {
+        if (db == null) return 1f;
+        double s = Math.pow(10.0, db.doubleValue() / 20.0);
+        if (s > 1.0) return 1f;
+        if (s < 0.0) return 0f;
+        return (float) s;
+    }
+
     /** Returns the embedded cover bytes, or null. */
     public static byte[] readCover(File file) throws Exception {
         AudioFile af = AudioFileIO.read(file);

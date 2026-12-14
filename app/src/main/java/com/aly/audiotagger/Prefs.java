@@ -279,6 +279,107 @@ final class Prefs {
         sp(c).edit().putStringSet(K_REC_KEPT, new LinkedHashSet<String>(s)).apply();
     }
 
+    // ---------------------------------------------------------------- playback and tags
+
+    static boolean resumeLast(Context c) {
+        return sp(c).getBoolean("resume_last", true);
+    }
+
+    static void setResumeLast(Context c, boolean on) {
+        sp(c).edit().putBoolean("resume_last", on).apply();
+    }
+
+    static boolean headsetButtons(Context c) {
+        return sp(c).getBoolean("headset_buttons", true);
+    }
+
+    static void setHeadsetButtons(Context c, boolean on) {
+        sp(c).edit().putBoolean("headset_buttons", on).apply();
+    }
+
+    static boolean lockScreen(Context c) {
+        return sp(c).getBoolean("lock_screen", true);
+    }
+
+    static void setLockScreen(Context c, boolean on) {
+        sp(c).edit().putBoolean("lock_screen", on).apply();
+    }
+
+    static boolean backupBeforeSave(Context c) {
+        return sp(c).getBoolean("backup_before_save", true);
+    }
+
+    static void setBackupBeforeSave(Context c, boolean on) {
+        sp(c).edit().putBoolean("backup_before_save", on).apply();
+    }
+
+    /** Files shorter than this are left out of the library when the rule is on. */
+    static int shortSeconds(Context c) {
+        return sp(c).getInt("short_seconds", 60);
+    }
+
+    static void setShortSeconds(Context c, int v) {
+        sp(c).edit().putInt("short_seconds", Math.max(5, v)).apply();
+    }
+
+    /** 0 artist - title, 1 title only, 2 track - title, 3 artist - album - title. */
+    static int renamePattern(Context c) {
+        return sp(c).getInt("rename_pattern", 0);
+    }
+
+    static void setRenamePattern(Context c, int v) {
+        sp(c).edit().putInt("rename_pattern", v).apply();
+    }
+
+    static boolean replayGain(Context c) {
+        return sp(c).getBoolean("replay_gain", false);
+    }
+
+    static void setReplayGain(Context c, boolean on) {
+        sp(c).edit().putBoolean("replay_gain", on).apply();
+    }
+
+    /** 0 track gain, 1 album gain. */
+    static int replayGainMode(Context c) {
+        return sp(c).getInt("replay_gain_mode", 0);
+    }
+
+    static void setReplayGainMode(Context c, int v) {
+        sp(c).edit().putInt("replay_gain_mode", v).apply();
+    }
+
+    /** Which fields the editor shows; null means every field. */
+    static Set<String> editorFields(Context c) {
+        return new LinkedHashSet<String>(sp(c).getStringSet("editor_fields", new LinkedHashSet<String>()));
+    }
+
+    static void setEditorFields(Context c, Set<String> s) {
+        sp(c).edit().putStringSet("editor_fields", new LinkedHashSet<String>(s)).apply();
+    }
+
+    /** Which cover sources may be asked: Deezer, iTunes, MusicBrainz. */
+    static Set<String> coverSources(Context c) {
+        Set<String> d = new LinkedHashSet<String>();
+        d.add("Deezer");
+        d.add("iTunes");
+        d.add("MusicBrainz");
+        if (c == null) return d;
+        return new LinkedHashSet<String>(sp(c).getStringSet("cover_sources", d));
+    }
+
+    static void setCoverSources(Context c, Set<String> s) {
+        sp(c).edit().putStringSet("cover_sources", new LinkedHashSet<String>(s)).apply();
+    }
+
+    /** A multiplier on every text size, so the whole app follows one setting. */
+    static float textScale(Context c) {
+        return sp(c).getInt("text_scale", 100) / 100f;
+    }
+
+    static void setTextScale(Context c, int percent) {
+        sp(c).edit().putInt("text_scale", Math.max(85, Math.min(130, percent))).apply();
+    }
+
     static boolean isExcluded(Context c, String path) {
         if (path == null) return false;
         if (excludedFiles(c).contains(path)) return true;

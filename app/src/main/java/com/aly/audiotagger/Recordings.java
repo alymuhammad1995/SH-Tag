@@ -56,8 +56,8 @@ final class Recordings {
         return false;
     }
 
-    /** Anything under a minute, the one place a duration threshold lives. */
-    static boolean isShort(AudioRepo.Item it) {
-        return it != null && it.duration > 0 && it.duration < 60000L;
+    /** Shorter than the length set on the settings page, the one place that threshold lives. */
+    static boolean isShort(AudioRepo.Item it, int seconds) {
+        return it != null && it.duration > 0 && it.duration < Math.max(1, seconds) * 1000L;
     }
 }

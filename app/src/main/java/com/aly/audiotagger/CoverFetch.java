@@ -12,6 +12,7 @@ import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -32,15 +33,17 @@ final class CoverFetch {
         String size;       // e.g. 1000x1000
     }
 
-    static List<Candidate> find(String artist, String album, String title) {
+    static List<Candidate> find(Context ctx, String artist, String album, String title) {
         List<Candidate> out = new ArrayList<Candidate>();
         String a = artist == null ? "" : artist.trim();
         String al = album == null ? "" : album.trim();
         if (al.startsWith("Unknown")) al = "";
         String t = title == null ? "" : title.trim();
-        itunes(out, a, al, t);
-        if (out.isEmpty()) deezer(out, a, al, t);
-        if (out.isEmpty()) musicBrainz(out, a, al, t);
+        // Only the sources he left on are asked, in the same order.
+        Set<String> on = Prefs.coverSources(ctx);
+        if (on.contains("iTunes")) itunes(out, a, al, t);
+        if (out.isEmpty() && on.contains("Deezer")) deezer(out, a, al, t);
+        if (out.isEmpty() && on.contains("MusicBrainz")) musicBrainz(out, a, al, t);
         return out;
     }
 
@@ -84,7 +87,7 @@ final class CoverFetch {
             if (h.image != null) return h;
         }
         if (miss.exists()) { h.miss = true; return h; }
-        List<Candidate> found = find(artist, album, title);
+        List<Candidate> found = find(ctx, artist, album, title);
         h.candidates = found;
         Candidate best = null;
         int bestScore = 0;

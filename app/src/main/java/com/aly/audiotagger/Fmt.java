@@ -122,10 +122,13 @@ final class Fmt {
         return bytes + " B";
     }
 
+    /** Set once per activity from the font-size setting; every label follows it. */
+    static float SCALE = 1f;
+
     static TextView text(Context c, String s, float sp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setText(s);
-        t.setTextSize(sp);
+        t.setTextSize(sp * SCALE);
         t.setLineSpacing(0, 1.25f);
         t.setTextColor(color);
         Fonts.apply(t, s, Fonts.weightFor(sp, bold));

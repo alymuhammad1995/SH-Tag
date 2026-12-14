@@ -75,6 +75,7 @@ public class PlayerActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.applyTheme(this);
+        Fmt.SCALE = Prefs.textScale(this);
         Fmt.statusBar(this);
         PlayerState.load(this);
         setContentView(buildUi());

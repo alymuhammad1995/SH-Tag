@@ -61,6 +61,8 @@ public class PlaybackService extends Service {
     private android.media.session.MediaSession session;
     // Read once per track on the io thread: the notification and the lock screen both use it.
     private android.graphics.Bitmap art;
+    // The file's own ReplayGain, as a player gain. 1 means untouched.
+    private float gain = 1f;
     private android.media.audiofx.Equalizer eq;
     private android.media.audiofx.BassBoost bass;
 
@@ -92,9 +94,53 @@ public class PlaybackService extends Service {
                 @Override public void onSeekTo(long pos) { seek((int) pos); }
                 @Override public void onStop() { stopPlayback(); }
             });
+            applySessionFlags();
             session.setActive(true);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * What the platform is allowed to route to this app: hardware media buttons (the headset)
+     * and transport controls on the lock screen. Each is its own flag, so one can be off while
+     * the other still works.
+     */
+    private void applySessionFlags() {
+        if (session == null) return;
+        try {
+            int flags = 0;
+            if (Prefs.headsetButtons(this)) {
+                flags |= android.media.session.MediaSession.FLAG_HANDLES_MEDIA_BUTTONS;
+            }
+            if (Prefs.lockScreen(this)) {
+                flags |= android.media.session.MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS;
+            }
+            session.setFlags(flags);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Called by the settings screen the moment either switch moves. */
+    static void applyHeadsetSetting(Context c) {
+        PlaybackService s = current;
+        if (s == null) return;
+        s.applySessionFlags();
+        s.publish();
+    }
+
+    /** The levelling switch or its mode moved: the track that is loaded takes it now. */
+    static void applyGainSetting(Context c) {
+        PlaybackService s = current;
+        if (s == null) return;
+        s.applyGain(PlayerState.path);
+        s.publish();
+    }
+
+    static void refreshNotification(Context c) {
+        PlaybackService s = current;
+        if (s == null) return;
+        s.applySessionFlags();
+        s.updateNotification();
     }
 
     @Override
@@ -200,6 +246,9 @@ public class PlaybackService extends Service {
      */
     private void restore() {
         if (mp != null || !PlayerState.hasTrack()) return;
+        // With resume off the track is not loaded at launch; the player still names it and
+        // starts it from the top when he presses play.
+        if (!Prefs.resumeLast(this)) return;
         final String path = PlayerState.path;
         final int at = Math.max(0, PlayerState.positionMs);
         queue.clear();
@@ -270,6 +319,7 @@ public class PlaybackService extends Service {
             PlayerState.queueIndex = index;
             applyRepeat();
             applySpeed();
+            applyGain(path);
             applyEqualizer();
             return true;
         } catch (Throwable t) {
@@ -334,7 +384,21 @@ public class PlaybackService extends Service {
 
     private void toggle() {
         if (mp == null) {
-            if (!queue.isEmpty()) playAt(index < 0 ? 0 : index);
+            if (!queue.isEmpty()) {
+                playAt(index < 0 ? 0 : index);
+                return;
+            }
+            // Nothing was restored: the last track is still named, so play it from the top.
+            if (PlayerState.hasTrack()) {
+                queue.clear();
+                queue.add(PlayerState.path);
+                titles.clear();
+                titles.add(PlayerState.title);
+                artists.clear();
+                artists.add(PlayerState.artist);
+                index = 0;
+                playAt(0);
+            }
             return;
         }
         try {
@@ -428,6 +492,25 @@ public class PlaybackService extends Service {
             return max <= 0 ? 0 : Math.round(a.getStreamVolume(AudioManager.STREAM_MUSIC) * 100f / max);
         } catch (Throwable t) {
             return 0;
+        }
+    }
+
+    /**
+     * Loudness levelling from the file's own ReplayGain tag, when it has one and the setting is
+     * on. Album mode falls back to the track value, the way every ReplayGain player does, and a
+     * file with no tag plays at full scale. The gain can only turn the volume down.
+     */
+    private void applyGain(String path) {
+        gain = 1f;
+        try {
+            if (Prefs.replayGain(this)) {
+                boolean album = Prefs.replayGainMode(this) == 1;
+                Double db = com.aly.audiotagger.core.TagEngine.gainDb(new File(path), album);
+                if (db == null && album) db = com.aly.audiotagger.core.TagEngine.gainDb(new File(path), false);
+                gain = com.aly.audiotagger.core.TagEngine.gainScale(db);
+            }
+            if (mp != null) mp.setVolume(gain, gain);
+        } catch (Throwable ignored) {
         }
     }
 
@@ -637,7 +720,8 @@ public class PlaybackService extends Service {
                 .setContentIntent(pi)
                 .setOngoing(PlayerState.playing)
                 .setOnlyAlertOnce(true)
-                .setVisibility(Notification.VISIBILITY_PUBLIC)
+                .setVisibility(Prefs.lockScreen(this)
+                        ? Notification.VISIBILITY_PUBLIC : Notification.VISIBILITY_SECRET)
                 .addAction(new Notification.Action.Builder(
                         android.graphics.drawable.Icon.createWithResource(this, R.drawable.ic_prev_solid),
                         getString(R.string.previous), pp).build())

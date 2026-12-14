@@ -81,6 +81,7 @@ public class EditorActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.applyTheme(this);
+        Fmt.SCALE = Prefs.textScale(this);
         path = getIntent().getStringExtra("path");
         if (path == null && getIntent().getData() != null) path = pathFromUri(getIntent().getData());
         TagEngine.useAndroidImages(true);
@@ -224,10 +225,10 @@ public class EditorActivity extends Activity {
         fields.setOrientation(LinearLayout.VERTICAL);
         fields.setBackground(Fmt.round(Fmt.CARD, 12, this));
         fields.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
-        fTitle = addField(fields, s(R.string.field_title));
-        fArtist = addField(fields, s(R.string.field_artist));
-        fAlbum = addField(fields, s(R.string.field_album));
-        fAlbumArtist = addField(fields, s(R.string.field_album_artist));
+        fTitle = addField(fields, s(R.string.field_title), "title");
+        fArtist = addField(fields, s(R.string.field_artist), "artist");
+        fAlbum = addField(fields, s(R.string.field_album), "album");
+        fAlbumArtist = addField(fields, s(R.string.field_album_artist), "albumArtist");
         boolean simple = Prefs.simpleEditor(this);
         if (simple) fAlbumArtist.setVisibility(View.GONE);
         LinearLayout duo = new LinearLayout(this);
@@ -236,8 +237,8 @@ public class EditorActivity extends Activity {
         c1.setOrientation(LinearLayout.VERTICAL);
         LinearLayout c2 = new LinearLayout(this);
         c2.setOrientation(LinearLayout.VERTICAL);
-        fYear = addField(c1, s(R.string.field_year));
-        fGenre = addField(c2, s(R.string.field_genre));
+        fYear = addField(c1, s(R.string.field_year), "year");
+        fGenre = addField(c2, s(R.string.field_genre), "genre");
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         duo.addView(c1, half);
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -246,7 +247,7 @@ public class EditorActivity extends Activity {
         fields.addView(duo);
         LinearLayout c3 = new LinearLayout(this);
         c3.setOrientation(LinearLayout.VERTICAL);
-        fTrack = addField(c3, s(R.string.field_track));
+        fTrack = addField(c3, s(R.string.field_track), "track");
         if (!simple) fields.addView(c3);
         if (simple) { duo.setVisibility(View.GONE); }
         body.addView(fields);
@@ -257,15 +258,15 @@ public class EditorActivity extends Activity {
             extra.setOrientation(LinearLayout.VERTICAL);
             extra.setBackground(Fmt.round(Fmt.CARD, 12, this));
             extra.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
-            fComment = addField(extra, s(R.string.field_comment));
+            fComment = addField(extra, s(R.string.field_comment), "comment");
             LinearLayout pair = new LinearLayout(this);
             pair.setOrientation(LinearLayout.HORIZONTAL);
             LinearLayout pc = new LinearLayout(this);
             pc.setOrientation(LinearLayout.VERTICAL);
             LinearLayout pd = new LinearLayout(this);
             pd.setOrientation(LinearLayout.VERTICAL);
-            fBpm = addField(pc, s(R.string.field_bpm));
-            fDisc = addField(pd, s(R.string.field_disc));
+            fBpm = addField(pc, s(R.string.field_bpm), "bpm");
+            fDisc = addField(pd, s(R.string.field_disc), "disc");
             LinearLayout.LayoutParams h1 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             pair.addView(pc, h1);
             LinearLayout.LayoutParams h2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -446,9 +447,19 @@ public class EditorActivity extends Activity {
     }
 
     private EditText addField(LinearLayout parent, String label) {
+        return addField(parent, label, "");
+    }
+
+    /**
+     * One label and its box, in a wrapper of its own so a field he turned off in the settings
+     * can leave the form without taking its neighbour with it. A hidden field keeps its value.
+     */
+    private EditText addField(LinearLayout parent, String label, String key) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.VERTICAL);
         TextView l = Fmt.text(this, label, 13, Fmt.MUTED, false);
         l.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2), 0);
-        parent.addView(l);
+        row.addView(l);
         EditText e = new EditText(this);
         Fonts.apply(e, "", 0);
         e.setTextSize(16);
@@ -458,8 +469,16 @@ public class EditorActivity extends Activity {
         e.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 8), Fmt.dp(this, 12), Fmt.dp(this, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Fmt.dp(this, 4);
-        parent.addView(e, lp);
+        row.addView(e, lp);
+        parent.addView(row);
+        if (key.length() > 0 && !showsField(key)) row.setVisibility(View.GONE);
         return e;
+    }
+
+    /** An empty set means every field, which is what a fresh install has. */
+    private boolean showsField(String key) {
+        java.util.Set<String> on = Prefs.editorFields(this);
+        return on.isEmpty() || on.contains(key);
     }
 
     // ------------------------------------------------------------- data
@@ -1142,7 +1161,15 @@ public class EditorActivity extends Activity {
         if (title.length() == 0) { Toast.makeText(this, s(R.string.no_change), Toast.LENGTH_SHORT).show(); return; }
         File src = new File(path);
         String ext = path.substring(path.lastIndexOf('.'));
-        String base = (artist.length() > 0 ? artist + " - " : "") + title;
+        String album = fAlbum.getText().toString().trim();
+        String track = fTrack.getText().toString().trim();
+        String base;
+        switch (Prefs.renamePattern(this)) {
+            case 1: base = title; break;
+            case 2: base = track.length() > 0 ? track + " - " + title : title; break;
+            case 3: base = join(new String[]{artist, album, title}); break;
+            default: base = join(new String[]{artist, title}); break;
+        }
         base = base.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
         if (base.length() > 90) base = base.substring(0, 90).trim();
         File dst = new File(src.getParentFile(), base + ext);
@@ -1168,6 +1195,17 @@ public class EditorActivity extends Activity {
             public void onClick(View v) { h.dismiss(); }
         }));
         h.dialog.show();
+    }
+
+    /** The parts he has, joined the way a file name reads. */
+    private static String join(String[] parts) {
+        StringBuilder sb = new StringBuilder();
+        for (String p : parts) {
+            if (p == null || p.length() == 0) continue;
+            if (sb.length() > 0) sb.append(" - ");
+            sb.append(p);
+        }
+        return sb.toString();
     }
 
     private void doRename(File dst) {
