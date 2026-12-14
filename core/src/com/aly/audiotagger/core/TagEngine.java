@@ -197,6 +197,26 @@ public final class TagEngine {
     }
 
     /**
+     * What a write would change, without writing anything: the same comparison the write uses,
+     * so a preview cannot promise something the save then does not do. Partial edits skip the
+     * fields that were left empty.
+     */
+    public static List<String> changedKeys(TagData now, TagData want) {
+        List<String> out = new ArrayList<String>();
+        String[] cur = {nz(now.title), nz(now.artist), nz(now.album), nz(now.albumArtist),
+                nz(now.year), nz(now.genre), nz(now.track), nz(now.comment), nz(now.bpm), nz(now.disc)};
+        String[] wanted = {nz(want.title), nz(want.artist), nz(want.album), nz(want.albumArtist),
+                nz(want.year), nz(want.genre), nz(want.track), nz(want.comment), nz(want.bpm), nz(want.disc)};
+        for (int i = 0; i < KEYS.length; i++) {
+            if (want.partial && wanted[i].length() == 0) continue;
+            if (!same(cur[i], wanted[i])) out.add(NAMES[i]);
+        }
+        if (want.removeCover && now.hasCover) out.add(KEY_COVER);
+        else if (want.cover != null && want.cover.length > 0) out.add(KEY_COVER);
+        return out;
+    }
+
+    /**
      * Whether a tag written into this file actually stays there. WAV is the case that matters:
      * the library reads WAV tags but its writer cannot add one, so a save would report success
      * and change nothing. That is said to the user instead of attempted.

@@ -29,6 +29,7 @@ public class CoreTest {
         batchPrefill();
         replayGain();
         legacyText();
+        arabicSearchAndSort();
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }
@@ -161,6 +162,39 @@ public class CoreTest {
             TagData d = TagEngine.read(lat);
             check("real Latin-1 text is left as Latin-1", d.title.equals("Café Música") && !d.legacyText, d.title);
         }
+    }
+
+    /** Search and sort as a person reads Arabic, not as the code points fall. */
+    static void arabicSearchAndSort() {
+        check("alef forms fold to one letter",
+                com.aly.audiotagger.core.ArabicText.fold("أحمد إبراهيم آمنة").equals("احمد ابراهيم امنه"), "");
+        check("the vowel marks are dropped", com.aly.audiotagger.core.ArabicText.fold("مُحَمَّد").equals("محمد"), "");
+        check("alef maqsura folds to ya", com.aly.audiotagger.core.ArabicText.fold("مصطفى").equals("مصطفي"), "");
+        check("ta marbuta folds to ha", com.aly.audiotagger.core.ArabicText.fold("أغنية").equals("اغنيه"), "");
+        check("Arabic-Indic digits fold to 0-9", com.aly.audiotagger.core.ArabicText.fold("٢٠٢٤").equals("2024"), "");
+        check("ام كلثوم finds أم كلثوم",
+                com.aly.audiotagger.core.ArabicText.contains("أم كلثوم", "ام كلثوم"), "");
+        check("typing the article finds the name without it",
+                com.aly.audiotagger.core.ArabicText.contains("أم كلثوم", "الام كلثوم"), "");
+        check("typing without the article finds the name with it",
+                com.aly.audiotagger.core.ArabicText.contains("الأم كلثوم", "ام كلثوم"), "");
+        check("a partial word matches", com.aly.audiotagger.core.ArabicText.contains("عبد الحليم حافظ", "حليم"), "");
+        check("a different name does not match",
+                !com.aly.audiotagger.core.ArabicText.contains("فيروز", "ام كلثوم"), "");
+
+        java.util.List<String> names = new java.util.ArrayList<String>(java.util.Arrays.asList(
+                "تامر", "بدر", "أحمد", "جمال", "إيمان", "آدم", "يوسف", "مصطفى", "وفاء"));
+        final java.text.Collator col = com.aly.audiotagger.core.ArabicText.collator();
+        java.util.List<String> collated = new java.util.ArrayList<String>(names);
+        java.util.Collections.sort(collated, new java.util.Comparator<String>() {
+            public int compare(String a, String b) { return com.aly.audiotagger.core.ArabicText.compare(col, a, b); }
+        });
+        java.util.List<String> byCodePoint = new java.util.ArrayList<String>(names);
+        java.util.Collections.sort(byCodePoint);
+        check("Arabic collation is not code-point order", !collated.equals(byCodePoint), collated.toString());
+        check("the alef forms sort together",
+                Math.abs(collated.indexOf("أحمد") - collated.indexOf("إيمان")) <= 3, collated.toString());
+        check("ba comes before ta", collated.indexOf("بدر") < collated.indexOf("تامر"), collated.toString());
     }
 
     static void copy(File a, File b) throws Exception {

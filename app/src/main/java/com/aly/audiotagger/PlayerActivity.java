@@ -722,26 +722,51 @@ public class PlayerActivity extends Activity {
         }
     }
 
+    /**
+     * The queue as he can change it: tap to play an entry, and the trailing button moves it up,
+     * down, to next, or out. Every action goes to the service, which owns the queue, and the
+     * sheet is redrawn from what the service says afterwards.
+     */
     private void showQueue() {
         final Sheet.Handle h = Sheet.open(this, s(R.string.queue));
-        final java.util.List<String> paths = PlaybackService.queueSnapshot();
-        final java.util.List<String> titles = PlaybackService.titlesSnapshot();
-        if (paths.isEmpty()) {
-            TextView none = Fmt.text(this, s(R.string.nothing_playing), Fmt.T_SUB, 0x99FFFFFF, false);
+        fillQueue(h);
+        h.dialog.show();
+    }
+
+    private void fillQueue(final Sheet.Handle h) {
+        h.body.removeAllViews();
+        final java.util.List<PlaybackService.Entry> entries = PlaybackService.queueEntries();
+        final int current = PlaybackService.currentIndex();
+        if (entries.isEmpty()) {
+            TextView none = Fmt.text(this, s(R.string.queue_empty), Fmt.T_SUB, Fmt.MUTED, false);
             none.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
             h.add(none);
-            h.dialog.show();
             return;
         }
-        for (int i = 0; i < paths.size(); i++) {
+        // Said plainly: consecutive files of the same format run into each other, anything else
+        // is an ordinary track change.
+        TextView note = Fmt.text(this, s(R.string.queue_gapless_note), Fmt.T_FOOT, Fmt.MUTED, false);
+        note.setPadding(0, 0, 0, Fmt.dp(this, 8));
+        h.body.addView(note);
+        for (int i = 0; i < entries.size(); i++) {
             final int at = i;
-            String name = i < titles.size() && titles.get(i).length() > 0 ? titles.get(i) : fileName(paths.get(i));
-            boolean current = i == PlayerState.queueIndex;
-            LinearLayout row = Sheet.row(this, null, name, current ? s(R.string.playing_now_marker) : "", null);
-            if (current) {
-                TextView t = (TextView) ((LinearLayout) row.getChildAt(0)).getChildAt(0);
-                t.setTextColor(Fmt.PRIMARY);
-            }
+            PlaybackService.Entry e = entries.get(i);
+            String name = e.title != null && e.title.length() > 0 ? e.title : fileName(e.path);
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setMinimumHeight(Fmt.dp(this, 48));
+            TextView label = Fmt.text(this, name, Fmt.T_SUB, at == current ? Fmt.PRIMARY : Fmt.TEXT, at == current);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            TextView more = Fmt.text(this, "\u22ee", Fmt.T_SUB, Fmt.MUTED, false);
+            more.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 8), Fmt.dp(this, 12), Fmt.dp(this, 8));
+            Fmt.pressable(more);
+            more.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { queueActions(h, at); }
+            });
+            row.addView(more);
             row.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) {
                     h.dismiss();
@@ -757,7 +782,59 @@ public class PlayerActivity extends Activity {
             });
             h.add(row);
         }
+    }
+
+    /** One entry's four actions, in a second sheet so the list stays readable. */
+    private void queueActions(final Sheet.Handle list, final int at) {
+        final Sheet.Handle h = Sheet.open(this, s(R.string.queue_actions));
+        h.add(actionRow(s(R.string.queue_play_next), new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlaybackService.queueCommand(PlayerActivity.this, PlaybackService.CMD_QUEUE_NEXT, at, 0);
+                refill(list);
+            }
+        }));
+        h.add(actionRow(s(R.string.queue_move_up), new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlaybackService.queueCommand(PlayerActivity.this, PlaybackService.CMD_QUEUE_MOVE, at, at - 1);
+                refill(list);
+            }
+        }));
+        h.add(actionRow(s(R.string.queue_move_down), new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlaybackService.queueCommand(PlayerActivity.this, PlaybackService.CMD_QUEUE_MOVE, at, at + 1);
+                refill(list);
+            }
+        }));
+        h.add(actionRow(s(R.string.queue_remove), new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlaybackService.queueCommand(PlayerActivity.this, PlaybackService.CMD_QUEUE_REMOVE, at, 0);
+                refill(list);
+            }
+        }));
         h.dialog.show();
+    }
+
+    private TextView actionRow(String label, View.OnClickListener click) {
+        TextView t = Fmt.text(this, label, Fmt.T_SUB, Fmt.TEXT, false);
+        t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        t.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(t);
+        t.setOnClickListener(click);
+        return t;
+    }
+
+    /** The service applies the change on its own thread; the list is redrawn just after. */
+    private void refill(final Sheet.Handle h) {
+        h.body.postDelayed(new Runnable() {
+            public void run() {
+                if (isFinishing() || h.body == null) return;
+                fillQueue(h);
+            }
+        }, 180);
     }
 
     private static String fileName(String path) {

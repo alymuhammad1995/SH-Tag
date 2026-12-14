@@ -481,4 +481,18 @@ Almarai — Almarai Project Authors
     <string name="battery_manual">افتح إعدادات البطارية واختار التطبيق، وبعدين "بلا قيود".</string>
     <string name="cannot_play">مش قادر أشغّل %1$s. أندرويد مفيهوش decoder للصيغة دي، بس تقدر تعدّل وسومها من المحرر.</string>
     <string name="format_read_only">الملفات من نوع %1$s بتتقري بس: المكتبة اللي بنستخدمها مش بتكتب وسوم فيها. الحفظ مقفول عشان ميقولش إنه نجح وهو مش بيكتب.</string>
+    <string name="batch_preview_title">اللي هيتغير</string>
+    <string name="batch_preview_reading">بقرا الملفات…</string>
+    <string name="batch_preview_summary">%1$d ملف: %2$d هيتغير فيهم حاجة، %3$d فيهم نفس القيم بالفعل.</string>
+    <string name="batch_preview_fields">الحقول: %1$s</string>
+    <string name="batch_preview_unreadable">%1$d ملف مش مقروء وهيتخطى.</string>
+    <string name="batch_preview_nothing">مفيش حاجة هتتغير بالقيم دي.</string>
+    <string name="batch_preview_apply">اكتب في %1$d ملف</string>
+    <string name="queue_empty">قائمة الانتظار فاضية.</string>
+    <string name="queue_gapless_note">الملفات اللي ورا بعض بنفس الصيغة بتتشغل من غير فاصل. لو الصيغة اتغيرت، ده تغيير أغنية عادي.</string>
+    <string name="queue_actions">خيارات الأغنية</string>
+    <string name="queue_play_next">شغّلها بعد اللي شغال</string>
+    <string name="queue_move_up">طلّعها فوق</string>
+    <string name="queue_move_down">نزّلها تحت</string>
+    <string name="queue_remove">شيلها من القائمة</string>
 </resources>

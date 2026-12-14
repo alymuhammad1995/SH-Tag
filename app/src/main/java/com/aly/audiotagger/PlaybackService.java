@@ -34,7 +34,8 @@ public class PlaybackService extends Service {
     static final int CMD_PLAY = 1, CMD_TOGGLE = 2, CMD_NEXT = 3, CMD_PREV = 4,
             CMD_SEEK = 5, CMD_VOLUME = 6, CMD_SHUFFLE = 7, CMD_REPEAT = 8, CMD_STOP = 9,
             CMD_PAUSE = 10, CMD_PLAY_INDEX = 11, CMD_SPEED = 12, CMD_EQ = 13, CMD_BASS = 14,
-            CMD_RESTORE = 15;
+            CMD_RESTORE = 15, CMD_QUEUE_MOVE = 16, CMD_QUEUE_REMOVE = 17, CMD_QUEUE_NEXT = 18;
+    static final String EXTRA_VALUE2 = "value2";
     static final String EXTRA_QUEUE = "queue";
     static final String EXTRA_TITLES = "titles";
     static final String EXTRA_ARTISTS = "artists";
@@ -52,6 +53,10 @@ public class PlaybackService extends Service {
     private final List<String> titles = new ArrayList<String>();
     private final List<String> artists = new ArrayList<String>();
     private int index = -1;
+    // The follower handed to the platform for a seamless change into the next file. Prepared
+    // only when the next file exists; a mixed-format change falls back to a normal start.
+    private MediaPlayer next;
+    private int nextIndex = -1;
     private final Random random = new Random();
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -82,6 +87,7 @@ public class PlaybackService extends Service {
         current = this;
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         PlayerState.load(this);
+        loadQueue();
         ensureChannel();
         // The lock screen and the headset buttons talk to this, not to the notification.
         try {
@@ -162,6 +168,7 @@ public class PlaybackService extends Service {
                     if (t != null) titles.addAll(t);
                     artists.clear();
                     if (a != null) artists.addAll(a);
+                    saveQueue();
                     playAt(at);
                 }
                 break;
@@ -191,11 +198,14 @@ public class PlaybackService extends Service {
                 break;
             case CMD_SHUFFLE:
                 PlayerState.shuffle = !PlayerState.shuffle;
+                // Which file comes next just changed, so the prepared follower is wrong now.
+                prepareNext();
                 publish();
                 break;
             case CMD_REPEAT:
                 PlayerState.repeat = (PlayerState.repeat + 1) % 3;
                 applyRepeat();
+                prepareNext();
                 publish();
                 break;
             case CMD_SPEED:
@@ -212,6 +222,18 @@ public class PlaybackService extends Service {
                 PlayerState.bassBoost = Math.max(0, Math.min(1000, intent.getIntExtra(EXTRA_VALUE, 0)));
                 applyEqualizer();
                 publish();
+                break;
+            case CMD_QUEUE_MOVE: {
+                int from = intent.getIntExtra(EXTRA_VALUE, -1);
+                int to = intent.getIntExtra(EXTRA_VALUE2, -1);
+                queueMove(from, to);
+                break;
+            }
+            case CMD_QUEUE_REMOVE:
+                queueRemove(intent.getIntExtra(EXTRA_VALUE, -1));
+                break;
+            case CMD_QUEUE_NEXT:
+                queuePlayNext(intent.getIntExtra(EXTRA_VALUE, -1));
                 break;
             case CMD_RESTORE:
                 restore();
@@ -322,8 +344,10 @@ public class PlaybackService extends Service {
             applySpeed();
             applyGain(path);
             applyEqualizer();
+            prepareNext();
             return true;
         } catch (Throwable t) {
+            releaseNext();
             mp = null;
             // Android has no decoder for this container: say which format it was, by name.
             final String why = getString(R.string.cannot_play, formatOf(path));
@@ -481,6 +505,40 @@ public class PlaybackService extends Service {
     }
 
     private void onTrackEnded() {
+        // The platform already started the follower, so the change had no gap in it.
+        if (next != null) {
+            MediaPlayer finished = mp;
+            mp = next;
+            next = null;
+            index = nextIndex;
+            nextIndex = -1;
+            if (finished != null) {
+                try { finished.release(); } catch (Throwable ignored) {}
+            }
+            PlayerState.path = queue.size() > index ? queue.get(index) : PlayerState.path;
+            PlayerState.positionMs = 0;
+            PlayerState.playing = true;
+            try {
+                PlayerState.durationMs = mp.getDuration();
+            } catch (Throwable ignored) {
+            }
+            try {
+                mp.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
+                    public void onCompletion(MediaPlayer player) { onTrackEnded(); }
+                });
+            } catch (Throwable ignored) {
+            }
+            readTags(PlayerState.path);
+            PlayerState.queueIndex = index;
+            // The follower is a new player: speed, levelling and the equalizer belong to it too.
+            applySpeed();
+            applyGain(PlayerState.path);
+            applyEqualizer();
+            prepareNext();
+            publish();
+            handler.post(tick);
+            return;
+        }
         if (PlayerState.repeat == PlayerState.REPEAT_ONE) {
             seek(0);
             start();
@@ -533,6 +591,46 @@ public class PlaybackService extends Service {
             if (mp != null) mp.setVolume(gain, gain);
         } catch (Throwable ignored) {
         }
+    }
+
+    /**
+     * Hands the platform the next file, prepared and paused, so it can switch at the end of this
+     * one without a gap. It only does that when the two files share a format; anything else is a
+     * normal track change, and that is what the queue screen says.
+     */
+    private void prepareNext() {
+        releaseNext();
+        if (mp == null || queue.isEmpty()) return;
+        if (PlayerState.repeat == PlayerState.REPEAT_ONE) return;
+        int at = index + 1;
+        if (at >= queue.size()) {
+            if (PlayerState.repeat != PlayerState.REPEAT_ALL || queue.size() < 2) return;
+            at = 0;
+        }
+        final String path = queue.get(at);
+        try {
+            MediaPlayer p = new MediaPlayer();
+            p.setAudioStreamType(AudioManager.STREAM_MUSIC);
+            p.setDataSource(path);
+            p.prepare();
+            next = p;
+            nextIndex = at;
+            mp.setNextMediaPlayer(p);
+        } catch (Throwable t) {
+            // A follower that cannot be prepared is not an error: the track change stays normal.
+            releaseNext();
+        }
+    }
+
+    private void releaseNext() {
+        if (mp != null) {
+            try { mp.setNextMediaPlayer(null); } catch (Throwable ignored) {}
+        }
+        if (next != null) {
+            try { next.release(); } catch (Throwable ignored) {}
+            next = null;
+        }
+        nextIndex = -1;
     }
 
     /** Playback speed, kept across tracks. */
@@ -608,6 +706,7 @@ public class PlaybackService extends Service {
 
     private void release() {
         handler.removeCallbacks(tick);
+        releaseNext();
         if (session != null) {
             try { session.setActive(false); } catch (Throwable ignored) {}
             try { session.release(); } catch (Throwable ignored) {}
@@ -824,6 +923,133 @@ public class PlaybackService extends Service {
         i.putStringArrayListExtra(EXTRA_TITLES, new ArrayList<String>(titles));
         i.putStringArrayListExtra(EXTRA_ARTISTS, new ArrayList<String>(artists));
         i.putExtra(EXTRA_INDEX, at);
+        start(c, i);
+    }
+
+    // ------------------------------------------------------------------ queue
+
+    /** Moves an entry, which is what the up and down buttons on the queue screen do. */
+    private void queueMove(int from, int to) {
+        if (from < 0 || to < 0 || from >= queue.size() || to >= queue.size() || from == to) return;
+        String p = queue.remove(from);
+        String t = titles.size() > from ? titles.remove(from) : "";
+        String a = artists.size() > from ? artists.remove(from) : "";
+        queue.add(to, p);
+        while (titles.size() < to) titles.add("");
+        titles.add(to, t);
+        while (artists.size() < to) artists.add("");
+        artists.add(to, a);
+        if (index == from) index = to;
+        else if (from < index && to >= index) index--;
+        else if (from > index && to <= index) index++;
+        PlayerState.queueIndex = index;
+        saveQueue();
+        publish();
+    }
+
+    private void queueRemove(int at) {
+        if (at < 0 || at >= queue.size()) return;
+        boolean wasCurrent = at == index;
+        queue.remove(at);
+        if (titles.size() > at) titles.remove(at);
+        if (artists.size() > at) artists.remove(at);
+        if (queue.isEmpty()) {
+            stopPlayback();
+            return;
+        }
+        if (at < index) index--;
+        else if (wasCurrent) {
+            index = Math.max(0, Math.min(index, queue.size() - 1));
+            playAt(index);
+            return;
+        }
+        PlayerState.queueIndex = index;
+        saveQueue();
+        publish();
+    }
+
+    /** Puts an entry right after the one playing, which is what "play next" means. */
+    private void queuePlayNext(int at) {
+        if (at < 0 || at >= queue.size() || index < 0) return;
+        if (at == index) return;      // the one playing cannot come after itself
+        int to = Math.min(index + 1, queue.size() - 1);
+        if (at == to) return;
+        queueMove(at, to);
+    }
+
+    private static final String QUEUE_PREFS = "playback_queue";
+
+    /** The queue outlives the process: he expects it to be there after a restart. */
+    private void saveQueue() {
+        try {
+            StringBuilder b = new StringBuilder();
+            for (int i = 0; i < queue.size(); i++) {
+                if (i > 0) b.append('\n');
+                b.append(queue.get(i)).append('\u0001')
+                        .append(i < titles.size() && titles.get(i) != null ? titles.get(i) : "").append('\u0001')
+                        .append(i < artists.size() && artists.get(i) != null ? artists.get(i) : "");
+            }
+            getSharedPreferences(QUEUE_PREFS, MODE_PRIVATE).edit()
+                    .putString("queue", b.toString()).putInt("index", index).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void loadQueue() {
+        try {
+            android.content.SharedPreferences p = getSharedPreferences(QUEUE_PREFS, MODE_PRIVATE);
+            String raw = p.getString("queue", "");
+            if (raw == null || raw.length() == 0) return;
+            for (String line : raw.split("\n")) {
+                if (line.length() == 0) continue;
+                String[] parts = line.split("\u0001", -1);
+                if (parts.length == 0 || parts[0].length() == 0) continue;
+                queue.add(parts[0]);
+                titles.add(parts.length > 1 ? parts[1] : "");
+                artists.add(parts.length > 2 ? parts[2] : "");
+            }
+            index = Math.max(-1, Math.min(p.getInt("index", -1), queue.size() - 1));
+            PlayerState.queueSize = queue.size();
+            PlayerState.queueIndex = index;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** What the queue screen draws: every entry, in order. */
+    static final class Entry {
+        final String path;
+        final String title;
+        final String artist;
+
+        Entry(String path, String title, String artist) {
+            this.path = path;
+            this.title = title;
+            this.artist = artist;
+        }
+    }
+
+    static List<Entry> queueEntries() {
+        PlaybackService s = current;
+        List<Entry> out = new ArrayList<Entry>();
+        if (s == null) return out;
+        for (int i = 0; i < s.queue.size(); i++) {
+            out.add(new Entry(s.queue.get(i),
+                    i < s.titles.size() ? s.titles.get(i) : "",
+                    i < s.artists.size() ? s.artists.get(i) : ""));
+        }
+        return out;
+    }
+
+    static int currentIndex() {
+        PlaybackService s = current;
+        return s == null ? -1 : s.index;
+    }
+
+    static void queueCommand(Context c, int cmd, int value, int value2) {
+        Intent i = new Intent(c, PlaybackService.class);
+        i.putExtra(CMD, cmd);
+        i.putExtra(EXTRA_VALUE, value);
+        i.putExtra(EXTRA_VALUE2, value2);
         start(c, i);
     }
 

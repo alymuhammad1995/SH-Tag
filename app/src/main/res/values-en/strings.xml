@@ -433,4 +433,18 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="battery_manual">Open the battery settings, choose this app, then pick "No restrictions".</string>
     <string name="cannot_play">Cannot play %1$s. Android has no decoder for this format, but its tags can still be edited.</string>
     <string name="format_read_only">%1$s files are read-only here: the tag library cannot write this container. Saving is off so it never claims a write that did not happen.</string>
+    <string name="batch_preview_title">What will change</string>
+    <string name="batch_preview_reading">Reading the files…</string>
+    <string name="batch_preview_summary">%1$d files: %2$d will change, %3$d already hold these values.</string>
+    <string name="batch_preview_fields">Fields: %1$s</string>
+    <string name="batch_preview_unreadable">%1$d files cannot be read and will be skipped.</string>
+    <string name="batch_preview_nothing">Nothing would change with these values.</string>
+    <string name="batch_preview_apply">Write to %1$d files</string>
+    <string name="queue_empty">The queue is empty.</string>
+    <string name="queue_gapless_note">Consecutive files of the same format run into each other without a gap. When the format changes, it is an ordinary track change.</string>
+    <string name="queue_actions">Track options</string>
+    <string name="queue_play_next">Play after the current track</string>
+    <string name="queue_move_up">Move up</string>
+    <string name="queue_move_down">Move down</string>
+    <string name="queue_remove">Remove from the queue</string>
 </resources>

@@ -35,6 +35,54 @@ final class BatchRunner {
         boolean stopped;
     }
 
+    /** What a batch would do, worked out by reading the files before anything is written. */
+    static final class Preview {
+        int files;
+        int changing;
+        int already;
+        int unreadable;
+        final java.util.Map<String, Integer> fields = new java.util.LinkedHashMap<String, Integer>();
+        final List<String> lines = new ArrayList<String>();
+
+        String summary(Context ctx) {
+            return ctx.getString(R.string.batch_preview_summary, files, changing, already);
+        }
+    }
+
+    /** Read-only: nothing here writes, so a preview can be shown before he commits. */
+    static Preview preview(Context ctx, List<String> paths, TagData template) {
+        Preview p = new Preview();
+        p.files = paths.size();
+        for (String path : paths) {
+            try {
+                List<String> changed = TagEngine.changedKeys(TagEngine.read(new File(path)), template);
+                String name = new File(path).getName();
+                if (changed.isEmpty()) {
+                    p.already++;
+                    continue;
+                }
+                p.changing++;
+                for (String k : changed) {
+                    Integer n = p.fields.get(k);
+                    p.fields.put(k, n == null ? 1 : n + 1);
+                }
+                if (p.lines.size() < 40) p.lines.add(name + " — " + join(changed));
+            } catch (Throwable t) {
+                p.unreadable++;
+            }
+        }
+        return p;
+    }
+
+    private static String join(List<String> keys) {
+        StringBuilder b = new StringBuilder();
+        for (String k : keys) {
+            if (b.length() > 0) b.append("، ");
+            b.append(k);
+        }
+        return b.toString();
+    }
+
     interface Progress {
         void onFile(int done, int total, String name);
     }

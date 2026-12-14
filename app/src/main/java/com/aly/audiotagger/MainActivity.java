@@ -1308,7 +1308,8 @@ public class MainActivity extends Activity {
         }
         groups.addAll(map.values());
         java.util.Collections.sort(groups, new java.util.Comparator<Group>() {
-            public int compare(Group a, Group b) { return a.title.compareToIgnoreCase(b.title); }
+            private final java.text.Collator col = com.aly.audiotagger.core.ArabicText.collator();
+            public int compare(Group a, Group b) { return com.aly.audiotagger.core.ArabicText.compare(col, a.title, b.title); }
         });
         for (Group g : groups) {
             if ("artist".equals(browseMode)) {
@@ -2320,7 +2321,102 @@ public class MainActivity extends Activity {
         }
         // One system dialog for every file in the run; without it each write is refused.
         if (askWriteAll(itemsFor(new ArrayList<String>(selected)), REQ_WRITE_BATCH)) return;
-        runBatchNow();
+        // What will change is shown before anything is written, not after.
+        showBatchPreview();
+    }
+
+    /** Reads every file in the selection and says what the batch would change. */
+    private void showBatchPreview() {
+        final TagData t = batchTemplate();
+        if (t == null) return;
+        final Sheet.Handle h = Sheet.open(this, s(R.string.batch_preview_title));
+        final TextView status = Fmt.text(this, s(R.string.batch_preview_reading), Fmt.T_SUB, Fmt.MUTED, false);
+        h.body.addView(status);
+        h.dialog.show();
+        final List<String> paths = new ArrayList<String>(selected);
+        new Thread(new Runnable() {
+            public void run() {
+                final BatchRunner.Preview p = BatchRunner.preview(MainActivity.this, paths, t);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isFinishing()) return;
+                        h.body.removeAllViews();
+                        TextView head = Fmt.text(MainActivity.this, p.summary(MainActivity.this), Fmt.T_SUB, Fmt.TEXT, true);
+                        h.body.addView(head);
+                        if (p.unreadable > 0) {
+                            TextView bad = Fmt.text(MainActivity.this,
+                                    getString(R.string.batch_preview_unreadable, p.unreadable), Fmt.T_FOOT, Fmt.ACCENT_RED, false);
+                            bad.setPadding(0, Fmt.dp(MainActivity.this, 6), 0, 0);
+                            h.body.addView(bad);
+                        }
+                        StringBuilder fields = new StringBuilder();
+                        for (java.util.Map.Entry<String, Integer> e : p.fields.entrySet()) {
+                            if (fields.length() > 0) fields.append("، ");
+                            fields.append(e.getKey()).append(" (").append(e.getValue()).append(")");
+                        }
+                        if (fields.length() > 0) {
+                            TextView f = Fmt.text(MainActivity.this, getString(R.string.batch_preview_fields, fields.toString()),
+                                    Fmt.T_FOOT, Fmt.MUTED, false);
+                            f.setPadding(0, Fmt.dp(MainActivity.this, 8), 0, 0);
+                            h.body.addView(f);
+                        }
+                        for (String line : p.lines) {
+                            TextView l = Fmt.text(MainActivity.this, line, Fmt.T_FOOT, Fmt.TEXT, false);
+                            l.setPadding(0, Fmt.dp(MainActivity.this, 6), 0, 0);
+                            l.setMaxLines(2);
+                            l.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                            h.body.addView(l);
+                        }
+                        if (p.changing == 0) {
+                            TextView none = Fmt.text(MainActivity.this, s(R.string.batch_preview_nothing),
+                                    Fmt.T_FOOT, Fmt.MUTED, false);
+                            none.setPadding(0, Fmt.dp(MainActivity.this, 10), 0, 0);
+                            h.body.addView(none);
+                        }
+                        h.body.addView(Sheet.action(MainActivity.this,
+                                getString(R.string.batch_preview_apply, p.changing), true, new View.OnClickListener() {
+                                    public void onClick(View v) {
+                                        h.dismiss();
+                                        runBatchNow();
+                                    }
+                                }));
+                        h.body.addView(Sheet.action(MainActivity.this, s(R.string.cancel), false,
+                                new View.OnClickListener() {
+                                    public void onClick(View v) { h.dismiss(); }
+                                }));
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /** The values the batch form holds, built once so the preview and the run agree. */
+    private TagData batchTemplate() {
+        String bad = checkBatchNumbers(bTrack.getText().toString(), bDisc.getText().toString());
+        if (bad != null) {
+            Toast.makeText(this, bad, Toast.LENGTH_SHORT).show();
+            return null;
+        }
+        TagData t = new TagData();
+        t.partial = true;
+        t.title = bTitle.getText().toString();
+        t.artist = bArtist.getText().toString();
+        t.album = bAlbum.getText().toString();
+        t.albumArtist = bAlbumArtist.getText().toString();
+        t.track = bTrack.getText().toString();
+        t.disc = bDisc.getText().toString();
+        t.comment = bComment.getText().toString();
+        t.genre = bGenre.getText().toString();
+        t.year = bYear.getText().toString();
+        t.cover = bCoverBytes;
+        t.coverMime = bCoverMime;
+        t.removeCover = bRemoveCover;
+        if (t.artist.trim().isEmpty() && t.album.trim().isEmpty() && t.albumArtist.trim().isEmpty()
+                && t.genre.trim().isEmpty() && t.year.trim().isEmpty() && t.cover == null && !t.removeCover) {
+            Toast.makeText(this, s(R.string.fill_something), Toast.LENGTH_SHORT).show();
+            return null;
+        }
+        return t;
     }
 
     private void runBatchNow() {
@@ -3783,7 +3879,8 @@ public class MainActivity extends Activity {
     private void filter(String q) {
         if (adapter == null) return;
         final java.util.List<AudioRepo.Item> src = playlistId != 0 ? playlistItems : all;
-        String s = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        // Arabic-aware: the letter shapes, the vowel marks and the definite article are forgiven.
+        String s = q == null ? "" : q.trim();
         int noCover = 0, noTitle = 0, noArtist = 0;
         for (AudioRepo.Item it : src) {
             if (!it.hasCover) noCover++;
@@ -3795,13 +3892,14 @@ public class MainActivity extends Activity {
             if ("cover".equals(quickFilter) && it.hasCover) continue;
             if ("title".equals(quickFilter) && it.title != null && it.title.trim().length() > 0) continue;
             if ("artist".equals(quickFilter) && it.artist != null && it.artist.trim().length() > 0) continue;
-            if (s.length() == 0 || it.title.toLowerCase(Locale.ROOT).contains(s)
-                    || it.artist.toLowerCase(Locale.ROOT).contains(s)
-                    || it.album.toLowerCase(Locale.ROOT).contains(s)) {
+            if (s.length() == 0 || com.aly.audiotagger.core.ArabicText.contains(it.title, s)
+                    || com.aly.audiotagger.core.ArabicText.contains(it.artist, s)
+                    || com.aly.audiotagger.core.ArabicText.contains(it.album, s)) {
                 shown.add(it);
             }
         }
         if (playlistId == 0) java.util.Collections.sort(shown, new java.util.Comparator<AudioRepo.Item>() {
+            private final java.text.Collator col = com.aly.audiotagger.core.ArabicText.collator();
             public int compare(AudioRepo.Item a, AudioRepo.Item b) {
                 String o = Prefs.sortOrder(MainActivity.this);
                 String x, y;
@@ -3812,7 +3910,8 @@ public class MainActivity extends Activity {
                     return Long.valueOf(a.duration).compareTo(Long.valueOf(b.duration));
                 }
                 else { x = a.title; y = b.title; }
-                return (x == null ? "" : x).compareToIgnoreCase(y == null ? "" : y);
+                // Arabic order, not code-point order: otherwise the list comes out scrambled.
+                return com.aly.audiotagger.core.ArabicText.compare(col, x, y);
             }
         });
         if ("favourites".equals(chipMode)) {
@@ -3826,7 +3925,8 @@ public class MainActivity extends Activity {
                     int x = PlayerState.plays(MainActivity.this, a.path);
                     int y = PlayerState.plays(MainActivity.this, b.path);
                     if (x != y) return y - x;
-                    return (a.title == null ? "" : a.title).compareToIgnoreCase(b.title == null ? "" : b.title);
+                    return com.aly.audiotagger.core.ArabicText.compare(
+                            com.aly.audiotagger.core.ArabicText.collator(), a.title, b.title);
                 }
             });
         }

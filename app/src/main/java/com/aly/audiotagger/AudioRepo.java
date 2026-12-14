@@ -32,7 +32,7 @@ final class AudioRepo {
     // Everything the tag library can open, including formats this phone cannot play: a WMA or
     // an AIFF can still have its tags read and edited even though pressing play will say so.
     private static final String[] SUPPORTED = {"mp3", "flac", "m4a", "mp4", "m4b", "m4p", "ogg", "opus",
-            "wav", "aac", "aif", "aiff", "aifc", "wma", "dsf"};
+            "wav", "aac", "aif", "aiff", "aifc", "wma"};
 
     private AudioRepo() {}
 
