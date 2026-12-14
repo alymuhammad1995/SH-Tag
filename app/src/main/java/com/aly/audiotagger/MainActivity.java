@@ -539,31 +539,36 @@ public class MainActivity extends Activity {
         bCover = new ImageView(this);
         bCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         bCover.setBackground(Fmt.round(Fmt.SOFT, 12, this));
+        bCover.setImageResource(R.drawable.ic_note);
+        bCover.setColorFilter(Fmt.MUTED);
+        bCover.setPadding(Fmt.dp(this, 32), Fmt.dp(this, 32), Fmt.dp(this, 32), Fmt.dp(this, 32));
         coverCard.addView(bCover, new LinearLayout.LayoutParams(Fmt.dp(this, 110), Fmt.dp(this, 110)));
         bCoverHint = Fmt.text(this, s(R.string.cover_keep), 13, Fmt.MUTED, false);
+        bCoverHint.setGravity(Gravity.CENTER);
         bCoverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(bCoverHint);
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER);
-        Button pick = smallButton(s(R.string.cover_all), true);
+        TextView pick = smallButton(s(R.string.cover_all), true);
         pick.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickBatchCover(); }
         });
-        Button none = smallButton(s(R.string.cover_none), false);
+        TextView none = smallButton(s(R.string.cover_none), false);
         none.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 bCoverBytes = null;
                 bRemoveCover = true;
-                bCover.setImageDrawable(null);
+                bCover.setImageResource(R.drawable.ic_note);
+                bCover.setColorFilter(Fmt.MUTED);
                 bCover.setBackground(Fmt.round(Fmt.SOFT, 12, MainActivity.this));
                 bCoverHint.setText(s(R.string.cover_all_remove));
             }
         });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.leftMargin = Fmt.dp(this, 8);
-        bp.rightMargin = Fmt.dp(this, 8);
-        bp.topMargin = Fmt.dp(this, 10);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Fmt.dp(this, 40));
+        bp.setMarginStart(Fmt.dp(this, 6));
+        bp.setMarginEnd(Fmt.dp(this, 6));
+        row.setPadding(0, Fmt.dp(this, 12), 0, 0);
         row.addView(pick, bp);
         row.addView(none, bp);
         coverCard.addView(row);
@@ -876,7 +881,7 @@ public class MainActivity extends Activity {
         exclHint.setPadding(0, Fmt.dp(this, 16), 0, Fmt.dp(this, 4));
         lib.addView(exclHint);
 
-        Button addDir = smallButton(s(R.string.exclude_folder), true);
+        TextView addDir = smallButton(s(R.string.exclude_folder), true);
         addDir.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickFolderToExclude(); }
         });
@@ -964,19 +969,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    private Button smallButton(String label, boolean primary) {
-        Button b = new Button(this);
-        b.setAllCaps(false);
-        b.setText(label);
-        b.setTextSize(13);
-        b.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 6), Fmt.dp(this, 16), Fmt.dp(this, 6));
-        if (primary) {
-            b.setTextColor(0xFFFFFFFF);
-            b.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
-        } else {
-            b.setTextColor(Fmt.MUTED);
-            b.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-        }
+    private TextView smallButton(String label, boolean primary) {
+        TextView b = Fmt.text(this, label, Fmt.T_FOOT, primary ? 0xFFFFFFFF : Fmt.MUTED, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), 0);
+        b.setClickable(true);
+        b.setBackground(primary ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
         return b;
     }
 
@@ -1008,6 +1006,8 @@ public class MainActivity extends Activity {
                 Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
                 if (bm != null) {
                     bCover.setBackground(null);
+                    bCover.clearColorFilter();
+                    bCover.setPadding(0, 0, 0, 0);
                     bCover.setImageBitmap(bm);
                 }
                 bCoverHint.setText(getString(R.string.cover_all_hint, b.length / 1024));

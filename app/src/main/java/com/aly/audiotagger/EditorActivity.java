@@ -42,7 +42,8 @@ public class EditorActivity extends Activity {
     private EditText fTitle, fArtist, fAlbum, fAlbumArtist, fYear, fGenre, fTrack;
     private ImageView cover;
     private TextView coverHint, status, meta;
-    private Button saveBtn, undoBtn, coverBtn, removeCoverBtn, renameBtn;
+    private Button saveBtn, undoBtn, renameBtn;
+    private TextView coverBtn, removeCoverBtn;
     private android.widget.ImageButton playBtn;
     private android.media.MediaPlayer player;
     private LinearLayout resultBar;
@@ -161,6 +162,7 @@ public class EditorActivity extends Activity {
         coverCard.addView(cover, cp);
 
         coverHint = Fmt.text(this, s(R.string.no_image_yet), 13, Fmt.MUTED, false);
+        coverHint.setGravity(Gravity.CENTER);
         coverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(coverHint);
 
@@ -182,10 +184,10 @@ public class EditorActivity extends Activity {
                 coverHint.setText(s(R.string.cover_will_remove));
             }
         });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        bp.leftMargin = Fmt.dp(this, 8);
-        bp.rightMargin = Fmt.dp(this, 8);
-        bp.topMargin = Fmt.dp(this, 10);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Fmt.dp(this, 40));
+        bp.setMarginStart(Fmt.dp(this, 6));
+        bp.setMarginEnd(Fmt.dp(this, 6));
+        coverRow.setPadding(0, Fmt.dp(this, 12), 0, 0);
         coverRow.addView(coverBtn, bp);
         coverRow.addView(removeCoverBtn, bp);
         coverCard.addView(coverRow);
@@ -293,11 +295,11 @@ public class EditorActivity extends Activity {
         LinearLayout resultRow = new LinearLayout(this);
         resultRow.setOrientation(LinearLayout.HORIZONTAL);
         resultRow.setGravity(Gravity.END);
-        Button ok = smallButton(s(R.string.done), true);
+        TextView ok = smallButton(s(R.string.done), true);
         ok.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { resultBar.setVisibility(View.GONE); }
         });
-        Button undoNow = smallButton(s(R.string.undo_last), false);
+        TextView undoNow = smallButton(s(R.string.undo_last), false);
         undoNow.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 resultBar.setVisibility(View.GONE);
@@ -341,19 +343,12 @@ public class EditorActivity extends Activity {
         return t;
     }
 
-    private Button smallButton(String label, boolean primary) {
-        Button b = new Button(this);
-        b.setAllCaps(false);
-        b.setText(label);
-        b.setTextSize(13);
-        b.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 6), Fmt.dp(this, 16), Fmt.dp(this, 6));
-        if (primary) {
-            b.setTextColor(0xFFFFFFFF);
-            b.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
-        } else {
-            b.setTextColor(Fmt.MUTED);
-            b.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-        }
+    private TextView smallButton(String label, boolean primary) {
+        TextView b = Fmt.text(this, label, Fmt.T_FOOT, primary ? 0xFFFFFFFF : Fmt.MUTED, true);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), 0);
+        b.setClickable(true);
+        b.setBackground(primary ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
         return b;
     }
 
