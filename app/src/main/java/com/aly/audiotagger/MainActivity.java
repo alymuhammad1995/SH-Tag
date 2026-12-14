@@ -41,6 +41,9 @@ public class MainActivity extends Activity {
 
     private static final int TAB_SONGS = 0, TAB_BATCH = 1, TAB_SETTINGS = 2;
     private int tab = TAB_SONGS;
+    private int barInset;
+    private final android.widget.ImageView[] tabIcons = new android.widget.ImageView[3];
+    private final android.view.View[] tabPills = new android.view.View[3];
 
     private FrameLayout content;
     private final TextView[] tabButtons = new TextView[3];
@@ -109,6 +112,35 @@ public class MainActivity extends Activity {
         requestIfNeeded();
     }
 
+    /**
+     * One step back at a time: leave a group, leave selection, drop to the Songs tab,
+     * and only then leave the app.
+     */
+    private void goBack() {
+        if (tab != TAB_SONGS) {
+            showTab(TAB_SONGS);
+            return;
+        }
+        if (openGroup != null) {
+            openGroup = null;
+            filter(search == null ? "" : search.getText().toString());
+            if (list != null) list.setSelection(0);
+            return;
+        }
+        if (selecting) {
+            selecting = false;
+            selected.clear();
+            refreshSelection();
+            return;
+        }
+        finish();
+    }
+
+    @Override
+    public void onBackPressed() {
+        goBack();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
@@ -120,41 +152,68 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ shell
 
     private View buildShell() {
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
+        FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(Fmt.BG);
         root.setLayoutDirection(LocaleHelper.direction(this));
 
         content = new FrameLayout(this);
-        root.addView(content, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        content.setClipToPadding(false);
+        root.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        bar.setBackgroundColor(Fmt.CARD);
-        bar.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 8));
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+        pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+        pill.setColor(Fmt.DARK ? Fmt.CARD : 0xFFFFFFFF);
+        pill.setCornerRadius(Fmt.dp(this, 32));
+        bar.setBackground(pill);
+        bar.setElevation(Fmt.dp(this, 8));
         String[] labels = {s(R.string.tab_songs), s(R.string.tab_batch), s(R.string.tab_settings)};
+        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
-            TextView t = Fmt.text(this, labels[i], 11, Fmt.MUTED, false);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 4));
-            int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
-            android.graphics.drawable.Drawable ic = getResources().getDrawable(icons[i]).mutate();
-            t.setCompoundDrawablesWithIntrinsicBounds(null, ic, null, null);
-            t.setCompoundDrawablePadding(Fmt.dp(this, 2));
-            t.setOnClickListener(new View.OnClickListener() {
+            LinearLayout item = new LinearLayout(this);
+            item.setOrientation(LinearLayout.VERTICAL);
+            item.setGravity(Gravity.CENTER_HORIZONTAL);
+
+            FrameLayout holder = new FrameLayout(this);
+            holder.setLayoutDirection(LocaleHelper.direction(this));
+            android.widget.ImageView ic = new android.widget.ImageView(this);
+            ic.setImageResource(icons[i]);
+            FrameLayout.LayoutParams icp = new FrameLayout.LayoutParams(Fmt.dp(this, 22), Fmt.dp(this, 22));
+            icp.gravity = Gravity.CENTER;
+            holder.addView(ic, icp);
+            tabPills[i] = holder;
+            LinearLayout.LayoutParams hlp = new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 28));
+            item.addView(holder, hlp);
+
+            TextView label = Fmt.text(this, labels[i], 11, Fmt.MUTED, false);
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(0, Fmt.dp(this, 2), 0, 0);
+            item.addView(label);
+            tabIcons[i] = ic;
+            tabButtons[i] = label;
+            item.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { showTab(idx); }
             });
-            bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            tabButtons[i] = t;
+            bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
-        View hair = new View(this);
-        hair.setBackgroundColor(Fmt.LINE);
-        root.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        root.addView(bar);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 64));
+        blp.gravity = Gravity.BOTTOM;
+        blp.setMargins(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12) + navBarHeight());
+        root.addView(bar, blp);
+        barInset = Fmt.dp(this, 64) + Fmt.dp(this, 12) + navBarHeight();
+        content.setPadding(0, 0, 0, barInset);
         root.setFocusableInTouchMode(true);
         root.requestFocus();
         return root;
+    }
+
+    /** Height of the system navigation bar, so the floating bar clears it. */
+    private int navBarHeight() {
+        int id = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
+        return id > 0 ? getResources().getDimensionPixelSize(id) : Fmt.dp(this, 24);
     }
 
     private void showTab(int idx) {
@@ -163,10 +222,12 @@ public class MainActivity extends Activity {
             boolean on = i == idx;
             int col = on ? Fmt.PRIMARY : Fmt.MUTED;
             tabButtons[i].setTextColor(col);
-            tabButtons[i].setBackground(null);
-            for (android.graphics.drawable.Drawable d : tabButtons[i].getCompoundDrawables()) {
-                if (d != null) d.setTint(col);
-            }
+            tabIcons[i].setColorFilter(col);
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(Fmt.dp(this, 14));
+            pill.setColor(on ? (0x1F000000 | (Fmt.PRIMARY & 0xFFFFFF)) : 0x00000000);
+            tabPills[i].setBackground(pill);
         }
         content.removeAllViews();
         View v;
@@ -535,11 +596,7 @@ public class MainActivity extends Activity {
         groupBack.setCompoundDrawablePadding(Fmt.dp(this, 2));
         groupBack.setPadding(0, Fmt.dp(this, 6), Fmt.dp(this, 12), Fmt.dp(this, 6));
         groupBack.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                openGroup = null;
-                filter(search == null ? "" : search.getText().toString());
-                if (list != null) list.setSelection(0);
-            }
+            public void onClick(View v) { goBack(); }
         });
         groupBack.setVisibility(View.GONE);
         countRow.addView(groupBack);
