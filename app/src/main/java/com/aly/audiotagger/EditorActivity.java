@@ -443,6 +443,7 @@ public class EditorActivity extends Activity {
         l.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2), 0);
         parent.addView(l);
         EditText e = new EditText(this);
+        Fonts.apply(e, "", 0);
         e.setTextSize(16);
         e.setTextColor(Fmt.TEXT);
         e.setSingleLine(true);
@@ -478,6 +479,7 @@ public class EditorActivity extends Activity {
                         setBusy(false, "");
                         if (fd == null) {
                             status.setText((path == null ? "path: null" : "path: " + path) + "\n" + (ferr == null ? s(R.string.file_has_no_tags) : ferr));
+                            Fonts.apply(status);
                             saveBtn.setEnabled(false);
                             return;
                         }
@@ -492,15 +494,19 @@ public class EditorActivity extends Activity {
                         if (fComment != null) fComment.setText(v[EditorBind.COMMENT]);
                         if (fBpm != null) fBpm.setText(v[EditorBind.BPM]);
                         if (fDisc != null) fDisc.setText(v[EditorBind.DISC]);
+                        EditText[] bound = {fTitle, fArtist, fAlbum, fAlbumArtist, fYear, fGenre, fTrack, fComment, fBpm, fDisc};
+                        for (EditText f : bound) if (f != null) Fonts.apply(f, f.getText(), 0);
                         shownCover = fcov;
                         showCover(fcov);
                         long kb = new File(path).length() / 1024;
                         meta.setText(getString(R.string.meta_line, fd.format, fd.durationMs / 1000, kb));
+                        Fonts.apply(meta);
                         // An empty field has to mean the file holds nothing there, so say which
                         // of the two it is instead of leaving the reason on the floor.
                         if (fd.readError.length() > 0) {
                             // The raw text, so a screenshot names the failure exactly.
                             status.setText(fd.readError);
+                            Fonts.apply(status);
                             ErrorLog.add(EditorActivity.this, s(R.string.screen_editor), fd.readError);
                         } else if (!fd.hasAnyValue()) {
                             status.setText(s(R.string.file_has_no_tags));

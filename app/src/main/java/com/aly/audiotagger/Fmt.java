@@ -107,7 +107,7 @@ final class Fmt {
         t.setTextSize(sp);
         t.setLineSpacing(0, 1.25f);
         t.setTextColor(color);
-        if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
+        Fonts.apply(t, s, Fonts.weightFor(sp, bold));
         return t;
     }
 

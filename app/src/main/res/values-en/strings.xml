@@ -192,7 +192,15 @@
     <string name="simple_editor_hint">The editor shows title, artist, album and cover only.</string>
     <string name="round_covers_hint">Album covers in the list are drawn as circles.</string>
     <string name="remember_sort_hint">The sort you pick stays as it is when you open the app again.</string>
-    <string name="licences_body">This app was written for you. It uses only the standard Android libraries, no third-party packages, and all of its code is on GitHub.</string>
+    <string name="licences_body">This app was written for you. It uses only the standard Android libraries, and all of its code is on GitHub.
+
+Bundled fonts:
+Inter — The Inter Project Authors
+Public Sans — The Public Sans Project Authors
+Noto Sans Arabic — The Noto Project Authors
+IBM Plex Sans Arabic — IBM Corp.
+Almarai — Almarai Project Authors
+All under the SIL Open Font License 1.1, and the full licence texts ship with the app.</string>
     <string name="tab_album">Albums</string>
     <string name="tab_artist">Artists</string>
     <string name="batch_done_btn">Done</string>
@@ -285,4 +293,9 @@
         <item quantity="one">%1$d error stored</item>
         <item quantity="other">%1$d errors stored</item>
     </plurals>
+    <string name="row_font">Font</string>
+    <string name="pair_1">Inter + IBM Plex Sans Arabic</string>
+    <string name="pair_2">Inter + Noto Sans Arabic</string>
+    <string name="pair_3">Inter + Almarai</string>
+    <string name="pair_4">Public Sans + Almarai</string>
 </resources>

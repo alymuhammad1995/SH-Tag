@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Light and dark shells. The family here is the Latin default; the script-aware choice
+         between the bundled pairs is applied in code, since it depends on each string. -->
+    <style name="AppTheme" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:windowBackground">#F2F2F7</item>
+    </style>
+    <style name="AppThemeDark" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">@font/inter_regular</item>
+        <item name="android:windowBackground">#000000</item>
+    </style>
+</resources>

@@ -1102,6 +1102,7 @@ public class MainActivity extends Activity {
 
         {
             search = new EditText(this);
+            Fonts.apply(search, "", 0);
             search.setHint(s(R.string.search_hint));
             search.setTextSize(15);
             search.setSingleLine(true);
@@ -1949,6 +1950,19 @@ public class MainActivity extends Activity {
 
         // ---- behaviour
         body.addView(sectionHeader(R.string.sec_customization));
+        final int currentPair = Prefs.fontPair(this);
+        body.addView(flatRow(R.drawable.ic_edit, s(R.string.row_font), fontPairName(currentPair), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        String[] names = {s(R.string.pair_1), s(R.string.pair_2), s(R.string.pair_3), s(R.string.pair_4)};
+                        choiceDialog(R.string.row_font, names, Prefs.fontPair(MainActivity.this), new Choice() {
+                            public void pick(int i) {
+                                Prefs.setFontPair(MainActivity.this, i);
+                                recreate();
+                            }
+                        });
+                    }
+                }));
         IosSwitch searchToggle = new IosSwitch(this, Prefs.showSearch(this));
         searchToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
@@ -2193,6 +2207,7 @@ public class MainActivity extends Activity {
         }
         TextView author = Fmt.text(this, credit, Fmt.T_FOOT, Fmt.MUTED, false);
         author.setText(creditSpan);
+        Fonts.apply(author, creditSpan, 0);
         author.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2415,6 +2430,11 @@ public class MainActivity extends Activity {
         });
     }
 
+    private String fontPairName(int i) {
+        int[] names = {R.string.pair_1, R.string.pair_2, R.string.pair_3, R.string.pair_4};
+        return s(names[i < 0 || i >= names.length ? Fonts.DEFAULT_PAIR : i]);
+    }
+
     private String themeName(int mode) {
         return s(mode == 1 ? R.string.theme_light : mode == 2 ? R.string.theme_dark : R.string.theme_system);
     }
@@ -2614,6 +2634,7 @@ public class MainActivity extends Activity {
         l.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2), 0);
         parent.addView(l);
         EditText e = new EditText(this);
+        Fonts.apply(e, "", 0);
         e.setTextSize(16);
         e.setTextColor(Fmt.TEXT);
         e.setSingleLine(true);

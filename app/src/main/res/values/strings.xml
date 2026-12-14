@@ -224,7 +224,15 @@
     <string name="simple_editor_hint">شاشة التعديل بتعرض الاسم والفنان والألبوم والغلاف بس.</string>
     <string name="round_covers_hint">أغلفة الألبومات في القائمة بتظهر دايرة.</string>
     <string name="remember_sort_hint">الترتيب اللي تختاره يفضل زي ما هو لما تفتح التطبيق تاني.</string>
-    <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، من غير أي مكتبة خارجية، وكل الكود بتاعه موجود على GitHub.</string>
+    <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، وكل الكود بتاعه موجود على GitHub.
+
+الخطوط المرفقة:
+Inter — The Inter Project Authors
+Public Sans — The Public Sans Project Authors
+Noto Sans Arabic — The Noto Project Authors
+IBM Plex Sans Arabic — IBM Corp.
+Almarai — Almarai Project Authors
+كلها تحت رخصة SIL Open Font License 1.1، ونصوص الرخص كاملة مرفقة مع التطبيق.</string>
     <string name="tab_album">ألبوم</string>
     <string name="tab_artist">فنان</string>
     <string name="batch_done_btn">تم</string>
@@ -321,4 +329,9 @@
         <item quantity="many">%1$d خطأ محفوظ</item>
         <item quantity="other">%1$d خطأ محفوظ</item>
     </plurals>
+    <string name="row_font">الخط</string>
+    <string name="pair_1">Inter + IBM Plex Sans Arabic</string>
+    <string name="pair_2">Inter + Noto Sans Arabic</string>
+    <string name="pair_3">Inter + Almarai</string>
+    <string name="pair_4">Public Sans + Almarai</string>
 </resources>

@@ -54,7 +54,8 @@ final class Prefs {
     /** Applies the window theme before the activity builds its views. */
     static void applyTheme(Activity a) {
         boolean dark = dark(a);
-        a.setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
+        a.setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
+        Fonts.setPair(fontPair(a));
         Fmt.apply(dark);
         Fmt.PRIMARY = accentColor(a, dark);
         Fmt.CHIP = chipTint(Fmt.PRIMARY, dark);
@@ -104,6 +105,17 @@ final class Prefs {
 
     static void setRememberSort(Context c, boolean on) {
         sp(c).edit().putBoolean(K_REMEMBER_SORT, on).apply();
+    }
+
+    private static final String K_FONT_PAIR = "font_pair";
+
+    static int fontPair(Context c) {
+        return sp(c).getInt(K_FONT_PAIR, Fonts.DEFAULT_PAIR);
+    }
+
+    static void setFontPair(Context c, int v) {
+        sp(c).edit().putInt(K_FONT_PAIR, v).apply();
+        Fonts.setPair(v);
     }
 
     static boolean simpleEditor(Context c) {

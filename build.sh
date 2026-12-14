@@ -16,6 +16,7 @@ $BT/aapt2 compile --dir app/src/main/res -o build/res/resources.zip
 echo "== aapt2 link"
 $BT/aapt2 link -o build/out/base.apk -I "$JAR" \
   --manifest app/src/main/AndroidManifest.xml --java build/gen \
+  -A app/src/main/assets \
   --min-sdk-version 24 --target-sdk-version 34 \
   --version-code 1 --version-name 1.0 \
   build/res/resources.zip
