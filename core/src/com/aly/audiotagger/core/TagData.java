@@ -22,6 +22,16 @@ public final class TagData {
     /** When true the embedded cover is removed. */
     public boolean removeCover;
 
+    /** True when at least one editable tag has a value in this file. */
+    public boolean hasAnyValue() {
+        return title.length() > 0 || artist.length() > 0 || album.length() > 0 || albumArtist.length() > 0
+                || year.length() > 0 || genre.length() > 0 || track.length() > 0
+                || comment.length() > 0 || bpm.length() > 0 || disc.length() > 0;
+    }
+
+    /** What the tag reader threw while filling this, if anything. Empty when the read was clean. */
+    public String readError = "";
+
     // Read-only facts filled in by TagEngine.read()
     public String format = "";
     public long durationMs;

@@ -495,7 +495,17 @@ public class EditorActivity extends Activity {
                         showCover(fcov);
                         long kb = new File(path).length() / 1024;
                         meta.setText(getString(R.string.meta_line, fd.format, fd.durationMs / 1000, kb));
-                        status.setText(s(R.string.save_hint));
+                        // An empty field has to mean the file holds nothing there, so say which
+                        // of the two it is instead of leaving the reason on the floor.
+                        if (fd.readError.length() > 0) {
+                            status.setText(getString(R.string.read_partial, fd.readError));
+                            ErrorLog.add(EditorActivity.this, s(R.string.screen_editor),
+                                    getString(R.string.read_partial, fd.readError));
+                        } else if (!fd.hasAnyValue()) {
+                            status.setText(s(R.string.file_has_no_tags));
+                        } else {
+                            status.setText(s(R.string.save_hint));
+                        }
                         refreshUndo();
                     }
                 });

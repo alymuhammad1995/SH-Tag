@@ -1,6 +1,7 @@
 package com.aly.audiotagger.core;
 
 import org.jaudiotagger.audio.AudioFile;
+import org.jaudiotagger.audio.mp3.MP3File;
 import org.jaudiotagger.audio.AudioFileIO;
 import org.jaudiotagger.audio.AudioHeader;
 import org.jaudiotagger.tag.FieldKey;
@@ -84,31 +85,67 @@ public final class TagEngine {
             } catch (Throwable ignored) {
             }
         }
-        Tag tag = af.getTag();
-        if (tag != null) {
-            String[] vals = new String[KEYS.length];
-            for (int i = 0; i < KEYS.length; i++) {
-                vals[i] = first(tag, KEYS[i]);
-            }
-            d.title = vals[0];
-            d.artist = vals[1];
-            d.album = vals[2];
-            d.albumArtist = vals[3];
-            d.year = vals[4];
-            d.genre = vals[5];
-            d.track = vals[6];
-            d.comment = vals[7];
-            d.bpm = vals[8];
-            d.disc = vals[9];
-            Artwork art = firstArtwork(tag);
-            if (art != null && art.getBinaryData() != null && art.getBinaryData().length > 0) {
-                d.hasCover = true;
-                d.coverMime = art.getMimeType();
-                d.coverWidth = art.getWidth();
-                d.coverHeight = art.getHeight();
+        // A file can hold its tags in a type that is not the file's default tag, for example an
+        // MP3 with only an ID3v1 tag. Reading just the default tag then returns an empty form with
+        // no error at all, so every tag the file actually carries is tried in turn.
+        for (Tag tag : tagsOf(af)) {
+            if (tag == null) continue;
+            TagData candidate = new TagData();
+            fillFrom(candidate, tag);
+            if (candidate.hasAnyValue()) {
+                fillFrom(d, tag);
+                break;
             }
         }
         return d;
+    }
+
+    /** The default tag first, then the other tag types this file may carry. */
+    private static java.util.List<Tag> tagsOf(AudioFile af) {
+        java.util.List<Tag> out = new java.util.ArrayList<Tag>();
+        try {
+            out.add(af.getTag());
+        } catch (Throwable ignored) {
+        }
+        if (af instanceof MP3File) {
+            MP3File mp3 = (MP3File) af;
+            try {
+                out.add(mp3.getID3v2Tag());
+            } catch (Throwable ignored) {
+            }
+            try {
+                out.add(mp3.getID3v1Tag());
+            } catch (Throwable ignored) {
+            }
+        }
+        return out;
+    }
+
+    /** Copies every field this tag holds into the holder, plus the artwork facts. */
+    private static void fillFrom(TagData d, Tag tag) {
+        StringBuilder errs = new StringBuilder();
+        fillFields(d, tag, errs);
+        if (errs.length() > 0) d.readError = errs.toString();
+    }
+
+    private static void fillFields(TagData d, Tag tag, StringBuilder errs) {
+        d.title = first(tag, FieldKey.TITLE, errs);
+        d.artist = first(tag, FieldKey.ARTIST, errs);
+        d.album = first(tag, FieldKey.ALBUM, errs);
+        d.albumArtist = first(tag, FieldKey.ALBUM_ARTIST, errs);
+        d.year = first(tag, FieldKey.YEAR, errs);
+        d.genre = first(tag, FieldKey.GENRE, errs);
+        d.track = first(tag, FieldKey.TRACK, errs);
+        d.comment = first(tag, FieldKey.COMMENT, errs);
+        d.bpm = first(tag, FieldKey.BPM, errs);
+        d.disc = first(tag, FieldKey.DISC_NO, errs);
+        Artwork art = firstArtwork(tag);
+        if (art != null && art.getBinaryData() != null && art.getBinaryData().length > 0) {
+            d.hasCover = true;
+            d.coverMime = art.getMimeType();
+            d.coverWidth = art.getWidth();
+            d.coverHeight = art.getHeight();
+        }
     }
 
     /** Returns the embedded cover bytes, or null. */
@@ -190,10 +227,19 @@ public final class TagEngine {
     // ---------------------------------------------------------------- helpers
 
     private static String first(Tag tag, FieldKey key) {
+        return first(tag, key, null);
+    }
+
+    /**
+     * Reads one field. A failure is recorded rather than swallowed: an empty form has to mean
+     * the file has nothing there, never that the reader threw and nobody noticed.
+     */
+    private static String first(Tag tag, FieldKey key, StringBuilder errs) {
         try {
             String v = tag.getFirst(key);
             return v == null ? "" : v.trim();
         } catch (Throwable t) {
+            if (errs != null) errs.append(key).append(": ").append(t.getClass().getSimpleName()).append("; ");
             return "";
         }
     }

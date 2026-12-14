@@ -129,40 +129,39 @@ public class MainActivity extends Activity {
      * and only then leave the app.
      */
     private void goBack() {
-        if (errorsOpen) { errorsOpen = false; openAbout(); return; }
-        if (aboutOpen) { aboutOpen = false; showTab(TAB_SETTINGS); return; }
-        if (batchOpen) {
-            if (originPlaylistId != 0) openPlaylist(originPlaylistId);
-            else showTab(originTab);
-            return;
-        }
-        if (playlistId != 0) {
-            if (selecting) {
-                selecting = false;
-                selected.clear();
-                refreshSelection();
+        int step = Nav.back(errorsOpen, aboutOpen, batchOpen,
+                Nav.selectionActive(selecting, !selected.isEmpty()),
+                playlistId != 0, openGroup != null, tab == TAB_SONGS);
+        switch (step) {
+            case Nav.CLOSE_ERRORS:
+                errorsOpen = false;
+                openAbout();
                 return;
-            }
-            showTab(TAB_PLAYLISTS);
-            return;
+            case Nav.CLOSE_ABOUT:
+                aboutOpen = false;
+                showTab(TAB_SETTINGS);
+                return;
+            case Nav.CLOSE_BATCH:
+                if (originPlaylistId != 0) openPlaylist(originPlaylistId);
+                else showTab(originTab);
+                return;
+            case Nav.CLEAR_SELECTION:
+                clearSelection();
+                return;
+            case Nav.LEAVE_PLAYLIST:
+                showTab(TAB_PLAYLISTS);
+                return;
+            case Nav.CLOSE_GROUP:
+                openGroup = null;
+                filter(search == null ? "" : search.getText().toString());
+                if (list != null) list.setSelection(0);
+                return;
+            case Nav.TO_SONGS:
+                showTab(TAB_SONGS);
+                return;
+            default:
+                finish();
         }
-        if (openGroup != null) {
-            openGroup = null;
-            filter(search == null ? "" : search.getText().toString());
-            if (list != null) list.setSelection(0);
-            return;
-        }
-        if (selecting) {
-            selecting = false;
-            selected.clear();
-            refreshSelection();
-            return;
-        }
-        if (tab != TAB_SONGS) {
-            showTab(TAB_SONGS);
-            return;
-        }
-        finish();
     }
 
     @Override
@@ -1270,7 +1269,7 @@ public class MainActivity extends Activity {
                     return;
                 }
                 AudioRepo.Item it = shown.get(pos);
-                if (selecting || !selected.isEmpty()) { toggle(it.path); return; }
+                if (Nav.tapSelects(selecting, !selected.isEmpty())) { toggle(it.path); return; }
                 Intent i = new Intent(MainActivity.this, EditorActivity.class);
                 i.putExtra("path", it.path);
                 startActivity(i);
@@ -2184,7 +2183,16 @@ public class MainActivity extends Activity {
         pp.topMargin = Fmt.dp(this, 18);
         page.addView(pill, pp);
 
-        TextView author = Fmt.text(this, s(R.string.about_author), Fmt.T_FOOT, Fmt.MUTED, false);
+        String creditName = s(R.string.about_author_name);
+        String credit = getString(R.string.about_author, creditName);
+        android.text.SpannableString creditSpan = new android.text.SpannableString(credit);
+        int nameAt = credit.indexOf(creditName);
+        if (nameAt >= 0) {
+            creditSpan.setSpan(new android.text.style.ForegroundColorSpan(Fmt.PRIMARY),
+                    nameAt, nameAt + creditName.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        }
+        TextView author = Fmt.text(this, credit, Fmt.T_FOOT, Fmt.MUTED, false);
+        author.setText(creditSpan);
         author.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT);
