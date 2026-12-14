@@ -133,7 +133,7 @@ public class CoreTest {
         check("a single file never shows mixed", !one.mixed[0] && !one.mixed[2], "");
     }
 
-    /** The back state machine: selection is always cleared first, and a tap opens the editor again. */
+    /** The back state machine: selection is always cleared first, and a tap plays the song again. */
     static void backNavigation() {
         Set<String> selected = new LinkedHashSet<String>();
         selected.add("/music/a.mp3");
@@ -153,7 +153,7 @@ public class CoreTest {
         check("selection is empty after back", selected.isEmpty(), "size=" + selected.size());
         check("selection mode is off after back", !selecting, "");
         check("the selection bar is gone (it shows only when something is selected)", !active, "");
-        check("a tap opens the editor again, it does not select", !Nav.tapSelects(selecting, !selected.isEmpty()), "");
+        check("a tap plays the song again, it does not select", !Nav.tapSelects(selecting, !selected.isEmpty()), "");
 
         int second = Nav.back(false, false, false, active, false, inGroup, true);
         check("the next back leaves the group", second == Nav.CLOSE_GROUP, "step=" + second);

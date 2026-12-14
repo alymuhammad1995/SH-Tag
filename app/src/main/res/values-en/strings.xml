@@ -226,6 +226,8 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="invalid_disc">Disc number must be digits only.</string>
     <string name="invalid_bpm">BPM must be a whole number above zero.</string>
     <string name="play_failed">Could not play this file.</string>
+    <string name="play_pause">Play or pause</string>
+    <string name="close_player">Close player</string>
     <string name="undo_list_title">Earlier saves</string>
     <string name="undo_loading">Reading the copies…</string>
     <string name="undo_changes">Changes: %1$s</string>

@@ -22,7 +22,7 @@ final class Nav {
         return selecting || hasSelection;
     }
 
-    /** A tap on a song selects instead of opening the editor while selection is active. */
+    /** A tap on a song selects while selection is active; otherwise the same tap plays it. */
     static boolean tapSelects(boolean selecting, boolean hasSelection) {
         return selectionActive(selecting, hasSelection);
     }

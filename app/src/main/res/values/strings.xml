@@ -258,6 +258,8 @@ Almarai — Almarai Project Authors
     <string name="invalid_disc">رقم القرص أرقام بس.</string>
     <string name="invalid_bpm">BPM لازم يكون رقم صحيح أكبر من صفر.</string>
     <string name="play_failed">مش قادر أشغّل الملف ده.</string>
+    <string name="play_pause">تشغيل أو إيقاف</string>
+    <string name="close_player">إغلاق المشغل</string>
     <string name="undo_list_title">الحفظ السابق</string>
     <string name="undo_loading">بقرأ النسخ…</string>
     <string name="undo_changes">هيتغير: %1$s</string>
