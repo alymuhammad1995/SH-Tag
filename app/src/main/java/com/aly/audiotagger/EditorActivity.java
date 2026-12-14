@@ -550,6 +550,13 @@ public class EditorActivity extends Activity {
      */
     private void beginAction(int action, String msg) {
         pendingAction = action;
+        if (!new File(path).exists() && FileIo.rowUri(this, path) == null) {
+            setBusy(false, "");
+            String missing = s(R.string.file_missing);
+            status.setText(getString(R.string.save_stopped, missing));
+            Sheet.message(this, s(R.string.save_failed_title), getString(R.string.save_failed_body, missing));
+            return;
+        }
         if (Build.VERSION.SDK_INT >= 30) {
             Uri row = FileIo.rowUri(this, path);
             if (row != null) {
