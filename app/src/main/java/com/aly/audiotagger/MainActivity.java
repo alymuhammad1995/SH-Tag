@@ -53,6 +53,10 @@ public class MainActivity extends Activity {
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
+    // Where to land after a rebuild: the same tab, and the same place down the page.
+    private static int pendingTab = -1;
+    private static int pendingScroll = -1;
+    private ScrollView settingsScroll;
     private int originTab = TAB_SONGS;
 
     private FrameLayout content;
@@ -120,7 +124,16 @@ public class MainActivity extends Activity {
         Prefs.applyTheme(this);
         Fmt.statusBar(this);
         setContentView(buildShell());
-        showTab(TAB_SONGS);
+        int startTab = pendingTab >= 0 ? pendingTab : TAB_SONGS;
+        showTab(startTab);
+        final int restoreY = pendingScroll;
+        pendingTab = -1;
+        pendingScroll = -1;
+        if (restoreY > 0 && settingsScroll != null) {
+            settingsScroll.post(new Runnable() {
+                public void run() { settingsScroll.scrollTo(0, restoreY); }
+            });
+        }
         requestIfNeeded();
     }
 
@@ -1950,6 +1963,7 @@ public class MainActivity extends Activity {
         root.setBackgroundColor(Fmt.BG);
 
         ScrollView sc = new ScrollView(this);
+        settingsScroll = sc;
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
         page.addView(header(title, s(R.string.settings_sub)));
@@ -1968,7 +1982,7 @@ public class MainActivity extends Activity {
                                 new Choice() {
                                     public void pick(int i) {
                                         Prefs.setThemeMode(MainActivity.this, i);
-                                        recreate();
+                                        rebuildKeepingPlace();
                                     }
                                 });
                     }
@@ -1985,7 +1999,7 @@ public class MainActivity extends Activity {
                                 Prefs.darkStyle(MainActivity.this), new Choice() {
                                     public void pick(int i) {
                                         Prefs.setDarkStyle(MainActivity.this, i);
-                                        recreate();
+                                        rebuildKeepingPlace();
                                     }
                                 });
                     }
@@ -1999,7 +2013,7 @@ public class MainActivity extends Activity {
                                 new Choice() {
                                     public void pick(int i) {
                                         Prefs.setAccent(MainActivity.this, i);
-                                        recreate();
+                                        rebuildKeepingPlace();
                                     }
                                 });
                     }
@@ -2014,7 +2028,7 @@ public class MainActivity extends Activity {
                                 new Choice() {
                                     public void pick(int i) {
                                         Prefs.setLanguage(MainActivity.this, i == 0 ? "ar" : i == 1 ? "en" : "system");
-                                        recreate();
+                                        rebuildKeepingPlace();
                                     }
                                 });
                     }
@@ -2030,7 +2044,7 @@ public class MainActivity extends Activity {
                         choiceDialog(R.string.row_font, names, Prefs.fontPair(MainActivity.this), new Choice() {
                             public void pick(int i) {
                                 Prefs.setFontPair(MainActivity.this, i);
-                                recreate();
+                                rebuildKeepingPlace();
                             }
                         });
                     }
@@ -2164,6 +2178,13 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ about screen
+
+    /** Rebuilds every screen for a new look, then puts him back on the row he just tapped. */
+    private void rebuildKeepingPlace() {
+        pendingTab = tab;
+        pendingScroll = settingsScroll == null ? -1 : settingsScroll.getScrollY();
+        recreate();
+    }
 
     private void openAbout() {
         aboutOpen = true;
