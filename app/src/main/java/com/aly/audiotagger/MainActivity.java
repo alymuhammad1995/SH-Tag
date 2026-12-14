@@ -1232,7 +1232,7 @@ public class MainActivity extends Activity {
                     filter(search == null ? "" : search.getText().toString());
                 }
             });
-            h.body.addView(row);
+            h.add(row);
         }
         h.dialog.show();
     }

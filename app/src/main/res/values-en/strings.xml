@@ -167,4 +167,5 @@
     <string name="min_size_off_hint">Turned off. Every file is shown.</string>
     <string name="write_denied_status">The system did not allow editing this file.</string>
     <string name="image_read_failed">Could not read the image</string>
+    <string name="cover_not_found_body">No matching cover found. Check the artist and album, make sure you are online, and try again.</string>
 </resources>

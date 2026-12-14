@@ -24,6 +24,17 @@ final class Sheet {
         Dialog dialog;
         LinearLayout body;
         void dismiss() { if (dialog != null) dialog.dismiss(); }
+
+        /** Adds a row, with a hairline above it when it is not the first. */
+        void add(View row) {
+            Context c = body.getContext();
+            if (body.getChildCount() > 0) {
+                View line = new View(c);
+                line.setBackgroundColor(Fmt.LINE);
+                body.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
+            }
+            body.addView(row);
+        }
     }
 
     static Handle open(Activity a, String title) {

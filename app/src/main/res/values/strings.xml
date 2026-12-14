@@ -167,4 +167,5 @@
     <string name="min_size_off_hint">الخاصية مقفولة. كل الملفات ظاهرة.</string>
     <string name="write_denied_status">النظام ماسمحش بالتعديل على الملف ده.</string>
     <string name="image_read_failed">مش قادر أقرا الصورة</string>
+    <string name="cover_not_found_body">مالقيناش غلاف مناسب. اتأكد إن الفنان والألبوم مكتوبين صح وإن النت شغال، وجرّب تاني.</string>
 </resources>

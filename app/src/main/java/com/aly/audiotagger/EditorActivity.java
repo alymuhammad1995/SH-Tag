@@ -729,7 +729,7 @@ public class EditorActivity extends Activity {
                     public void run() {
                         if (found.isEmpty()) {
                             status.setText(s(R.string.cover_not_found));
-                            Toast.makeText(EditorActivity.this, s(R.string.cover_not_found), Toast.LENGTH_LONG).show();
+                            Sheet.message(EditorActivity.this, s(R.string.pick_cover), s(R.string.cover_not_found_body));
                             return;
                         }
                         status.setText("");
@@ -756,7 +756,7 @@ public class EditorActivity extends Activity {
                     chooseCover(c);
                 }
             });
-            h.body.addView(row);
+            h.add(row);
             io.execute(new Runnable() {
                 public void run() {
                     final byte[] img = CoverFetch.download(EditorActivity.this, c.url);
