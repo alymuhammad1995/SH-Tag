@@ -215,4 +215,31 @@
         <item quantity="many">اتحدد %1$d ملف</item>
         <item quantity="other">اتحدد %1$d ملف</item>
     </plurals>
+    <string name="sec_appearance">المظهر</string>
+    <string name="sec_behaviour">السلوك</string>
+    <string name="sec_editor">المحرر</string>
+    <string name="sec_about">عن التطبيق</string>
+    <string name="row_theme">المظهر</string>
+    <string name="row_accent">لون التمييز</string>
+    <string name="row_language">اللغة</string>
+    <string name="accent_blue">أزرق</string>
+    <string name="accent_green">أخضر</string>
+    <string name="accent_orange">برتقالي</string>
+    <string name="accent_purple">بنفسجي</string>
+    <string name="row_search">إظهار خانة البحث</string>
+    <string name="row_rec">تخطي التسجيلات</string>
+    <string name="row_min">تصغير الملفات الصغيرة</string>
+    <string name="row_folders">استبعاد مجلد</string>
+    <string name="row_remember_sort">تذكّر الترتيب</string>
+    <string name="row_simple_editor">محرر مبسط</string>
+    <string name="row_round_covers">أغلفة دائرية</string>
+    <string name="row_version">الإصدار</string>
+    <string name="row_licences">التراخيص</string>
+    <string name="folders_none">مفيش حاجة مستثناة</string>
+    <string name="ok">موافق</string>
+    <string name="simple_editor_hint">شاشة التعديل بتعرض الاسم والفنان والألبوم والغلاف بس.</string>
+    <string name="round_covers_hint">أغلفة الألبومات في القائمة بتظهر دايرة.</string>
+    <string name="remember_sort_hint">الترتيب اللي تختاره يفضل زي ما هو لما تفتح التطبيق تاني.</string>
+    <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، من غير أي مكتبة خارجية، وكل الكود بتاعه موجود على GitHub.</string>
+    <string name="version_value">1.0 (نسخة تجريبية)</string>
 </resources>

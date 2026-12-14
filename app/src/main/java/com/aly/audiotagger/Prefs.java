@@ -18,6 +18,10 @@ final class Prefs {
     private static final String K_LANG = "language";        // ar, en, system
     private static final String K_SORT = "sort_order";
     private static final String K_MIN_ON = "min_size_on";
+    private static final String K_ACCENT = "accent";        // 0 blue, 1 green, 2 orange, 3 purple
+    private static final String K_REMEMBER_SORT = "remember_sort";
+    private static final String K_SIMPLE_EDITOR = "simple_editor";
+    private static final String K_ROUND_COVERS = "round_covers";
     private static final String K_MIN_KB = "min_size_kb";
     private static final String K_BROWSE = "browse_mode";
     private static final String K_SKIP_REC = "skip_recordings";
@@ -50,6 +54,58 @@ final class Prefs {
         boolean dark = dark(a);
         a.setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         Fmt.apply(dark);
+        Fmt.PRIMARY = accentColor(a, dark);
+    }
+
+    static int accent(Context c) {
+        return sp(c).getInt(K_ACCENT, 0);
+    }
+
+    static void setAccent(Context c, int i) {
+        sp(c).edit().putInt(K_ACCENT, i).apply();
+    }
+
+    /** The accent the user picked, in its light or dark form. */
+    static int accentColor(Context c, boolean dark) {
+        int i = accent(c);
+        if (dark) {
+            switch (i) {
+                case 1: return 0xFF30D158;
+                case 2: return 0xFFFF9F0A;
+                case 3: return 0xFFBF5AF2;
+                default: return 0xFF0A84FF;
+            }
+        }
+        switch (i) {
+            case 1: return 0xFF34C759;
+            case 2: return 0xFFFF9500;
+            case 3: return 0xFFAF52DE;
+            default: return 0xFF007AFF;
+        }
+    }
+
+    static boolean rememberSort(Context c) {
+        return sp(c).getBoolean(K_REMEMBER_SORT, true);
+    }
+
+    static void setRememberSort(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_REMEMBER_SORT, on).apply();
+    }
+
+    static boolean simpleEditor(Context c) {
+        return sp(c).getBoolean(K_SIMPLE_EDITOR, false);
+    }
+
+    static void setSimpleEditor(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_SIMPLE_EDITOR, on).apply();
+    }
+
+    static boolean roundCovers(Context c) {
+        return sp(c).getBoolean(K_ROUND_COVERS, false);
+    }
+
+    static void setRoundCovers(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_ROUND_COVERS, on).apply();
     }
 
     static String language(Context c) {
@@ -61,6 +117,7 @@ final class Prefs {
     }
 
     static String sortOrder(Context c) {
+        if (!rememberSort(c)) return "title";
         return sp(c).getString(K_SORT, "title");
     }
 

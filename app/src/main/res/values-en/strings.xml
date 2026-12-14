@@ -183,4 +183,31 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
+    <string name="sec_appearance">Appearance</string>
+    <string name="sec_behaviour">Behaviour</string>
+    <string name="sec_editor">Editor</string>
+    <string name="sec_about">About</string>
+    <string name="row_theme">Theme</string>
+    <string name="row_accent">Accent colour</string>
+    <string name="row_language">Language</string>
+    <string name="accent_blue">Blue</string>
+    <string name="accent_green">Green</string>
+    <string name="accent_orange">Orange</string>
+    <string name="accent_purple">Purple</string>
+    <string name="row_search">Show the search field</string>
+    <string name="row_rec">Skip recordings</string>
+    <string name="row_min">Skip small files</string>
+    <string name="row_folders">Exclude a folder</string>
+    <string name="row_remember_sort">Remember sort</string>
+    <string name="row_simple_editor">Simple editor</string>
+    <string name="row_round_covers">Round covers</string>
+    <string name="row_version">Version</string>
+    <string name="row_licences">Licences</string>
+    <string name="folders_none">Nothing is excluded</string>
+    <string name="ok">OK</string>
+    <string name="simple_editor_hint">The editor shows title, artist, album and cover only.</string>
+    <string name="round_covers_hint">Album covers in the list are drawn as circles.</string>
+    <string name="remember_sort_hint">The sort you pick stays as it is when you open the app again.</string>
+    <string name="licences_body">This app was written for you. It uses only the standard Android libraries, no third-party packages, and all of its code is on GitHub.</string>
+    <string name="version_value">1.0 (test build)</string>
 </resources>

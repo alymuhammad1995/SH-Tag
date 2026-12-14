@@ -663,7 +663,7 @@ public class MainActivity extends Activity {
             int side = Fmt.dp(MainActivity.this, 46);
             android.widget.ImageView thumb = new android.widget.ImageView(MainActivity.this);
             thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            thumb.setBackground(Fmt.round(Fmt.CHIP, 8, MainActivity.this));
+            thumb.setBackground(Fmt.round(Fmt.CHIP, Prefs.roundCovers(MainActivity.this) ? 23 : 8, MainActivity.this));
             LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(side, side);
             thp.setMarginEnd(Fmt.dp(MainActivity.this, 12));
             row.addView(thumb, thp);
@@ -729,7 +729,7 @@ public class MainActivity extends Activity {
         int side = Fmt.dp(this, 52);
         android.widget.ImageView thumb = new android.widget.ImageView(this);
         thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-        thumb.setBackground(Fmt.round(Fmt.CHIP, 8, this));
+        thumb.setBackground(Fmt.round(Fmt.CHIP, Prefs.roundCovers(this) ? 26 : 8, this));
         LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(side, side);
         thp.setMarginEnd(Fmt.dp(this, 12));
         row.addView(thumb, thp);
@@ -1135,6 +1135,7 @@ public class MainActivity extends Activity {
         return st;
     }
 
+    /** SimpleTag-style settings: flat rows on the page, a bold accent header per section. */
     private View buildSettingsTab() {
         String title = s(R.string.tab_settings);
         LinearLayout root = new LinearLayout(this);
@@ -1147,59 +1148,66 @@ public class MainActivity extends Activity {
         page.addView(header(title, s(R.string.settings_sub)));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
-        int p = Fmt.dp(this, 16);
-        body.setPadding(p, 0, p, Fmt.dp(this, 24));
+        body.setPadding(0, 0, 0, Fmt.dp(this, 28));
 
-        // appearance
-        body.addView(caption(s(R.string.appearance)));
-        LinearLayout appear = card();
+        // ---- appearance
+        body.addView(sectionHeader(R.string.sec_appearance));
         final int mode = Prefs.themeMode(this);
-        String[] themeNames = {s(R.string.theme_system), s(R.string.theme_light), s(R.string.theme_dark)};
-        LinearLayout themeSeg = segmented(themeNames, mode, new android.widget.AdapterView.OnItemClickListener() {
-            public void onItemClick(android.widget.AdapterView<?> parent, View view, int pos, long id) {
-                Prefs.setThemeMode(MainActivity.this, pos);
-                recreate();
-            }
-        });
-        LinearLayout themeRow = new LinearLayout(this);
-        themeRow.setOrientation(LinearLayout.VERTICAL);
-        themeRow.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
-        themeRow.addView(themeSeg);
-        appear.addView(themeRow);
-        body.addView(appear);
+        body.addView(flatRow(R.drawable.ic_theme, s(R.string.row_theme), themeName(mode), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        choiceDialog(R.string.row_theme,
+                                new String[]{s(R.string.theme_system), s(R.string.theme_light), s(R.string.theme_dark)}, mode,
+                                new Choice() {
+                                    public void pick(int i) {
+                                        Prefs.setThemeMode(MainActivity.this, i);
+                                        recreate();
+                                    }
+                                });
+                    }
+                }));
+        final int acc = Prefs.accent(this);
+        body.addView(flatRow(R.drawable.ic_droplet, s(R.string.row_accent), accentName(acc), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        choiceDialog(R.string.row_accent,
+                                new String[]{s(R.string.accent_blue), s(R.string.accent_green), s(R.string.accent_orange), s(R.string.accent_purple)}, acc,
+                                new Choice() {
+                                    public void pick(int i) {
+                                        Prefs.setAccent(MainActivity.this, i);
+                                        recreate();
+                                    }
+                                });
+                    }
+                }));
+        String curLang = Prefs.language(this);
+        final int langSel = curLang.equals("ar") ? 0 : curLang.equals("en") ? 1 : 2;
+        body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_language), langName(langSel), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        choiceDialog(R.string.row_language,
+                                new String[]{s(R.string.lang_ar), s(R.string.lang_en), s(R.string.lang_system)}, langSel,
+                                new Choice() {
+                                    public void pick(int i) {
+                                        Prefs.setLanguage(MainActivity.this, i == 0 ? "ar" : i == 1 ? "en" : "system");
+                                        recreate();
+                                    }
+                                });
+                    }
+                }));
 
-        // language
-        body.addView(caption(s(R.string.language)));
-        LinearLayout lang = card();
-        final String cur = Prefs.language(this);
-        String[] langKeys = {"ar", "en", "system"};
-        String[] langNames = {s(R.string.lang_ar), s(R.string.lang_en), s(R.string.lang_system)};
-        int langSel = cur.equals("ar") ? 0 : cur.equals("en") ? 1 : 2;
-        LinearLayout langSeg = segmented(langNames, langSel, new android.widget.AdapterView.OnItemClickListener() {
-            public void onItemClick(android.widget.AdapterView<?> parent, View view, int pos, long id) {
-                Prefs.setLanguage(MainActivity.this, langKeys[pos]);
-                recreate();
-            }
-        });
-        LinearLayout langRow = new LinearLayout(this);
-        langRow.setOrientation(LinearLayout.VERTICAL);
-        langRow.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
-        langRow.addView(langSeg);
-        lang.addView(langRow);
-        body.addView(lang);
-
-        // library
-        body.addView(caption(s(R.string.library)));
-        LinearLayout lib = card();
-
+        // ---- behaviour
+        body.addView(sectionHeader(R.string.sec_behaviour));
         IosSwitch searchToggle = new IosSwitch(this, Prefs.showSearch(this));
         searchToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
         });
-        lib.addView(row(s(R.string.show_search), searchToggle, Fmt.TEXT, false));
+        body.addView(flatRow(R.drawable.ic_search, s(R.string.row_search), (String) null, searchToggle, false, null));
 
-        divider(lib);
-        IosSwitch recToggle = new IosSwitch(this, Prefs.skipRecordings(this));
+        final IosSwitch recToggle = new IosSwitch(this, Prefs.skipRecordings(this));
+        recInfo = Fmt.text(this, "", 13, Fmt.MUTED, false);
+        recInfo.setSingleLine(true);
+        recInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
         recToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setSkipRecordings(MainActivity.this, on);
@@ -1207,25 +1215,11 @@ public class MainActivity extends Activity {
                 load();
             }
         });
-        lib.addView(row(s(R.string.skip_rec), recToggle, Fmt.TEXT, false));
+        body.addView(flatRow(R.drawable.ic_mic, s(R.string.row_rec), recInfo, recToggle, false,
+                new View.OnClickListener() {
+                    public void onClick(View v) { showHiddenRecordings(); }
+                }));
 
-        LinearLayout recLine = new LinearLayout(this);
-        recLine.setOrientation(LinearLayout.HORIZONTAL);
-        recLine.setGravity(Gravity.CENTER_VERTICAL);
-        recLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 10));
-        recInfo = Fmt.text(this, "", 13, Fmt.MUTED, false);
-        recInfo.setSingleLine(true);
-        recInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        recLine.addView(recInfo, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView recView = Fmt.text(this, s(R.string.skip_rec_view), 13, Fmt.PRIMARY, true);
-        recView.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 2), 0, Fmt.dp(this, 2));
-        recView.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showHiddenRecordings(); }
-        });
-        recLine.addView(recView);
-        lib.addView(recLine);
-
-        divider(lib);
         final IosSwitch minToggle = new IosSwitch(this, Prefs.minSizeOn(this));
         minToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
@@ -1234,45 +1228,78 @@ public class MainActivity extends Activity {
                 load();
             }
         });
-        lib.addView(row(s(R.string.min_size), minToggle, Fmt.TEXT, false));
-
-        LinearLayout sizeLine = new LinearLayout(this);
-        sizeLine.setOrientation(LinearLayout.HORIZONTAL);
-        sizeLine.setGravity(Gravity.CENTER_VERTICAL);
-        sizeLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 10));
-        sizeValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 15, Fmt.MUTED, false);
+        LinearLayout sizeSupport = new LinearLayout(this);
+        sizeSupport.setOrientation(LinearLayout.HORIZONTAL);
+        sizeSupport.setGravity(Gravity.CENTER_VERTICAL);
+        sizeValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 13, Fmt.MUTED, false);
         sizeValue.setSingleLine(true);
-        sizeLine.addView(sizeValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sizeSupport.addView(sizeValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         LinearLayout st = stepper(sizeValue, 100, 0, new Runnable() {
             public void run() {
                 if (minSizeHint != null) minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
                 load();
             }
         });
-        sizeLine.addView(st);
+        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        stlp.setMarginStart(Fmt.dp(this, 12));
+        sizeSupport.addView(st, stlp);
         sizeStepRow = st;
-        lib.addView(sizeLine);
+        body.addView(flatRow(R.drawable.ic_filter, s(R.string.row_min), sizeSupport, minToggle, false, null));
 
         minSizeHint = Fmt.text(this, "", 13, Fmt.MUTED, false);
-        minSizeHint.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 6));
-        lib.addView(minSizeHint);
+        minSizeHint.setPadding(Fmt.dp(this, 56), 0, Fmt.dp(this, 16), Fmt.dp(this, 8));
+        body.addView(minSizeHint);
         minSizeInfo = Fmt.text(this, "", 13, Fmt.PRIMARY, true);
-        minSizeInfo.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12));
-        lib.addView(minSizeInfo);
+        minSizeInfo.setPadding(Fmt.dp(this, 56), 0, Fmt.dp(this, 16), Fmt.dp(this, 8));
+        body.addView(minSizeInfo);
 
-        divider(lib);
-        lib.addView(chevronRow(s(R.string.exclude_folder), new View.OnClickListener() {
-            public void onClick(View v) { pickFolderToExclude(); }
-        }));
-
+        body.addView(flatRow(R.drawable.ic_folder, s(R.string.row_folders), (String) null, null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) { pickFolderToExclude(); }
+                }));
         exList = new LinearLayout(this);
         exList.setOrientation(LinearLayout.VERTICAL);
-        lib.addView(exList);
-        body.addView(lib);
+        body.addView(exList);
 
-        TextView note = Fmt.text(this, s(R.string.exclusions_note), 13, Fmt.MUTED, false);
-        note.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 8), Fmt.dp(this, 4), 0);
-        body.addView(note);
+        IosSwitch sortToggle = new IosSwitch(this, Prefs.rememberSort(this));
+        sortToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setRememberSort(MainActivity.this, on);
+                load();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_sort, s(R.string.row_remember_sort), s(R.string.remember_sort_hint), sortToggle, false, null));
+
+        // ---- editor
+        body.addView(sectionHeader(R.string.sec_editor));
+        IosSwitch simpleToggle = new IosSwitch(this, Prefs.simpleEditor(this));
+        simpleToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) { Prefs.setSimpleEditor(MainActivity.this, on); }
+        });
+        body.addView(flatRow(R.drawable.ic_edit, s(R.string.row_simple_editor), s(R.string.simple_editor_hint), simpleToggle, false, null));
+
+        IosSwitch roundToggle = new IosSwitch(this, Prefs.roundCovers(this));
+        roundToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setRoundCovers(MainActivity.this, on);
+                load();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_round_covers), s(R.string.round_covers_hint), roundToggle, false, null));
+
+        // ---- about
+        body.addView(sectionHeader(R.string.sec_about));
+        body.addView(flatRow(R.drawable.ic_info, s(R.string.row_version), s(R.string.version_value), null, false, null));
+        body.addView(flatRow(R.drawable.ic_doc, s(R.string.row_licences), (String) null, null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        new android.app.AlertDialog.Builder(MainActivity.this)
+                                .setTitle(s(R.string.row_licences))
+                                .setMessage(s(R.string.licences_body))
+                                .setPositiveButton(s(R.string.ok), null)
+                                .show();
+                    }
+                }));
 
         page.addView(body);
         sc.addView(page);
@@ -1286,6 +1313,102 @@ public class MainActivity extends Activity {
         updateRecUi();
         refreshExclusions();
         return root;
+    }
+
+    private interface Choice { void pick(int index); }
+
+    /** Centred dialog with radio options and Cancel/OK, the way a settings choice should open. */
+    private void choiceDialog(int titleRes, String[] items, int selected, final Choice cb) {
+        final int[] chosen = {selected};
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(s(titleRes))
+                .setSingleChoiceItems(items, selected, new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int which) { chosen[0] = which; }
+                })
+                .setNegativeButton(s(R.string.cancel), null)
+                .setPositiveButton(s(R.string.ok), new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        if (chosen[0] >= 0) cb.pick(chosen[0]);
+                    }
+                })
+                .show();
+    }
+
+    private String themeName(int mode) {
+        return s(mode == 1 ? R.string.theme_light : mode == 2 ? R.string.theme_dark : R.string.theme_system);
+    }
+
+    private String accentName(int i) {
+        return s(i == 1 ? R.string.accent_green : i == 2 ? R.string.accent_orange : i == 3 ? R.string.accent_purple : R.string.accent_blue);
+    }
+
+    private String langName(int i) {
+        return s(i == 0 ? R.string.lang_ar : i == 1 ? R.string.lang_en : R.string.lang_system);
+    }
+
+    /** Bold accent header with a hairline under it; sections sit flat on the page. */
+    private View sectionHeader(int titleRes) {
+        LinearLayout wrap = new LinearLayout(this);
+        wrap.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Fmt.text(this, s(titleRes), 14, Fmt.PRIMARY, true);
+        t.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 22), Fmt.dp(this, 16), Fmt.dp(this, 6));
+        wrap.addView(t);
+        View line = new View(this);
+        line.setBackgroundColor(Fmt.LINE);
+        wrap.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Fmt.dp(this, 0.5f))));
+        return wrap;
+    }
+
+    private LinearLayout flatRow(int iconRes, String title, String support, View trailing, boolean chevron, View.OnClickListener click) {
+        TextView sub = null;
+        if (support != null) {
+            sub = Fmt.text(this, support, 13, Fmt.MUTED, false);
+        }
+        return flatRow(iconRes, title, sub, trailing, chevron, click);
+    }
+
+    /** One flat list row: 24dp leading icon, headline over an optional supporting line, trailing control. */
+    private LinearLayout flatRow(int iconRes, String title, View supportView, View trailing, boolean chevron, View.OnClickListener click) {
+        LinearLayout r = new LinearLayout(this);
+        r.setOrientation(LinearLayout.HORIZONTAL);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(Fmt.dp(this, 56));
+        r.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 12), Fmt.dp(this, 16), Fmt.dp(this, 12));
+
+        android.widget.ImageView icon = new android.widget.ImageView(this);
+        icon.setImageResource(iconRes);
+        icon.setColorFilter(Fmt.MUTED);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Fmt.dp(this, 24), Fmt.dp(this, 24));
+        ilp.setMarginEnd(Fmt.dp(this, 16));
+        r.addView(icon, ilp);
+
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView head = Fmt.text(this, title, 16, Fmt.TEXT, true);
+        head.setSingleLine(true);
+        head.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(head);
+        if (supportView != null) {
+            supportView.setPadding(0, Fmt.dp(this, 2), 0, 0);
+            col.addView(supportView);
+        }
+        r.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        if (trailing != null) {
+            LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            tlp.setMarginStart(Fmt.dp(this, 12));
+            r.addView(trailing, tlp);
+        }
+        if (chevron) {
+            android.widget.ImageView c = new android.widget.ImageView(this);
+            c.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_left : R.drawable.ic_chevron_right);
+            c.setColorFilter(Fmt.MUTED);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(Fmt.dp(this, 20), Fmt.dp(this, 20));
+            clp.setMarginStart(Fmt.dp(this, 12));
+            r.addView(c, clp);
+        }
+        if (click != null) r.setOnClickListener(click);
+        return r;
     }
 
     private void updateRecUi() {

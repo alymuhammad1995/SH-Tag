@@ -223,6 +223,8 @@ public class EditorActivity extends Activity {
         fArtist = addField(fields, s(R.string.field_artist));
         fAlbum = addField(fields, s(R.string.field_album));
         fAlbumArtist = addField(fields, s(R.string.field_album_artist));
+        boolean simple = Prefs.simpleEditor(this);
+        if (simple) fAlbumArtist.setVisibility(View.GONE);
         LinearLayout duo = new LinearLayout(this);
         duo.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout c1 = new LinearLayout(this);
@@ -240,7 +242,8 @@ public class EditorActivity extends Activity {
         LinearLayout c3 = new LinearLayout(this);
         c3.setOrientation(LinearLayout.VERTICAL);
         fTrack = addField(c3, s(R.string.field_track));
-        fields.addView(c3);
+        if (!simple) fields.addView(c3);
+        if (simple) { duo.setVisibility(View.GONE); }
         body.addView(fields);
 
         // file block
