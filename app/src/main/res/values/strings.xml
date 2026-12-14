@@ -337,4 +337,7 @@ Almarai — Almarai Project Authors
     <string name="row_dark_style">نمط الوضع الداكن</string>
     <string name="dark_style_soft">داكن هادي</string>
     <string name="dark_style_pure">أسود تمامًا (OLED)</string>
+    <string name="batch_reading">بقرا وسوم الملفات…</string>
+    <string name="batch_mixed">قيم مختلفة</string>
+    <string name="batch_prefilled">الخانات اللي كل الملفات متطابقة فيها مليانة، والباقي مكتوب جنبه قيم مختلفة</string>
 </resources>

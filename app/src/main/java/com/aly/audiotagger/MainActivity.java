@@ -289,7 +289,51 @@ public class MainActivity extends Activity {
         originPlaylistId = playlistId;
         content.removeAllViews();
         content.addView(buildBatchTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        // It is a pushed screen, not a tab: nothing under it should look selected.
+        showTabTint(-1);
         refreshBatchCount();
+        prefillBatch();
+    }
+
+    /**
+     * Fills the batch form from the selection: a field every file agrees on is shown, a field
+     * they disagree on is left empty and marked as mixed, so a blank box always means "nothing
+     * to show" rather than "nobody looked".
+     */
+    private void prefillBatch() {
+        if (selected.isEmpty() || bTitle == null) return;
+        final java.util.List<String> paths = new ArrayList<String>(selected);
+        final int cap = Math.min(paths.size(), 50);
+        if (bStatus != null) bStatus.setText(s(R.string.batch_reading));
+        new Thread(new Runnable() {
+            public void run() {
+                final BatchPrefill.Result r = new BatchPrefill.Result();
+                for (int i = 0; i < cap; i++) {
+                    try {
+                        BatchPrefill.add(r, com.aly.audiotagger.core.TagEngine.read(new java.io.File(paths.get(i))));
+                    } catch (Throwable ignored) {
+                    }
+                }
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        EditText[] boxes = {bTitle, bArtist, bAlbum, bAlbumArtist, bGenre, bYear, bTrack, bComment, bDisc};
+                        for (int k = 0; k < boxes.length; k++) {
+                            EditText box = boxes[k];
+                            if (box == null) continue;
+                            if (r.mixed[k]) {
+                                box.setText("");
+                                box.setHint(s(R.string.batch_mixed));
+                            } else {
+                                box.setText(r.shared[k] == null ? "" : r.shared[k]);
+                                box.setHint("");
+                            }
+                            Fonts.apply(box, box.getText(), 0);
+                        }
+                        if (bStatus != null) bStatus.setText(r.files == 0 ? "" : s(R.string.batch_prefilled));
+                    }
+                });
+            }
+        }).start();
     }
 
     /** Names the rules that actually emptied the list, so the empty box is never vague. */
@@ -1130,7 +1174,18 @@ public class MainActivity extends Activity {
         batchBtn.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
         batchBtn.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
         batchBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { showBatch(); }
+            public void onClick(View v) {
+                // One song is not a batch: it opens its own editor, already filled with its tags.
+                if (selected.size() == 1) {
+                    String only = selected.iterator().next();
+                    clearSelection();
+                    Intent i = new Intent(MainActivity.this, EditorActivity.class);
+                    i.putExtra("path", only);
+                    startActivity(i);
+                    return;
+                }
+                showBatch();
+            }
         });
         LinearLayout.LayoutParams bbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bbp.setMarginEnd(Fmt.dp(this, 8));

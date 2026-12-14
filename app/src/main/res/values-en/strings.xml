@@ -301,4 +301,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="row_dark_style">Dark style</string>
     <string name="dark_style_soft">Soft dark</string>
     <string name="dark_style_pure">Pure black (OLED)</string>
+    <string name="batch_reading">Reading the files…</string>
+    <string name="batch_mixed">Mixed values</string>
+    <string name="batch_prefilled">Fields every file agrees on are filled; the rest are marked as mixed</string>
 </resources>

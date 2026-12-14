@@ -26,6 +26,7 @@ public class CoreTest {
         readBack();
         noTags();
         backNavigation();
+        batchPrefill();
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }
@@ -103,6 +104,33 @@ public class CoreTest {
         TagData d = TagEngine.read(f);
         check("untagged file reads as empty", !d.hasAnyValue(), "");
         check("untagged file is not a read error", d.readError.isEmpty(), d.readError);
+    }
+
+    /** The batch form must show what the files agree on, and say mixed only when they differ. */
+    static void batchPrefill() {
+        TagData a = new TagData();
+        a.title = "Same";
+        a.artist = "Same Artist";
+        a.album = "Album One";
+        a.track = "1";
+        TagData b = new TagData();
+        b.title = "Same";
+        b.artist = "Same Artist";
+        b.album = "Album Two";
+        b.track = "1";
+
+        BatchPrefill.Result r = new BatchPrefill.Result();
+        BatchPrefill.add(r, a);
+        BatchPrefill.add(r, b);
+        check("batch keeps the title every file agrees on", "Same".equals(r.shared[0]) && !r.mixed[0], String.valueOf(r.shared[0]));
+        check("batch marks the album as mixed when the files differ", r.mixed[2] && r.shared[2] == null, "");
+        check("batch keeps the track both files agree on", "1".equals(r.shared[6]) && !r.mixed[6], String.valueOf(r.shared[6]));
+        check("batch counted both files", r.files == 2, "files=" + r.files);
+
+        BatchPrefill.Result one = new BatchPrefill.Result();
+        BatchPrefill.add(one, a);
+        check("a single file fills every field it has", "Same".equals(one.shared[0]) && "Album One".equals(one.shared[2]), "");
+        check("a single file never shows mixed", !one.mixed[0] && !one.mixed[2], "");
     }
 
     /** The back state machine: selection is always cleared first, and a tap opens the editor again. */
