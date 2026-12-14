@@ -17,6 +17,8 @@ final class Fmt {
     static int MUTED = Color.parseColor("#8E8E93");
     static int LINE = Color.parseColor("#C6C6C8");
     static int ACCENT = Color.parseColor("#E8B84B");
+    /** The player's red: the favourite heart and an active shuffle or repeat. */
+    static final int ACCENT_RED = Color.parseColor("#FF3B30");
     static int CHIP = Color.parseColor("#E5F1FF");
     static int FIELD = Color.parseColor("#F2F2F7");
     static int SOFT = Color.parseColor("#E5E5EA");

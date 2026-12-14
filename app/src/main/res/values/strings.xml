@@ -363,4 +363,34 @@ Almarai — Almarai Project Authors
     <string name="update_notification_title">فيه إصدار جديد من SH-Tag</string>
     <string name="update_notification_body">الإصدار %1$s نزل على GitHub. اضغط تشوف التفاصيل.</string>
     <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
+    <string name="player_title">قيد التشغيل</string>
+    <string name="previous">السابق</string>
+    <string name="next">التالي</string>
+    <string name="play">تشغيل</string>
+    <string name="pause">إيقاف مؤقت</string>
+    <string name="sleep_timer">مؤقت النوم</string>
+    <string name="sleep_off">إيقاف المؤقت</string>
+    <string name="sleep_set">المؤقت: هيتوقف بعد %1$d دقيقة</string>
+    <string name="share">مشاركة</string>
+    <string name="lyrics">كلمات</string>
+    <string name="queue">قائمة</string>
+    <string name="no_lyrics">مفيش كلمات في الملف ده.</string>
+    <string name="playing_now_marker">بيتشغّل دلوقتي</string>
+    <string name="widget_idle">افتح SH-Tag واختار أغنية</string>
+    <string name="playback_channel">التشغيل</string>
+    <string name="screen_player">المشغل</string>
+    <string name="favourite_add">ضيف للمفضلة</string>
+    <string name="favourite_remove">شيل من المفضلة</string>
+    <string name="share_line">%1$s — %2$s</string>
+    <string name="shuffle">عشوائي</string>
+    <string name="repeat">تكرار</string>
+    <string name="nothing_playing">مفيش حاجة بتتشغّل.</string>
+    <plurals name="minutes">
+        <item quantity="zero">%1$d دقيقة</item>
+        <item quantity="one">دقيقة</item>
+        <item quantity="two">دقيقتين</item>
+        <item quantity="few">%1$d دقايق</item>
+        <item quantity="many">%1$d دقيقة</item>
+        <item quantity="other">%1$d دقيقة</item>
+    </plurals>
 </resources>

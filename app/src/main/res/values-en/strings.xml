@@ -327,4 +327,30 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="update_notification_title">A new SH-Tag version is out</string>
     <string name="update_notification_body">Version %1$s is on GitHub. Tap for details.</string>
     <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
+    <string name="player_title">Now playing</string>
+    <string name="previous">Previous</string>
+    <string name="next">Next</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="sleep_timer">Sleep timer</string>
+    <string name="sleep_off">Turn the timer off</string>
+    <string name="sleep_set">Timer: stops in %1$d minutes</string>
+    <string name="share">Share</string>
+    <string name="lyrics">Lyrics</string>
+    <string name="queue">Queue</string>
+    <string name="no_lyrics">This file has no lyrics.</string>
+    <string name="playing_now_marker">Playing now</string>
+    <string name="widget_idle">Open SH-Tag and pick a song</string>
+    <string name="playback_channel">Playback</string>
+    <string name="screen_player">Player</string>
+    <string name="favourite_add">Add to favourites</string>
+    <string name="favourite_remove">Remove from favourites</string>
+    <string name="share_line">%1$s — %2$s</string>
+    <string name="shuffle">Shuffle</string>
+    <string name="repeat">Repeat</string>
+    <string name="nothing_playing">Nothing is playing.</string>
+    <plurals name="minutes">
+        <item quantity="one">%1$d minute</item>
+        <item quantity="other">%1$d minutes</item>
+    </plurals>
 </resources>

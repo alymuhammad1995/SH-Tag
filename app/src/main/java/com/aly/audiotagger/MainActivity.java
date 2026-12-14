@@ -82,25 +82,17 @@ public class MainActivity extends Activity {
     private boolean selecting;
     private Adapter adapter;
 
-    // list playback: the row body plays the song, the row's edit button opens the editor
-    private android.media.MediaPlayer mp;
-    private String playingPath = "";
-    private AudioRepo.Item playingItem;
+    // Playback itself lives in PlaybackService, so the widgets and the notification can drive
+    // it. The list only draws PlayerState and sends commands.
     private LinearLayout miniBar;
     private ImageView miniThumb, miniToggle;
     private TextView miniTitle, miniArtist;
-    private android.media.AudioManager audio;
-    private final android.media.AudioManager.OnAudioFocusChangeListener focusListener =
-            new android.media.AudioManager.OnAudioFocusChangeListener() {
-                public void onAudioFocusChange(int change) {
-                    // Someone else wants the speakers: pause, and leave the row showing it stopped.
-                    if (change == android.media.AudioManager.AUDIOFOCUS_LOSS
-                            || change == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT) {
-                        try { if (mp != null && mp.isPlaying()) mp.pause(); } catch (Throwable ignored) {}
-                        refreshPlayUi();
-                    }
-                }
-            };
+    private final android.content.BroadcastReceiver playerReceiver = new android.content.BroadcastReceiver() {
+        @Override
+        public void onReceive(android.content.Context context, android.content.Intent intent) {
+            refreshPlayUi();
+        }
+    };
 
     // batch tab
     private EditText bTitle, bArtist, bAlbum, bAlbumArtist, bGenre, bYear, bTrack, bComment, bDisc;
@@ -217,14 +209,25 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onPause() {
+        super.onPause();
+        try { unregisterReceiver(playerReceiver); } catch (Throwable ignored) {}
+    }
+
+    @Override
     protected void onDestroy() {
-        releasePlayer();
+        try { unregisterReceiver(playerReceiver); } catch (Throwable ignored) {}
         super.onDestroy();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        try {
+            registerReceiver(playerReceiver, new android.content.IntentFilter(PlaybackService.ACTION_STATE));
+        } catch (Throwable ignored) {}
+        PlayerState.load(this);
+        refreshPlayUi();
         updatePermCard();
         if (hasRead()) load();
         if (tab == TAB_SETTINGS) refreshExclusions();
@@ -343,6 +346,10 @@ public class MainActivity extends Activity {
         });
         miniBar.addView(miniClose, new LinearLayout.LayoutParams(Fmt.dp(this, 36), Fmt.dp(this, 36)));
 
+        miniBar.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openPlayer(); }
+        });
+        Fmt.pressable(miniBar);
         miniBar.setVisibility(View.GONE);
         FrameLayout.LayoutParams mbp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         mbp.gravity = Gravity.BOTTOM;
@@ -1510,8 +1517,8 @@ public class MainActivity extends Activity {
                 }
                 AudioRepo.Item it = shown.get(pos);
                 if (Nav.tapSelects(selecting, !selected.isEmpty())) { toggle(it.path); return; }
-                // Tapping the row plays the song; the row's edit button is the way into the editor.
-                playItem(it);
+                // Tapping the row plays the song and opens the player.
+                playItem(pos);
             }
         });
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
@@ -1662,7 +1669,7 @@ public class MainActivity extends Activity {
             h.item = it;
             h.outer.setBackgroundDrawable(shape(pos, shown.size()));
 
-            boolean playing = it.path.equals(playingPath);
+            boolean playing = it.path.equals(PlayerState.path);
             h.title.setText(it.title);
             h.title.setTextColor(playing ? Fmt.PRIMARY : Fmt.TEXT);
             String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
@@ -1749,126 +1756,94 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ playback
 
     /**
-     * A tap on a song row plays it. The same row again pauses and resumes, so the row that
-     * made the sound is also the row that can stop it.
+     * A tap on a song plays it and opens the player. The pencil on the row is the way into
+     * the editor, so nothing about a row is a surprise.
      */
-    private void playItem(AudioRepo.Item it) {
-        if (it == null || it.path == null) return;
+    private void playItem(int at) {
+        java.util.List<String> paths = new ArrayList<String>();
+        java.util.List<String> titles = new ArrayList<String>();
+        java.util.List<String> artists = new ArrayList<String>();
+        for (AudioRepo.Item it : shown) {
+            paths.add(it.path);
+            titles.add(it.title == null ? "" : it.title);
+            artists.add(it.artist == null ? "" : it.artist);
+        }
+        if (paths.isEmpty()) return;
+        PlaybackService.play(this, paths, titles, artists, Math.max(0, Math.min(at, paths.size() - 1)));
+        openPlayer();
+    }
+
+    private void openPlayer() {
         try {
-            if (mp != null && it.path.equals(playingPath)) {
-                if (mp.isPlaying()) mp.pause();
-                else { requestFocus(); mp.start(); }
-                refreshPlayUi();
-                return;
-            }
-            releasePlayer();
-            android.media.MediaPlayer p = new android.media.MediaPlayer();
-            p.setAudioStreamType(android.media.AudioManager.STREAM_MUSIC);
-            p.setDataSource(it.path);
-            p.prepare();
-            p.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
-                public void onCompletion(android.media.MediaPlayer m) { refreshPlayUi(); }
-            });
-            mp = p;
-            playingPath = it.path;
-            playingItem = it;
-            requestFocus();
-            mp.start();
-            refreshPlayUi();
-        } catch (Throwable t) {
-            releasePlayer();
-            refreshPlayUi();
-            Toast.makeText(this, s(R.string.play_failed), Toast.LENGTH_SHORT).show();
+            startActivity(new Intent(this, PlayerActivity.class));
+        } catch (Throwable ignored) {
         }
     }
 
     private void togglePlayPause() {
-        if (mp == null) return;
-        try {
-            if (mp.isPlaying()) { mp.pause(); abandonFocus(); }
-            else { requestFocus(); mp.start(); }
-        } catch (Throwable ignored) {}
-        refreshPlayUi();
+        PlaybackService.send(this, PlaybackService.CMD_TOGGLE, 0);
     }
 
     private void stopPlayer() {
-        releasePlayer();
-        refreshPlayUi();
+        PlaybackService.send(this, PlaybackService.CMD_STOP, 0);
     }
 
-    /** The editor has its own player, so list playback stops before it opens. */
+    /** The editor has its own player, so the song in the background steps aside for it. */
     private void openEditor(AudioRepo.Item it) {
         if (it == null) return;
-        stopPlayer();
+        PlaybackService.send(this, PlaybackService.CMD_PAUSE, 0);
         Intent i = new Intent(MainActivity.this, EditorActivity.class);
         i.putExtra("path", it.path);
         startActivity(i);
     }
 
-    private void releasePlayer() {
-        if (mp != null) {
-            try { mp.release(); } catch (Throwable ignored) {}
-            mp = null;
-        }
-        playingPath = "";
-        playingItem = null;
-        abandonFocus();
-    }
-
-    private void requestFocus() {
-        try {
-            if (audio == null) audio = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (audio != null) audio.requestAudioFocus(focusListener,
-                    android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN);
-        } catch (Throwable ignored) {}
-    }
-
-    private void abandonFocus() {
-        try {
-            if (audio != null) audio.abandonAudioFocus(focusListener);
-        } catch (Throwable ignored) {}
-    }
-
     /** One place that draws the now-playing state: the bar, and the row of the current song. */
     private void refreshPlayUi() {
-        boolean loaded = mp != null;
-        boolean playing = false;
-        if (loaded) {
-            try { playing = mp.isPlaying(); } catch (Throwable ignored) {}
-        }
-        if (miniBar != null) {
-            miniBar.setVisibility(loaded ? View.VISIBLE : View.GONE);
-            // The library is reloaded after every edit, so the track is found by its path.
-            if (loaded && playingPath.length() > 0 && (playingItem == null || !playingPath.equals(playingItem.path))) {
-                for (AudioRepo.Item cand : all) {
-                    if (cand.path.equals(playingPath)) { playingItem = cand; break; }
-                }
-            }
-            // The bar floats over the page, so the page has to end above it.
-            content.setPadding(0, 0, 0, loaded ? barInset + Fmt.dp(this, 64) : barInset);
-            if (loaded && playingItem != null) {
-                String t = playingItem.title == null ? "" : playingItem.title.trim();
-                if (t.length() == 0) {
-                    int slash = playingItem.path.lastIndexOf('/');
-                    t = slash < 0 ? playingItem.path : playingItem.path.substring(slash + 1);
-                }
-                miniTitle.setText(t);
-                miniArtist.setText(playingItem.artist == null || playingItem.artist.trim().length() == 0
-                        ? s(R.string.unknown_artist) : playingItem.artist);
-                int side = Fmt.dp(this, 36);
-                miniThumb.setColorFilter(null);
-                miniThumb.setPadding(0, 0, 0, 0);
-                if (playingItem.hasCover) Thumbs.load(playingItem, miniThumb, side);
-                else {
-                    miniThumb.setImageResource(R.drawable.ic_note);
-                    miniThumb.setColorFilter(Fmt.MUTED);
-                    int ip = Fmt.dp(this, 8);
-                    miniThumb.setPadding(ip, ip, ip, ip);
-                }
-            }
-            miniToggle.setImageResource(playing ? R.drawable.ic_pause : R.drawable.ic_play);
+        if (miniBar == null) return;
+        boolean has = PlayerState.hasTrack();
+        miniBar.setVisibility(has ? View.VISIBLE : View.GONE);
+        // The bar floats over the page, so the page has to end above it.
+        content.setPadding(0, 0, 0, has ? barInset + Fmt.dp(this, 64) : barInset);
+        if (has) {
+            miniTitle.setText(PlayerState.title);
+            miniArtist.setText(PlayerState.artist == null || PlayerState.artist.length() == 0
+                    ? s(R.string.unknown_artist) : PlayerState.artist);
+            miniToggle.setImageResource(PlayerState.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            loadMiniCover(PlayerState.path, PlayerState.hasCover);
         }
         if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    /** The bar's cover, read off the main thread; the cache makes a return instant. */
+    private void loadMiniCover(final String path, final boolean hasCover) {
+        final int side = Fmt.dp(this, 36);
+        miniThumb.setTag(path);
+        if (!hasCover) {
+            miniThumb.setImageResource(R.drawable.ic_note);
+            miniThumb.setColorFilter(Fmt.MUTED);
+            int ip = Fmt.dp(this, 8);
+            miniThumb.setPadding(ip, ip, ip, ip);
+            return;
+        }
+        new Thread(new Runnable() {
+            public void run() {
+                final Bitmap bmp = Widgets.cover(MainActivity.this, path, side, 8);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (!path.equals(miniThumb.getTag())) return;
+                        miniThumb.setColorFilter(null);
+                        miniThumb.setPadding(0, 0, 0, 0);
+                        if (bmp != null) miniThumb.setImageBitmap(bmp);
+                        else {
+                            miniThumb.setImageResource(R.drawable.ic_note);
+                            miniThumb.setColorFilter(Fmt.MUTED);
+                            int ip = Fmt.dp(MainActivity.this, 8);
+                            miniThumb.setPadding(ip, ip, ip, ip);
+                        }
+                    }
+                });
+            }
+        }).start();
     }
 
     // ------------------------------------------------------------ selection

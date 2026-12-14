@@ -148,6 +148,23 @@ public final class TagEngine {
         }
     }
 
+    /** The embedded lyrics, or null when the file carries none. */
+    public static String readLyrics(File file) {
+        try {
+            AudioFile af = AudioFileIO.read(file);
+            for (Tag tag : tagsOf(af)) {
+                if (tag == null) continue;
+                try {
+                    String text = tag.getFirst(FieldKey.LYRICS);
+                    if (text != null && text.trim().length() > 0) return text.trim();
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     /** Returns the embedded cover bytes, or null. */
     public static byte[] readCover(File file) throws Exception {
         AudioFile af = AudioFileIO.read(file);
