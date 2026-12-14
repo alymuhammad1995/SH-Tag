@@ -147,4 +147,20 @@
     <string name="sort_dialog">Sort list</string>
     <string name="empty_open_folder">Open folder</string>
     <string name="empty_none">No files</string>
+    <string name="rescan">Rescan</string>
+    <string name="batch_edit">Batch edit</string>
+    <string name="rename_from_tags">Rename from tags</string>
+    <string name="renamed_to">New name: %1$s</string>
+    <string name="rename_failed">Could not rename the file</string>
+    <string name="play">Play</string>
+    <string name="pause">Pause</string>
+    <string name="undo_with_count">Undo (%1$d)</string>
+    <string name="open_folder">Open folder</string>
+    <string name="browse_folder">Browse folders</string>
+    <string name="fetch_cover">Fetch cover online</string>
+    <string name="fetching_cover">Looking for a cover...</string>
+    <string name="cover_not_found">No cover found for this file</string>
+    <string name="cover_found">Cover found</string>
+    <string name="batch_details">Details</string>
+    <string name="batch_hide_details">Hide details</string>
 </resources>

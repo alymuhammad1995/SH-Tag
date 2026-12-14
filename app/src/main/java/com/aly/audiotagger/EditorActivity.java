@@ -42,7 +42,9 @@ public class EditorActivity extends Activity {
     private EditText fTitle, fArtist, fAlbum, fAlbumArtist, fYear, fGenre, fTrack;
     private ImageView cover;
     private TextView coverHint, status, meta;
-    private Button saveBtn, undoBtn, coverBtn, removeCoverBtn;
+    private Button saveBtn, undoBtn, coverBtn, removeCoverBtn, renameBtn;
+    private android.widget.ImageButton playBtn;
+    private android.media.MediaPlayer player;
     private LinearLayout resultBar;
     private TextView resultText;
     private byte[] newCover;
@@ -67,14 +69,43 @@ public class EditorActivity extends Activity {
         super.onCreate(b);
         Prefs.applyTheme(this);
         path = getIntent().getStringExtra("path");
+        if (path == null && getIntent().getData() != null) path = pathFromUri(getIntent().getData());
         TagEngine.useAndroidImages(true);
         getWindow().setStatusBarColor(Fmt.PRIMARY_DARK);
         setContentView(buildUi());
         load();
     }
 
+    private String pathFromUri(Uri uri) {
+        try {
+            android.database.Cursor c = getContentResolver().query(uri, new String[]{MediaStore.Audio.Media.DATA}, null, null, null);
+            if (c != null) {
+                try {
+                    if (c.moveToFirst()) {
+                        String p = c.getString(0);
+                        if (p != null && new File(p).exists()) return p;
+                    }
+                } finally {
+                    c.close();
+                }
+            }
+            InputStream in = getContentResolver().openInputStream(uri);
+            File tmp = new File(getCacheDir(), "incoming" + (uri.getLastPathSegment() == null ? ".tmp" : "_" + uri.getLastPathSegment().replaceAll("[^A-Za-z0-9.]", "_")));
+            java.io.FileOutputStream out = new java.io.FileOutputStream(tmp);
+            byte[] buf = new byte[8192];
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+            out.close();
+            in.close();
+            return tmp.getAbsolutePath();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
     @Override
     protected void onDestroy() {
+        if (player != null) { try { player.release(); } catch (Throwable ignored) {} player = null; }
         io.shutdownNow();
         super.onDestroy();
     }
@@ -98,7 +129,15 @@ public class EditorActivity extends Activity {
         });
         bar.addView(back);
         TextView t = Fmt.text(this, s(R.string.editor_title), 18, 0xFFFFFFFF, true);
-        bar.addView(t);
+        bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        playBtn = new android.widget.ImageButton(this);
+        playBtn.setImageResource(R.drawable.ic_play);
+        playBtn.setBackgroundColor(0x00000000);
+        playBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        playBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { togglePlay(); }
+        });
+        bar.addView(playBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
         root.addView(bar);
 
         ScrollView sc = new ScrollView(this);
@@ -149,6 +188,20 @@ public class EditorActivity extends Activity {
         coverRow.addView(coverBtn, bp);
         coverRow.addView(removeCoverBtn, bp);
         coverCard.addView(coverRow);
+
+        Button fetchBtn = new Button(this);
+        fetchBtn.setAllCaps(false);
+        fetchBtn.setTextSize(13);
+        fetchBtn.setText(s(R.string.fetch_cover));
+        fetchBtn.setTextColor(Fmt.PRIMARY);
+        fetchBtn.setBackground(Fmt.roundStroke(Fmt.FIELD, 12, Fmt.LINE, 1, this));
+        fetchBtn.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
+        fetchBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { fetchCover(); }
+        });
+        LinearLayout.LayoutParams fbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        fbp.topMargin = Fmt.dp(this, 10);
+        coverCard.addView(fetchBtn, fbp);
         body.addView(coverCard);
 
         body.addView(sectionLabel(R.string.block_data));
@@ -207,6 +260,19 @@ public class EditorActivity extends Activity {
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         up.topMargin = Fmt.dp(this, 10);
         fileCard.addView(undoBtn, up);
+        renameBtn = new Button(this);
+        renameBtn.setAllCaps(false);
+        renameBtn.setTextSize(13);
+        renameBtn.setText(s(R.string.rename_from_tags));
+        renameBtn.setTextColor(Fmt.PRIMARY);
+        renameBtn.setBackground(Fmt.roundStroke(Fmt.FIELD, 12, Fmt.LINE, 1, this));
+        renameBtn.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
+        renameBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { renameFromTags(); }
+        });
+        LinearLayout.LayoutParams rnp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rnp.topMargin = Fmt.dp(this, 8);
+        fileCard.addView(renameBtn, rnp);
         body.addView(fileCard);
 
         root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
@@ -538,6 +604,7 @@ public class EditorActivity extends Activity {
                         TagData now = TagEngine.read(target);
                         if (row != null) FileIo.updateRow(EditorActivity.this, row, now);
                         restored = now;
+                        b.file.delete();
                         wrote = true;
                     }
                     if (!direct) FileIo.deleteQuiet(work);
@@ -626,8 +693,97 @@ public class EditorActivity extends Activity {
         beginAction(2, s(R.string.restoring));
     }
 
+    private void togglePlay() {
+        try {
+            if (player != null && player.isPlaying()) {
+                player.pause();
+                playBtn.setImageResource(R.drawable.ic_play);
+                return;
+            }
+            if (player == null) {
+                player = new android.media.MediaPlayer();
+                player.setDataSource(path);
+                player.prepare();
+                player.setOnCompletionListener(new android.media.MediaPlayer.OnCompletionListener() {
+                    public void onCompletion(android.media.MediaPlayer mp) {
+                        playBtn.setImageResource(R.drawable.ic_play);
+                    }
+                });
+            }
+            player.start();
+            playBtn.setImageResource(R.drawable.ic_pause);
+        } catch (Throwable t) {
+            Toast.makeText(this, s(R.string.rename_failed), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void fetchCover() {
+        if (busy) return;
+        final String artist = fArtist.getText().toString().trim();
+        final String album = fAlbum.getText().toString().trim();
+        final String title = fTitle.getText().toString().trim();
+        if (artist.length() == 0 && album.length() == 0) {
+            Toast.makeText(this, s(R.string.cover_not_found), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        status.setText(s(R.string.fetching_cover));
+        io.execute(new Runnable() {
+            public void run() {
+                final CoverFetch.Result r = CoverFetch.find(artist, album, title);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (r == null || r.bytes == null) {
+                            status.setText(s(R.string.cover_not_found));
+                            Toast.makeText(EditorActivity.this, s(R.string.cover_not_found), Toast.LENGTH_LONG).show();
+                            return;
+                        }
+                        newCover = r.bytes;
+                        newCoverMime = r.mime;
+                        removeCover = false;
+                        shownCover = r.bytes;
+                        cover.setImageBitmap(BitmapFactory.decodeByteArray(r.bytes, 0, r.bytes.length));
+                        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, r.bytes.length / 1024)));
+                        status.setText(getString(R.string.cover_found) + " • " + r.source);
+                    }
+                });
+            }
+        });
+    }
+
+    private void renameFromTags() {
+        if (busy || path == null) return;
+        String title = fTitle.getText().toString().trim();
+        String artist = fArtist.getText().toString().trim();
+        if (title.length() == 0) { Toast.makeText(this, s(R.string.no_change), Toast.LENGTH_SHORT).show(); return; }
+        File src = new File(path);
+        String ext = path.substring(path.lastIndexOf('.'));
+        String base = (artist.length() > 0 ? artist + " - " : "") + title;
+        base = base.replaceAll("[\\\\/:*?\"<>|]", "_").trim();
+        if (base.length() > 90) base = base.substring(0, 90).trim();
+        File dst = new File(src.getParentFile(), base + ext);
+        if (dst.getAbsolutePath().equals(path)) return;
+        int n = 2;
+        while (dst.exists()) { dst = new File(src.getParentFile(), base + " (" + n + ")" + ext); n++; }
+        final String oldPath = path;
+        try {
+            if (!src.renameTo(dst)) throw new Exception();
+            path = dst.getAbsolutePath();
+            Uri stale = FileIo.rowUri(this, oldPath);
+            if (stale != null) {
+                try { getContentResolver().delete(stale, null, null); } catch (Throwable ignored) {}
+            }
+            MediaRefresh.scanAndVerify(this, path, "", "", "", null);
+            Toast.makeText(this, getString(R.string.renamed_to, dst.getName()), Toast.LENGTH_LONG).show();
+            load();
+        } catch (Throwable t) {
+            Toast.makeText(this, s(R.string.rename_failed), Toast.LENGTH_SHORT).show();
+        }
+    }
+
     private void refreshUndo() {
-        undoBtn.setVisibility(BackupStore.latest(this, path) != null ? View.VISIBLE : View.GONE);
+        int n = BackupStore.count(this, path);
+        undoBtn.setVisibility(n > 0 ? View.VISIBLE : View.GONE);
+        undoBtn.setText(getString(R.string.undo_with_count, n));
     }
 
     private void setBusy(boolean b, String msg) {

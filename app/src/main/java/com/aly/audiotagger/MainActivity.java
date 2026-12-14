@@ -48,7 +48,8 @@ public class MainActivity extends Activity {
     // songs tab
     private ListView list;
     private EditText search;
-    private TextView count, empty;
+    private TextView count;
+    private LinearLayout emptyBox;
     private LinearLayout permCard, selectionBar;
     private TextView permTitle, permBody, selCount;
     private Button permButton;
@@ -61,7 +62,8 @@ public class MainActivity extends Activity {
     // batch tab
     private EditText bArtist, bAlbum, bAlbumArtist, bGenre, bYear;
     private ImageView bCover;
-    private TextView bCoverHint, bStatus, bCount;
+    private TextView bCoverHint, bStatus, bCount, bResultText, bResultDetail;
+    private LinearLayout bResultCard;
     private byte[] bCoverBytes;
     private String bCoverMime;
     private boolean bRemoveCover;
@@ -69,6 +71,7 @@ public class MainActivity extends Activity {
     // settings tab
     private LinearLayout exList;
     private TextView minSizeInfo;
+    private TextView minSizeHint;
     private String quickFilter = "all";
     private final java.util.Map<String, TextView> chips = new java.util.HashMap<String, TextView>();
     private int hiddenBySize;
@@ -173,13 +176,51 @@ public class MainActivity extends Activity {
         return h;
     }
 
+    /** Quiet top bar: app name on the leading edge, search and sort on the trailing edge. */
+    private LinearLayout topBar() {
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setBackgroundColor(Fmt.PRIMARY);
+        int p = Fmt.dp(this, 16);
+        bar.setPadding(p, Fmt.dp(this, 14), p, Fmt.dp(this, 14));
+        TextView title = Fmt.text(this, s(R.string.app_name), 19, 0xFFFFFFFF, true);
+        title.setMaxLines(1);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.ImageButton searchBtn = new android.widget.ImageButton(this);
+        searchBtn.setImageResource(R.drawable.ic_search);
+        searchBtn.setBackgroundColor(0x00000000);
+        searchBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        searchBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                if (search == null) return;
+                boolean show = search.getVisibility() != View.VISIBLE;
+                search.setVisibility(show ? View.VISIBLE : View.GONE);
+                Prefs.setShowSearch(MainActivity.this, show);
+                if (!show) { search.setText(""); }
+                else search.requestFocus();
+            }
+        });
+        bar.addView(searchBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        android.widget.ImageButton sortBtn = new android.widget.ImageButton(this);
+        sortBtn.setImageResource(R.drawable.ic_sort);
+        sortBtn.setBackgroundColor(0x00000000);
+        sortBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        sortBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pickSort(); }
+        });
+        bar.addView(sortBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        return bar;
+    }
+
     // ------------------------------------------------------------ songs tab
 
     private View buildSongsTab() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
-        root.addView(header(s(R.string.app_name), s(R.string.songs_sub)));
+        root.addView(topBar());
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -208,7 +249,7 @@ public class MainActivity extends Activity {
         permCard.setVisibility(View.GONE);
         body.addView(permCard);
 
-        if (Prefs.showSearch(this)) {
+        {
             search = new EditText(this);
             search.setHint(s(R.string.search_hint));
             search.setTextSize(15);
@@ -223,33 +264,39 @@ public class MainActivity extends Activity {
                 public void afterTextChanged(Editable s) {}
             });
             body.addView(search);
-        } else {
-            search = null;
+            search.setVisibility(Prefs.showSearch(this) ? View.VISIBLE : View.GONE);
         }
 
         selectionBar = new LinearLayout(this);
         selectionBar.setOrientation(LinearLayout.HORIZONTAL);
         selectionBar.setGravity(Gravity.CENTER_VERTICAL);
-        selectionBar.setBackground(Fmt.round(Fmt.CHIP, 12, this));
-        selectionBar.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 8), Fmt.dp(this, 12), Fmt.dp(this, 8));
-        selCount = Fmt.text(this, "", 13, Fmt.PRIMARY, true);
+        selectionBar.setBackgroundColor(Fmt.CARD);
+        selectionBar.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 10), Fmt.dp(this, 14), Fmt.dp(this, 10));
+        selCount = Fmt.text(this, "", 13, Fmt.TEXT, true);
         selectionBar.addView(selCount, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        TextView batchBtn = Fmt.text(this, s(R.string.batch_edit), 13, 0xFFFFFFFF, true);
+        batchBtn.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
+        batchBtn.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
+        batchBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showTab(1); }
+        });
+        LinearLayout.LayoutParams bbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        bbp.setMarginEnd(Fmt.dp(this, 8));
+        selectionBar.addView(batchBtn, bbp);
         TextView excl = Fmt.text(this, s(R.string.exclude), 13, Fmt.MUTED, false);
-        excl.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 10), Fmt.dp(this, 6));
+        excl.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 8), Fmt.dp(this, 10), Fmt.dp(this, 8));
         excl.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { excludeSelected(); }
         });
         selectionBar.addView(excl);
         TextView cancel = Fmt.text(this, s(R.string.cancel), 13, Fmt.MUTED, false);
-        cancel.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 10), Fmt.dp(this, 6));
+        cancel.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 8), Fmt.dp(this, 4), Fmt.dp(this, 8));
         cancel.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { clearSelection(); }
         });
         selectionBar.addView(cancel);
         selectionBar.setVisibility(View.GONE);
-        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sbp.topMargin = Fmt.dp(this, 10);
-        body.addView(selectionBar, sbp);
+        root.addView(selectionBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
         chipScroll.setHorizontalScrollBarEnabled(false);
@@ -278,12 +325,6 @@ public class MainActivity extends Activity {
         countRow.setGravity(Gravity.CENTER_VERTICAL);
         count = Fmt.text(this, "", 12, Fmt.MUTED, false);
         countRow.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView sortBtn = Fmt.text(this, "⇅", 16, Fmt.PRIMARY, true);
-        sortBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2));
-        sortBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { pickSort(); }
-        });
-        countRow.addView(sortBtn);
         TextView selBtn = Fmt.text(this, s(R.string.select), 12, Fmt.PRIMARY, true);
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
@@ -298,11 +339,29 @@ public class MainActivity extends Activity {
         crp.topMargin = Fmt.dp(this, 8);
         body.addView(countRow, crp);
 
-        empty = Fmt.text(this, s(R.string.empty_list), 14, Fmt.MUTED, false);
-        empty.setGravity(Gravity.CENTER);
-        empty.setPadding(0, Fmt.dp(this, 40), 0, 0);
-        empty.setVisibility(View.GONE);
-        body.addView(empty);
+        emptyBox = new LinearLayout(this);
+        emptyBox.setOrientation(LinearLayout.VERTICAL);
+        emptyBox.setGravity(Gravity.CENTER);
+        emptyBox.setPadding(0, Fmt.dp(this, 48), 0, 0);
+        android.widget.ImageView emptyIcon = new android.widget.ImageView(this);
+        emptyIcon.setImageResource(R.drawable.ic_note);
+        LinearLayout.LayoutParams eip = new LinearLayout.LayoutParams(Fmt.dp(this, 56), Fmt.dp(this, 56));
+        emptyBox.addView(emptyIcon, eip);
+        TextView emptyText = Fmt.text(this, s(R.string.empty_none), 15, Fmt.TEXT, true);
+        emptyText.setGravity(Gravity.CENTER);
+        emptyText.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 14));
+        emptyBox.addView(emptyText);
+        TextView emptyBtn = Fmt.text(this, s(R.string.open_folder), 13, 0xFFFFFFFF, true);
+        emptyBtn.setGravity(Gravity.CENTER);
+        emptyBtn.setPadding(Fmt.dp(this, 20), Fmt.dp(this, 10), Fmt.dp(this, 20), Fmt.dp(this, 10));
+        emptyBtn.setBackground(Fmt.round(Fmt.PRIMARY, 12, this));
+        emptyBtn.setText(s(R.string.open_folder));
+        emptyBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { FolderDialog.show(MainActivity.this); }
+        });
+        emptyBox.addView(emptyBtn);
+        emptyBox.setVisibility(View.GONE);
+        body.addView(emptyBox);
 
         list = new ListView(this);
         list.setDivider(null);
@@ -336,41 +395,64 @@ public class MainActivity extends Activity {
         public long getItemId(int i) { return shown.get(i).id; }
 
         public View getView(int pos, View reuse, ViewGroup parent) {
+            AudioRepo.Item it = shown.get(pos);
+            LinearLayout outer = new LinearLayout(MainActivity.this);
+            outer.setOrientation(LinearLayout.VERTICAL);
+            outer.setBackgroundColor(Fmt.BG);
+
             LinearLayout row = new LinearLayout(MainActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setBackground(Fmt.round(Fmt.CARD, 14, MainActivity.this));
-            row.setPadding(Fmt.dp(MainActivity.this, 14), Fmt.dp(MainActivity.this, 12),
-                    Fmt.dp(MainActivity.this, 14), Fmt.dp(MainActivity.this, 12));
-            AudioRepo.Item it = shown.get(pos);
+            int pad = Fmt.dp(MainActivity.this, 14);
+            row.setPadding(pad, Fmt.dp(MainActivity.this, 10), pad, Fmt.dp(MainActivity.this, 10));
+
+            int side = Fmt.dp(MainActivity.this, 46);
+            android.widget.ImageView thumb = new android.widget.ImageView(MainActivity.this);
+            thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            thumb.setBackground(Fmt.round(Fmt.CHIP, 8, MainActivity.this));
+            LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(side, side);
+            thp.setMarginEnd(Fmt.dp(MainActivity.this, 12));
+            row.addView(thumb, thp);
+            if (it.hasCover) Thumbs.load(it, thumb, side);
+            else { thumb.setImageResource(R.drawable.ic_note); thumb.setAlpha(0.45f); }
+
             LinearLayout col = new LinearLayout(MainActivity.this);
             col.setOrientation(LinearLayout.VERTICAL);
-            TextView t = Fmt.text(MainActivity.this, it.title, 16, Fmt.TEXT, true);
+            TextView t = Fmt.text(MainActivity.this, it.title, 15, Fmt.TEXT, true);
             t.setMaxLines(1);
             t.setEllipsize(android.text.TextUtils.TruncateAt.END);
             col.addView(t);
             String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
             if (it.album.length() > 0) sub += " • " + it.album;
-            TextView s = Fmt.text(MainActivity.this, sub, 13, Fmt.MUTED, false);
+            TextView s = Fmt.text(MainActivity.this, sub, 12, Fmt.MUTED, false);
             s.setMaxLines(1);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            s.setPadding(0, Fmt.dp(MainActivity.this, 3), 0, 0);
+            s.setPadding(0, Fmt.dp(MainActivity.this, 2), 0, 0);
             col.addView(s);
             row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 11, Fmt.PRIMARY, true);
-            chip.setBackground(Fmt.round(Fmt.CHIP, 8, MainActivity.this));
-            chip.setPadding(Fmt.dp(MainActivity.this, 8), Fmt.dp(MainActivity.this, 4),
-                    Fmt.dp(MainActivity.this, 8), Fmt.dp(MainActivity.this, 4));
-            row.addView(chip);
+
             if (selected.contains(it.path)) {
-                TextView tick = Fmt.text(MainActivity.this, "✓", 15, 0xFFFFFFFF, true);
+                TextView tick = Fmt.text(MainActivity.this, "✓", 13, 0xFFFFFFFF, true);
                 tick.setGravity(Gravity.CENTER);
-                tick.setBackground(Fmt.round(Fmt.PRIMARY, 10, MainActivity.this));
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 22), Fmt.dp(MainActivity.this, 22));
-                tp.rightMargin = Fmt.dp(MainActivity.this, 10);
+                tick.setBackground(Fmt.round(Fmt.PRIMARY, 9, MainActivity.this));
+                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 20), Fmt.dp(MainActivity.this, 20));
+                tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
                 row.addView(tick, tp);
             }
-            return row;
+            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 10, Fmt.PRIMARY, true);
+            chip.setBackground(Fmt.round(Fmt.CHIP, 7, MainActivity.this));
+            chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
+                    Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
+            row.addView(chip);
+
+            outer.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+            View line = new View(MainActivity.this);
+            line.setBackgroundColor(Fmt.LINE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            lp.leftMargin = pad;
+            lp.rightMargin = pad;
+            outer.addView(line, lp);
+            return outer;
         }
     }
 
@@ -497,6 +579,30 @@ public class MainActivity extends Activity {
 
         sc.addView(body);
         root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+
+        bResultCard = new LinearLayout(this);
+        bResultCard.setOrientation(LinearLayout.VERTICAL);
+        bResultCard.setBackgroundColor(Fmt.CARD);
+        bResultCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 12), Fmt.dp(this, 16), Fmt.dp(this, 12));
+        bResultText = Fmt.text(this, "", 13, Fmt.TEXT, true);
+        bResultCard.addView(bResultText);
+        bResultDetail = Fmt.text(this, "", 12, Fmt.MUTED, false);
+        bResultDetail.setPadding(0, Fmt.dp(this, 6), 0, 0);
+        bResultDetail.setVisibility(View.GONE);
+        bResultCard.addView(bResultDetail);
+        final TextView detailsToggle = Fmt.text(this, s(R.string.batch_details), 12, Fmt.PRIMARY, true);
+        detailsToggle.setPadding(0, Fmt.dp(this, 8), 0, 0);
+        detailsToggle.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                boolean show = bResultDetail.getVisibility() != View.VISIBLE;
+                bResultDetail.setVisibility(show ? View.VISIBLE : View.GONE);
+                detailsToggle.setText(show ? s(R.string.batch_hide_details) : s(R.string.batch_details));
+            }
+        });
+        bResultCard.addView(detailsToggle);
+        bResultCard.setVisibility(View.GONE);
+        root.addView(bResultCard, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         refreshBatchCount();
         return root;
     }
@@ -576,8 +682,17 @@ public class MainActivity extends Activity {
         for (BatchRunner.ItemResult r : s.results) {
             if (!r.ok) sb.append("\n✕ ").append(r.name).append(" — ").append(r.error);
         }
-        new AlertDialog.Builder(this).setTitle(s(R.string.batch_result_title)).setMessage(sb.toString())
-                .setPositiveButton(s(R.string.done), null).show();
+        if (bResultCard == null) return;
+        bResultText.setText(getString(R.string.batch_result_head, s.ok).replace("\n", " ").trim());
+        StringBuilder detail = new StringBuilder();
+        for (BatchRunner.ItemResult r : s.results) {
+            if (r.ok && !r.changes.isEmpty()) detail.append("✓ ").append(r.name).append(" — ").append(getString(R.string.batch_fields_changed, r.changes.size())).append("\n");
+        }
+        for (BatchRunner.ItemResult r : s.results) {
+            if (!r.ok) detail.append("✕ ").append(r.name).append(" — ").append(r.error).append("\n");
+        }
+        bResultDetail.setText(detail.toString().trim());
+        bResultCard.setVisibility(View.VISIBLE);
     }
 
     // ------------------------------------------------------------ settings tab
@@ -720,6 +835,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 Prefs.setMinSizeKb(MainActivity.this, Math.max(0, Prefs.minSizeKb(MainActivity.this) - 100));
                 kbValue.setText(String.valueOf(Prefs.minSizeKb(MainActivity.this)));
+                minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
                 load();
             }
         });
@@ -727,6 +843,7 @@ public class MainActivity extends Activity {
             public void onClick(View v) {
                 Prefs.setMinSizeKb(MainActivity.this, Prefs.minSizeKb(MainActivity.this) + 100);
                 kbValue.setText(String.valueOf(Prefs.minSizeKb(MainActivity.this)));
+                minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
                 load();
             }
         });
@@ -736,9 +853,9 @@ public class MainActivity extends Activity {
         stepRow.addView(plus);
         lib.addView(stepRow, stp);
 
-        TextView sizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 12, Fmt.MUTED, false);
-        sizeHint.setPadding(0, Fmt.dp(this, 6), 0, 0);
-        lib.addView(sizeHint);
+        minSizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 12, Fmt.MUTED, false);
+        minSizeHint.setPadding(0, Fmt.dp(this, 6), 0, 0);
+        lib.addView(minSizeHint);
         minSizeInfo = Fmt.text(this, getString(R.string.min_size_hidden, hiddenBySize), 12, Fmt.PRIMARY, true);
         minSizeInfo.setPadding(0, Fmt.dp(this, 4), 0, 0);
         lib.addView(minSizeInfo);
@@ -1025,7 +1142,7 @@ public class MainActivity extends Activity {
         count.setText(all.isEmpty() ? "" : (shown.size() == all.size()
                 ? getString(R.string.file_count, all.size())
                 : getString(R.string.file_count_filtered, all.size(), shown.size())));
-        empty.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
+        emptyBox.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
         list.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
         refreshSelection();
     }

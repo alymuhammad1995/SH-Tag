@@ -147,4 +147,20 @@
     <string name="sort_dialog">ترتيب القائمة</string>
     <string name="empty_open_folder">افتح مجلد</string>
     <string name="empty_none">مفيش ملفات</string>
+    <string name="rescan">إعادة الفحص</string>
+    <string name="batch_edit">تعديل جماعي</string>
+    <string name="rename_from_tags">إعادة تسمية من الوسوم</string>
+    <string name="renamed_to">الاسم الجديد: %1$s</string>
+    <string name="rename_failed">مش قادر أعدّل اسم الملف</string>
+    <string name="play">تشغيل</string>
+    <string name="pause">إيقاف</string>
+    <string name="undo_with_count">تراجع (%1$d)</string>
+    <string name="open_folder">افتح مجلد</string>
+    <string name="browse_folder">تصفح المجلدات</string>
+    <string name="fetch_cover">هات الغلاف من الإنترنت</string>
+    <string name="fetching_cover">بيدوّر على الغلاف...</string>
+    <string name="cover_not_found">مالقيتش غلاف لملف ده</string>
+    <string name="cover_found">لقيت غلاف</string>
+    <string name="batch_details">التفاصيل</string>
+    <string name="batch_hide_details">إخفاء التفاصيل</string>
 </resources>

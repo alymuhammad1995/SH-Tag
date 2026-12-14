@@ -37,6 +37,24 @@ final class AudioRepo {
         return false;
     }
 
+    private static final java.util.Map<String, Boolean> COVER_CACHE = new java.util.HashMap<String, Boolean>();
+
+    /** Real tag read: does the file actually carry an embedded picture? Cached per path+size. */
+    static boolean realHasCover(String path, long size) {
+        String key = path + ":" + size;
+        Boolean cached = COVER_CACHE.get(key);
+        if (cached != null) return cached.booleanValue();
+        boolean has = false;
+        try {
+            byte[] art = com.aly.audiotagger.core.TagEngine.readCover(new java.io.File(path));
+            has = art != null && art.length > 0;
+        } catch (Throwable t) {
+            has = false;
+        }
+        COVER_CACHE.put(key, Boolean.valueOf(has));
+        return has;
+    }
+
     /** Cheap look for an embedded picture frame in the first 96 KB of the file. */
     static boolean looksLikeCover(String path) {
         java.io.FileInputStream in = null;
@@ -94,7 +112,7 @@ final class AudioRepo {
                 if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
                 if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";
                 if (it.album == null || it.album.equals("<unknown>")) it.album = "";
-                it.hasCover = looksLikeCover(it.path);
+                it.hasCover = realHasCover(it.path, it.size);
                 out.add(it);
             }
         } catch (Throwable ignored) {

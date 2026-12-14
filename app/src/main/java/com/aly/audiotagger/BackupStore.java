@@ -59,6 +59,15 @@ final class BackupStore {
         }
     }
 
+    static int count(Context ctx, String path) {
+        File[] all = dir(ctx).listFiles();
+        if (all == null) return 0;
+        String prefix = key(path) + "-";
+        int n = 0;
+        for (File f : all) if (f.getName().startsWith(prefix) && f.getName().endsWith(".bak")) n++;
+        return n;
+    }
+
     static Backup latest(Context ctx, String path) {
         File[] all = dir(ctx).listFiles();
         if (all == null) return null;

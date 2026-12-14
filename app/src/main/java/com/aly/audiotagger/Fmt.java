@@ -69,6 +69,12 @@ final class Fmt {
         return g;
     }
 
+    static String size(long bytes) {
+        if (bytes >= 1024L * 1024L) return String.format(java.util.Locale.US, "%.1f MB", bytes / (1024.0 * 1024.0));
+        if (bytes >= 1024L) return (bytes / 1024L) + " KB";
+        return bytes + " B";
+    }
+
     static TextView text(Context c, String s, float sp, int color, boolean bold) {
         TextView t = new TextView(c);
         t.setText(s);

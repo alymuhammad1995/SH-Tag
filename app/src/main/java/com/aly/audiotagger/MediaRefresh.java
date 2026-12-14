@@ -55,7 +55,7 @@ final class MediaRefresh {
                                 v = again;
                             }
                         }
-                        cb.onScanned(path, v);
+                        if (cb != null) cb.onScanned(path, v);
                     }
                 });
     }
