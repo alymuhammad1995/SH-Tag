@@ -134,14 +134,6 @@ final class Prefs {
         sp(c).edit().putLong("last_checked", t).apply();
     }
 
-    static String newerTag(Context c) {
-        return sp(c).getString("newer_tag", "");
-    }
-
-    static void setNewerTag(Context c, String tag) {
-        sp(c).edit().putString("newer_tag", tag == null ? "" : tag).apply();
-    }
-
     static int fontPair(Context c) {
         return sp(c).getInt(K_FONT_PAIR, Fonts.DEFAULT_PAIR);
     }

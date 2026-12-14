@@ -353,5 +353,8 @@ Almarai — Almarai Project Authors
     <string name="checked_minutes">من %1$d دقيقة</string>
     <string name="checked_hours">من %1$d ساعة</string>
     <string name="checked_days">من %1$d يوم</string>
-    <string name="newer_available">فيه إصدار أحدث على GitHub: %1$s — اضغط تفتح صفحة الإصدارات</string>
+    <string name="update_available_title">فيه تحديث جديد</string>
+    <string name="update_available_body">الإصدار %1$s نزل على GitHub. التنزيل من صفحة الإصدارات في المتصفح.</string>
+    <string name="update_now">تحديث الآن</string>
+    <string name="update_later">لاحقًا</string>
 </resources>

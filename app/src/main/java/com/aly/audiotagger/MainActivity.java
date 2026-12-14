@@ -54,7 +54,7 @@ public class MainActivity extends Activity {
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
     private LinearLayout lastCheckedRow;
-    private TextView newerLine;
+    private int updateDialogTries;
     // Where to land after a rebuild: the same tab, and the same place down the page.
     private static int pendingTab = -1;
     private static int pendingScroll = -1;
@@ -2183,7 +2183,7 @@ public class MainActivity extends Activity {
         checkNow.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 Prefs.setLastChecked(MainActivity.this, System.currentTimeMillis());
-                refreshUpdateRows();
+                refreshLastChecked();
                 openReleasesPage();
             }
         });
@@ -2193,7 +2193,7 @@ public class MainActivity extends Activity {
         updatesToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setUpdatesOn(MainActivity.this, on);
-                refreshUpdateRows();
+                refreshLastChecked();
             }
         });
         body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_tell_updates), (String) null, updatesToggle, false, null));
@@ -2202,13 +2202,7 @@ public class MainActivity extends Activity {
         updatesHint.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 10));
         body.addView(updatesHint);
 
-        newerLine = Fmt.text(this, "", Fmt.T_FOOT, Fmt.PRIMARY, true);
-        newerLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12));
-        newerLine.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { openReleasesPage(); }
-        });
-        body.addView(newerLine);
-        refreshUpdateRows();
+        refreshLastChecked();
 
         // ---- about: one row that opens the About screen; version and licences live in there
         body.addView(sectionHeader(R.string.sec_about));
@@ -2233,24 +2227,56 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ about screen
 
-    /** At most one quiet check a day, and only when he wants to hear about updates. */
+    /** At most one check a day, and only when he wants to hear about updates. */
     private void maybeCheckDaily() {
         if (!Prefs.updatesOn(this)) return;
         long last = Prefs.lastChecked(this);
         if (last > 0 && System.currentTimeMillis() - last < 24L * 60L * 60L * 1000L) return;
         Updates.check(this, new Updates.Callback() {
-            public void done(String tag) {
+            public void done(final String tag) {
                 if (tag == null) return;
-                String installed = "1.0";
-                try {
-                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                    if (pi.versionName != null) installed = pi.versionName;
-                } catch (Throwable ignored) {
-                }
-                Prefs.setNewerTag(MainActivity.this, Updates.isNewer(tag, installed) ? tag : "");
-                refreshUpdateRows();
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        refreshLastChecked();
+                        String installed = "1.0";
+                        try {
+                            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                            if (pi.versionName != null) installed = pi.versionName;
+                        } catch (Throwable ignored) {
+                        }
+                        if (Updates.isNewer(tag, installed)) {
+                            updateDialogTries = 0;
+                            showUpdateDialog(tag);
+                        }
+                    }
+                });
             }
         });
+    }
+
+    /**
+     * A real modal, once per launch while the update is still there. "Later" only closes it for
+     * this run. It waits for the window rather than stacking on top of another dialog.
+     */
+    private void showUpdateDialog(final String tag) {
+        if (isFinishing() || !Prefs.updatesOn(this)) return;
+        if (!hasWindowFocus() && updateDialogTries < 3) {
+            updateDialogTries++;
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                public void run() { showUpdateDialog(tag); }
+            }, 1500);
+            return;
+        }
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle(s(R.string.update_available_title))
+                .setMessage(getString(R.string.update_available_body, tag))
+                .setPositiveButton(s(R.string.update_now), new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) { openReleasesPage(); }
+                })
+                .setNegativeButton(s(R.string.update_later), null)
+                .create();
+        dlg.show();
+        tintDialog(dlg);
     }
 
     private void openReleasesPage() {
@@ -2262,19 +2288,12 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** The last-check line and the newer-release line, both read from what is stored. */
-    private void refreshUpdateRows() {
-        if (lastCheckedRow != null) {
-            // flatRow keeps the supporting text as the second child of its text column.
-            TextView sub = findSubtitle(lastCheckedRow);
-            if (sub != null) sub.setText(Updates.relative(this, Prefs.lastChecked(this)));
-        }
-        if (newerLine != null) {
-            String tag = Prefs.newerTag(this);
-            boolean show = Prefs.updatesOn(this) && tag != null && tag.length() > 0;
-            newerLine.setVisibility(show ? View.VISIBLE : View.GONE);
-            if (show) newerLine.setText(getString(R.string.newer_available, tag));
-        }
+    /** The last-check line, read from what is stored. */
+    private void refreshLastChecked() {
+        if (lastCheckedRow == null) return;
+        // flatRow keeps the supporting text as the second child of its text column.
+        TextView sub = findSubtitle(lastCheckedRow);
+        if (sub != null) sub.setText(Updates.relative(this, Prefs.lastChecked(this)));
     }
 
     private TextView findSubtitle(LinearLayout row) {

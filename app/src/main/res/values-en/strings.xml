@@ -317,5 +317,8 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="checked_minutes">%1$d min ago</string>
     <string name="checked_hours">%1$d h ago</string>
     <string name="checked_days">%1$d days ago</string>
-    <string name="newer_available">A newer release is on GitHub: %1$s - tap to open the releases page</string>
+    <string name="update_available_title">Update available</string>
+    <string name="update_available_body">Version %1$s is out on GitHub. The download is on the releases page in your browser.</string>
+    <string name="update_now">Update now</string>
+    <string name="update_later">Later</string>
 </resources>
