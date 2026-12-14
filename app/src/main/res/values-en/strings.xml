@@ -447,4 +447,25 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="queue_move_up">Move up</string>
     <string name="queue_move_down">Move down</string>
     <string name="queue_remove">Remove from the queue</string>
+    <string name="perm_denied_title">Permission is off</string>
+    <string name="perm_denied_body">Without the audio permission the library stays empty. Open the app settings and allow Music and audio, then come back.</string>
+    <string name="perm_open_settings">Open the app settings</string>
+    <string name="perm_open_failed">Could not open the settings. Open them from the system settings, then Apps.</string>
+    <string name="row_backup_export">Back up the app data</string>
+    <string name="row_backup_import">Restore a backup</string>
+    <string name="backup_saved">Saved. It holds the settings, favourites, playlists and play counts, not the audio files.</string>
+    <string name="backup_restored">%1$d values restored.</string>
+    <string name="backup_failed">Could not open the file location.</string>
+    <string name="duplicates_title">Duplicate files</string>
+    <string name="duplicates_scanning">Looking through the library…</string>
+    <string name="duplicates_none">No duplicate files.</string>
+    <string name="duplicates_delete_title">Delete this file</string>
+    <string name="duplicates_delete_confirm">Ask the system to delete it</string>
+    <string name="duplicates_not_deleted">The file was not deleted.</string>
+    <string name="duplicates_no_row">This file is not in the system index, so it cannot be deleted from here.</string>
+    <string name="row_duplicates">Duplicate files</string>
+    <plurals name="duplicates_found">
+        <item quantity="one">%1$d group of copies of the same recording</item>
+        <item quantity="other">%1$d groups of copies of the same recording</item>
+    </plurals>
 </resources>

@@ -495,4 +495,29 @@ Almarai — Almarai Project Authors
     <string name="queue_move_up">طلّعها فوق</string>
     <string name="queue_move_down">نزّلها تحت</string>
     <string name="queue_remove">شيلها من القائمة</string>
+    <string name="perm_denied_title">الإذن مقفول</string>
+    <string name="perm_denied_body">من غير إذن قراءة الصوت المكتبة هتفضل فاضية. افتح إعدادات التطبيق واسمح بـ "الموسيقى والصوت"، وبعدين ارجع.</string>
+    <string name="perm_open_settings">افتح إعدادات التطبيق</string>
+    <string name="perm_open_failed">مقدرتش أفتح الإعدادات. افتحها من إعدادات النظام ← التطبيقات.</string>
+    <string name="row_backup_export">نسخة احتياطية من بيانات التطبيق</string>
+    <string name="row_backup_import">استرجاع نسخة</string>
+    <string name="backup_saved">اتحفظت. فيها الإعدادات والمفضلة وقوائم التشغيل وعدد التشغيل، مش ملفات الأغاني.</string>
+    <string name="backup_restored">اترجع %1$d قيمة.</string>
+    <string name="backup_failed">مقدرتش أفتح مكان الملف.</string>
+    <string name="duplicates_title">ملفات مكررة</string>
+    <string name="duplicates_scanning">بدور في المكتبة…</string>
+    <string name="duplicates_none">مفيش ملفات مكررة.</string>
+    <string name="duplicates_delete_title">حذف الملف</string>
+    <string name="duplicates_delete_confirm">اطلب حذف الملف ده</string>
+    <string name="duplicates_not_deleted">الملف ماتحذفش.</string>
+    <string name="duplicates_no_row">الملف ده مش في فهرس النظام، فمش هينفع يتحذف من هنا.</string>
+    <string name="row_duplicates">الملفات المكررة</string>
+    <plurals name="duplicates_found">
+        <item quantity="zero">مفيش مجموعات</item>
+        <item quantity="one">مجموعة واحدة فيها نسخ من نفس التسجيل</item>
+        <item quantity="two">مجموعتين فيهم نسخ من نفس التسجيل</item>
+        <item quantity="few">%1$d مجموعات فيهم نسخ من نفس التسجيل</item>
+        <item quantity="many">%1$d مجموعة فيهم نسخ من نفس التسجيل</item>
+        <item quantity="other">%1$d مجموعة فيهم نسخ من نفس التسجيل</item>
+    </plurals>
 </resources>

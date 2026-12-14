@@ -30,6 +30,7 @@ public class CoreTest {
         replayGain();
         legacyText();
         arabicSearchAndSort();
+        duplicateKeys();
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }
@@ -195,6 +196,22 @@ public class CoreTest {
         check("the alef forms sort together",
                 Math.abs(collated.indexOf("أحمد") - collated.indexOf("إيمان")) <= 3, collated.toString());
         check("ba comes before ta", collated.indexOf("بدر") < collated.indexOf("تامر"), collated.toString());
+    }
+
+    /** Two files are the same recording by name or by the file itself, never by neither. */
+    static void duplicateKeys() {
+        check("the same name in two spellings is one key",
+                com.aly.audiotagger.core.Dupes.titleArtistKey("أغنية", "أم كلثوم")
+                        .equals(com.aly.audiotagger.core.Dupes.titleArtistKey("اغنيه", "ام كلثوم")), "");
+        check("a different artist is a different key",
+                !com.aly.audiotagger.core.Dupes.titleArtistKey("أغنية", "أم كلثوم")
+                        .equals(com.aly.audiotagger.core.Dupes.titleArtistKey("أغنية", "فيروز")), "");
+        check("same size and duration is one file key",
+                com.aly.audiotagger.core.Dupes.fileKey(1024, 61000)
+                        .equals(com.aly.audiotagger.core.Dupes.fileKey(1024, 61400)), "");
+        check("a different size is a different file key",
+                !com.aly.audiotagger.core.Dupes.fileKey(1024, 61000)
+                        .equals(com.aly.audiotagger.core.Dupes.fileKey(2048, 61000)), "");
     }
 
     static void copy(File a, File b) throws Exception {

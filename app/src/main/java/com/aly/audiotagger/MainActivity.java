@@ -54,6 +54,7 @@ public class MainActivity extends Activity {
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
+    private boolean permDenied;
     private LinearLayout lastCheckedRow;
     private int updateDialogTries;
     // Where to land after a rebuild: the same tab, and the same place down the page.
@@ -390,11 +391,6 @@ public class MainActivity extends Activity {
         return root;
     }
 
-    /** Height of the system navigation bar, so the floating bar clears it. */
-    private int navBarHeight() {
-        int id = getResources().getIdentifier("navigation_bar_height", "dimen", "android");
-        return id > 0 ? getResources().getDimensionPixelSize(id) : Fmt.dp(this, 24);
-    }
 
     private void showTab(int idx) {
         tab = idx;
@@ -1352,7 +1348,17 @@ public class MainActivity extends Activity {
         permButton.setTextColor(0xFFFFFFFF);
         permButton.setBackground(Fmt.round(Fmt.PRIMARY, 12, this));
         permButton.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { requestIfNeeded(); }
+            public void onClick(View v) {
+                if (!permDenied) { requestIfNeeded(); return; }
+                // The system dialog will not appear twice: the app's own page is the way back in.
+                try {
+                    Intent i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+                    i.setData(Uri.parse("package:" + getPackageName()));
+                    startActivity(i);
+                } catch (Throwable t) {
+                    Toast.makeText(MainActivity.this, s(R.string.perm_open_failed), Toast.LENGTH_LONG).show();
+                }
+            }
         });
         permCard.addView(permButton);
         permCard.setVisibility(View.GONE);
@@ -2507,12 +2513,6 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ settings tab
 
-    /** Caption above a group of rows, the way iOS labels a settings card. */
-    private TextView caption(String text) {
-        TextView t = Fmt.text(this, text, 13, Fmt.MUTED, false);
-        t.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), Fmt.dp(this, 6));
-        return t;
-    }
 
     private void divider(LinearLayout card) {
         View line = new View(this);
@@ -2535,463 +2535,15 @@ public class MainActivity extends Activity {
         return r;
     }
 
-    private LinearLayout chevronRow(String label, View.OnClickListener click) {
-        LinearLayout r = row(label, chevron(), Fmt.TEXT, false);
-        r.setClickable(true);
-        r.setOnClickListener(click);
-        Fmt.pressable(r);
-        return r;
-    }
 
-    /** iOS segmented control: a soft track with a raised card pill on the chosen segment. */
-    private LinearLayout segmented(String[] labels, int sel, final android.widget.AdapterView.OnItemClickListener pick) {
-        LinearLayout track = new LinearLayout(this);
-        track.setOrientation(LinearLayout.HORIZONTAL);
-        track.setBackground(Fmt.round(Fmt.SOFT, 9, this));
-        track.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2));
-        for (int i = 0; i < labels.length; i++) {
-            final int idx = i;
-            boolean on = i == sel;
-            TextView b = Fmt.text(this, labels[i], 13, on ? Fmt.TEXT : Fmt.MUTED, on);
-            b.setGravity(Gravity.CENTER);
-            b.setPadding(0, Fmt.dp(this, 7), 0, Fmt.dp(this, 7));
-            b.setMinimumHeight(Fmt.dp(this, 44));
-            b.setSingleLine(true);
-            b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            if (on) {
-                b.setBackground(Fmt.round(Fmt.CARD, 7, this));
-                b.setElevation(Fmt.dp(this, 2));
-            }
-            b.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    pick.onItemClick(null, v, idx, idx);
-                }
-            });
-            track.addView(b, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        }
-        return track;
-    }
 
-    /** iOS stepper: minus and plus in one small control with a hairline between them. */
-    private LinearLayout stepper(final TextView value, final int step, final int min, final Runnable after) {
-        LinearLayout st = new LinearLayout(this);
-        st.setOrientation(LinearLayout.HORIZONTAL);
-        st.setBackground(Fmt.roundStroke(Fmt.FIELD, 8, Fmt.LINE, 1, this));
-        st.setClipToOutline(true);
-        st.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        TextView minus = Fmt.text(this, "\u2212", 20, Fmt.TEXT, false);
-        TextView plus = Fmt.text(this, "+", 20, Fmt.TEXT, false);
-        TextView[] both = {minus, plus};
-        for (TextView b : both) {
-            b.setGravity(Gravity.CENTER);
-            b.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(this, 46), Fmt.dp(this, 48)));
-        }
-        View line = new View(this);
-        line.setBackgroundColor(Fmt.LINE);
-        minus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Prefs.setMinSizeKb(MainActivity.this, Math.max(min, Prefs.minSizeKb(MainActivity.this) - step));
-                value.setText(getString(R.string.min_size_value, Prefs.minSizeKb(MainActivity.this)));
-                after.run();
-            }
-        });
-        plus.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                Prefs.setMinSizeKb(MainActivity.this, Math.min(20000, Prefs.minSizeKb(MainActivity.this) + step));
-                value.setText(getString(R.string.min_size_value, Prefs.minSizeKb(MainActivity.this)));
-                after.run();
-            }
-        });
-        st.addView(minus);
-        st.addView(line, new LinearLayout.LayoutParams(1, ViewGroup.LayoutParams.MATCH_PARENT));
-        st.addView(plus);
-        return st;
-    }
 
     /** SimpleTag-style settings: flat rows on the page, a bold accent header per section. */
-    private View buildSettingsTab() {
-        String title = s(R.string.tab_settings);
-        LinearLayout root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Fmt.BG);
-
-        ScrollView sc = new ScrollView(this);
-        settingsScroll = sc;
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header(title, s(R.string.settings_sub)));
-        LinearLayout body = new LinearLayout(this);
-        body.setOrientation(LinearLayout.VERTICAL);
-        body.setPadding(0, 0, 0, Fmt.dp(this, 28));
-
-        // ---- appearance
-        body.addView(sectionHeader(R.string.sec_appearance));
-        final int mode = Prefs.themeMode(this);
-        body.addView(flatRow(R.drawable.ic_theme, s(R.string.row_theme), themeName(mode), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        choiceDialog(R.string.row_theme,
-                                new String[]{s(R.string.theme_system), s(R.string.theme_light), s(R.string.theme_dark)}, mode,
-                                new Choice() {
-                                    public void pick(int i) {
-                                        Prefs.setThemeMode(MainActivity.this, i);
-                                        rebuildKeepingPlace();
-                                    }
-                                });
-                    }
-                }));
-
-        // The dark style is a second axis: it only matters while the mode resolves to dark.
-        final int style = Prefs.darkStyle(this);
-        body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_dark_style),
-                style == 1 ? s(R.string.dark_style_pure) : s(R.string.dark_style_soft), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        choiceDialog(R.string.row_dark_style,
-                                new String[]{s(R.string.dark_style_soft), s(R.string.dark_style_pure)},
-                                Prefs.darkStyle(MainActivity.this), new Choice() {
-                                    public void pick(int i) {
-                                        Prefs.setDarkStyle(MainActivity.this, i);
-                                        rebuildKeepingPlace();
-                                    }
-                                });
-                    }
-                }));
-        final int acc = Prefs.accent(this);
-        body.addView(flatRow(R.drawable.ic_droplet, s(R.string.row_accent), accentName(acc), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        choiceDialog(R.string.row_accent,
-                                new String[]{s(R.string.accent_blue), s(R.string.accent_green), s(R.string.accent_orange), s(R.string.accent_purple)}, acc,
-                                new Choice() {
-                                    public void pick(int i) {
-                                        Prefs.setAccent(MainActivity.this, i);
-                                        rebuildKeepingPlace();
-                                    }
-                                });
-                    }
-                }));
-        String curLang = Prefs.language(this);
-        final int langSel = curLang.equals("ar") ? 0 : curLang.equals("en") ? 1 : 2;
-        body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_language), langName(langSel), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        choiceDialog(R.string.row_language,
-                                new String[]{s(R.string.lang_ar), s(R.string.lang_en), s(R.string.lang_system)}, langSel,
-                                new Choice() {
-                                    public void pick(int i) {
-                                        Prefs.setLanguage(MainActivity.this, i == 0 ? "ar" : i == 1 ? "en" : "system");
-                                        rebuildKeepingPlace();
-                                    }
-                                });
-                    }
-                }));
-
-        // ---- behaviour
-        body.addView(sectionHeader(R.string.sec_customization));
-        final int currentPair = Prefs.fontPair(this);
-        body.addView(flatRow(R.drawable.ic_edit, s(R.string.row_font), fontPairName(currentPair), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) {
-                        String[] names = {s(R.string.pair_1), s(R.string.pair_2), s(R.string.pair_3), s(R.string.pair_4)};
-                        choiceDialog(R.string.row_font, names, Prefs.fontPair(MainActivity.this), new Choice() {
-                            public void pick(int i) {
-                                Prefs.setFontPair(MainActivity.this, i);
-                                rebuildKeepingPlace();
-                            }
-                        });
-                    }
-                }));
-        IosSwitch searchToggle = new IosSwitch(this, Prefs.showSearch(this));
-        searchToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
-        });
-        body.addView(flatRow(R.drawable.ic_search, s(R.string.row_search), (String) null, searchToggle, false, null));
-
-        final IosSwitch recToggle = new IosSwitch(this, Prefs.skipRecordings(this));
-        recInfo = Fmt.text(this, "", 13, Fmt.MUTED, false);
-        recInfo.setSingleLine(true);
-        recInfo.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        recToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setSkipRecordings(MainActivity.this, on);
-                updateRecUi();
-                reload();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_mic, s(R.string.row_rec), recInfo, recToggle, false,
-                new View.OnClickListener() {
-                    public void onClick(View v) { showHiddenRecordings(); }
-                }));
-
-        final IosSwitch minToggle = new IosSwitch(this, Prefs.minSizeOn(this));
-        minToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setMinSizeOn(MainActivity.this, on);
-                updateSizeUi();
-                reload();
-            }
-        });
-        LinearLayout sizeSupport = new LinearLayout(this);
-        sizeSupport.setOrientation(LinearLayout.HORIZONTAL);
-        sizeSupport.setGravity(Gravity.CENTER_VERTICAL);
-        sizeValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 13, Fmt.MUTED, false);
-        sizeValue.setSingleLine(true);
-        sizeSupport.addView(sizeValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        LinearLayout st = stepper(sizeValue, 100, 0, new Runnable() {
-            public void run() {
-                if (minSizeHint != null) minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
-                reload();
-            }
-        });
-        LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        stlp.setMarginStart(Fmt.dp(this, 12));
-        sizeSupport.addView(st, stlp);
-        sizeStepRow = st;
-        body.addView(flatRow(R.drawable.ic_filter, s(R.string.row_min), sizeSupport, minToggle, false, null));
-
-        minSizeHint = Fmt.text(this, "", 13, Fmt.MUTED, false);
-        minSizeHint.setPadding(Fmt.dp(this, 56), 0, Fmt.dp(this, 16), Fmt.dp(this, 8));
-        body.addView(minSizeHint);
-        minSizeInfo = Fmt.text(this, "", 13, Fmt.PRIMARY, true);
-        minSizeInfo.setPadding(Fmt.dp(this, 56), 0, Fmt.dp(this, 16), Fmt.dp(this, 8));
-        body.addView(minSizeInfo);
-
-        body.addView(flatRow(R.drawable.ic_folder, s(R.string.row_folders), (String) null, null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) { pickFolderToExclude(); }
-                }));
-        exList = new LinearLayout(this);
-        exList.setOrientation(LinearLayout.VERTICAL);
-        body.addView(exList);
-
-        IosSwitch soundsToggle = new IosSwitch(this, Prefs.skipSounds(this));
-        soundsToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setSkipSounds(MainActivity.this, on);
-                reload();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_skip_sounds), s(R.string.skip_sounds_hint), soundsToggle, false, null));
-
-        IosSwitch shortToggle = new IosSwitch(this, Prefs.skipShort(this));
-        shortToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setSkipShort(MainActivity.this, on);
-                reload();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_clock, s(R.string.row_skip_short), s(R.string.skip_short_hint), shortToggle, false, null));
-
-        IosSwitch sortToggle = new IosSwitch(this, Prefs.rememberSort(this));
-        sortToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setRememberSort(MainActivity.this, on);
-                reload();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_sort, s(R.string.row_remember_sort), s(R.string.remember_sort_hint), sortToggle, false, null));
-
-        // ---- sound: the equalizer rides on the player's own session
-        body.addView(sectionHeader(R.string.sec_sound));
-        body.addView(flatRow(R.drawable.ic_filter, s(R.string.row_equalizer),
-                PlayerState.eqPreset < 0 ? s(R.string.eq_off) : s(R.string.eq_off), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) { showEqualizer(); }
-                }));
-
-        // ---- editor
-        body.addView(sectionHeader(R.string.sec_editor));
-        IosSwitch simpleToggle = new IosSwitch(this, Prefs.simpleEditor(this));
-        simpleToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) { Prefs.setSimpleEditor(MainActivity.this, on); }
-        });
-        body.addView(flatRow(R.drawable.ic_edit, s(R.string.row_simple_editor), s(R.string.simple_editor_hint), simpleToggle, false, null));
-
-        IosSwitch roundToggle = new IosSwitch(this, Prefs.roundCovers(this));
-        roundToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setRoundCovers(MainActivity.this, on);
-                reload();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_round_covers), s(R.string.round_covers_hint), roundToggle, false, null));
-
-        // ---- updates: version, last check, a check button, the switch, and what it means
-        body.addView(sectionHeader(R.string.sec_updates));
-        String vName = "1.0";
-        int vCode = 1;
-        try {
-            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-            if (pi.versionName != null) vName = pi.versionName;
-            vCode = pi.versionCode;
-        } catch (Throwable ignored) {
-        }
-        body.addView(flatRow(R.drawable.ic_info, s(R.string.row_installed),
-                getString(R.string.installed_build_value, vName, vCode, s(R.string.build_id)), null, false, null));
-
-        lastCheckedRow = flatRow(R.drawable.ic_clock, s(R.string.row_last_checked),
-                Updates.relative(this, Prefs.lastChecked(this)), null, false, null);
-        body.addView(lastCheckedRow);
-
-        final TextView checkNow = Fmt.text(this, s(R.string.check_now), Fmt.T_FOOT, Fmt.PRIMARY, true);
-        checkNow.setGravity(Gravity.CENTER);
-        checkNow.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 7), Fmt.dp(this, 14), Fmt.dp(this, 7));
-        checkNow.setMinimumHeight(Fmt.dp(this, 48));
-        checkNow.setGravity(Gravity.CENTER);
-        checkNow.setBackground(Fmt.round(Fmt.CHIP, 9, this));
-        Fmt.pressable(checkNow);
-        checkNow.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                // In place: no browser unless he taps update in the dialog.
-                checkNow.setText(s(R.string.update_checking));
-                checkNow.setEnabled(false);
-                Updates.check(MainActivity.this, new Updates.Callback() {
-                    public void done(final String tag) {
-                        runOnUiThread(new Runnable() {
-                            public void run() {
-                                checkNow.setText(s(R.string.check_now));
-                                checkNow.setEnabled(true);
-                                refreshLastChecked();
-                                if (tag == null) {
-                                    showCheckResultDialog(s(R.string.update_check_failed));
-                                    return;
-                                }
-                                String installed = installedVersion();
-                                if (Updates.isNewer(tag, installed)) {
-                                    updateDialogTries = 0;
-                                    showUpdateDialog(tag);
-                                } else {
-                                    showCheckResultDialog(getString(R.string.update_latest, installed));
-                                }
-                            }
-                        });
-                    }
-                });
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_look_for_update), (String) null, checkNow, false, null));
-
-
-        IosSwitch updatesToggle = new IosSwitch(this, Prefs.updatesOn(this));
-        updatesToggle.setListener(new IosSwitch.Listener() {
-            public void onChanged(boolean on) {
-                Prefs.setUpdatesOn(MainActivity.this, on);
-                UpdateScheduler.sync(MainActivity.this);
-                if (on) askNotificationPermission();
-                refreshLastChecked();
-            }
-        });
-        body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_tell_updates), (String) null, updatesToggle, false, null));
-
-        TextView updatesHint = Fmt.text(this, s(R.string.updates_hint), Fmt.T_FOOT, Fmt.MUTED, false);
-        updatesHint.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 10));
-        body.addView(updatesHint);
-
-        refreshLastChecked();
-
-        // ---- about: one row that opens the About screen; version and licences live in there
-        body.addView(sectionHeader(R.string.sec_about));
-        body.addView(flatRow(R.drawable.ic_info, s(R.string.sec_about), s(R.string.about_subtitle), null, true,
-                new View.OnClickListener() {
-                    public void onClick(View v) { openAbout(); }
-                }));
-
-        page.addView(body);
-        sc.addView(page);
-        FrameLayout frame = new FrameLayout(this);
-        frame.addView(sc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        FrameLayout bar = compactBar(title);
-        frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52), Gravity.TOP));
-        attachCollapse(sc, bar);
-        root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        updateSizeUi();
-        updateRecUi();
-        refreshExclusions();
-        return root;
-    }
 
     // ------------------------------------------------------------ about screen
 
-    /** The device's own presets, plus bass boost. Nothing here is invented. */
-    private void showEqualizer() {
-        final Sheet.Handle h = Sheet.open(this, s(R.string.row_equalizer));
-        TextView off = Fmt.text(this, s(R.string.eq_off), Fmt.T_SUB,
-                PlayerState.eqPreset < 0 ? Fmt.PRIMARY : Fmt.MUTED, true);
-        off.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
-        off.setMinimumHeight(Fmt.dp(this, 48));
-        off.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                h.dismiss();
-                PlaybackService.send(MainActivity.this, PlaybackService.CMD_EQ, -1);
-            }
-        });
-        Fmt.pressable(off);
-        h.add(off);
-        java.util.List<String> presets = PlaybackService.equalizerPresets(this);
-        if (presets.isEmpty()) {
-            TextView none = Fmt.text(this, s(R.string.eq_unavailable), Fmt.T_FOOT, Fmt.MUTED, false);
-            none.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
-            h.add(none);
-        }
-        for (int i = 0; i < presets.size(); i++) {
-            final int at = i;
-            TextView t = Fmt.text(this, presets.get(i), Fmt.T_SUB,
-                    PlayerState.eqPreset == i ? Fmt.PRIMARY : Fmt.TEXT, true);
-            t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
-            t.setMinimumHeight(Fmt.dp(this, 48));
-            t.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    h.dismiss();
-                    PlaybackService.send(MainActivity.this, PlaybackService.CMD_EQ, at);
-                }
-            });
-            Fmt.pressable(t);
-            h.add(t);
-        }
-        // Bass boost: three steps, because a slider in a sheet cannot be dragged anyway.
-        final int[] steps = {0, 400, 800};
-        for (int i = 0; i < steps.length; i++) {
-            final int value = steps[i];
-            String label = i == 0 ? s(R.string.bass_boost) + " \u2022 " + s(R.string.eq_off)
-                    : s(R.string.bass_boost) + " \u2022 " + (i * 50) + "%";
-            TextView t = Fmt.text(this, label, Fmt.T_SUB,
-                    PlayerState.bassBoost == value ? Fmt.PRIMARY : Fmt.TEXT, true);
-            t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
-            t.setMinimumHeight(Fmt.dp(this, 48));
-            t.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    h.dismiss();
-                    PlaybackService.send(MainActivity.this, PlaybackService.CMD_BASS, value);
-                }
-            });
-            Fmt.pressable(t);
-            h.add(t);
-        }
-        h.dialog.show();
-    }
 
-    /** The answer to "check now" when there is nothing to do about it, in the same shape as the update dialog. */
-    private void showCheckResultDialog(String message) {
-        if (isFinishing()) return;
-        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setTitle(s(R.string.sec_updates))
-                .setMessage(message)
-                .setPositiveButton(s(R.string.ok), null)
-                .create();
-        dlg.show();
-        tintDialog(dlg);
-    }
 
-    /** Android 13 and up needs this at runtime. A refusal costs the notification, nothing else. */
-    private void askNotificationPermission() {
-        if (Build.VERSION.SDK_INT < 33) return;
-        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
-        try {
-            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 20);
-        } catch (Throwable ignored) {
-        }
-    }
 
     /** Every time the app opens, and only when he wants to hear about updates. No gate. */
     private void checkOnOpen() {
@@ -3076,12 +2628,6 @@ public class MainActivity extends Activity {
         return null;
     }
 
-    /** Rebuilds every screen for a new look, then puts him back on the row he just tapped. */
-    private void rebuildKeepingPlace() {
-        pendingTab = tab;
-        pendingScroll = settingsScroll == null ? -1 : settingsScroll.getScrollY();
-        recreate();
-    }
 
     private void openAbout() {
         aboutOpen = true;
@@ -3382,24 +2928,6 @@ public class MainActivity extends Activity {
 
     private interface Choice { void pick(int index); }
 
-    /** Centred dialog with radio options and Cancel/OK, the way a settings choice should open. */
-    private void choiceDialog(int titleRes, String[] items, int selected, final Choice cb) {
-        final int[] chosen = {selected};
-        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
-                .setTitle(s(titleRes))
-                .setSingleChoiceItems(items, selected, new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int which) { chosen[0] = which; }
-                })
-                .setNegativeButton(s(R.string.cancel), null)
-                .setPositiveButton(s(R.string.ok), new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int which) {
-                        if (chosen[0] >= 0) cb.pick(chosen[0]);
-                    }
-                })
-                .create();
-        dlg.show();
-        tintDialog(dlg);
-    }
 
     /** Puts the app's accent on a dialog's buttons and radio dots instead of the system theme's. */
     private void tintDialog(final android.app.AlertDialog dlg) {
@@ -3424,35 +2952,10 @@ public class MainActivity extends Activity {
         });
     }
 
-    private String fontPairName(int i) {
-        int[] names = {R.string.pair_1, R.string.pair_2, R.string.pair_3, R.string.pair_4};
-        return s(names[i < 0 || i >= names.length ? Fonts.DEFAULT_PAIR : i]);
-    }
 
-    private String themeName(int mode) {
-        return s(mode == 1 ? R.string.theme_light : mode == 2 ? R.string.theme_dark : R.string.theme_system);
-    }
 
-    private String accentName(int i) {
-        return s(i == 1 ? R.string.accent_green : i == 2 ? R.string.accent_orange : i == 3 ? R.string.accent_purple : R.string.accent_blue);
-    }
 
-    private String langName(int i) {
-        return s(i == 0 ? R.string.lang_ar : i == 1 ? R.string.lang_en : R.string.lang_system);
-    }
 
-    /** Bold accent header with a hairline under it; sections sit flat on the page. */
-    private View sectionHeader(int titleRes) {
-        LinearLayout wrap = new LinearLayout(this);
-        wrap.setOrientation(LinearLayout.VERTICAL);
-        TextView t = Fmt.text(this, s(titleRes), 14, Fmt.PRIMARY, true);
-        t.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 22), Fmt.dp(this, 16), Fmt.dp(this, 6));
-        wrap.addView(t);
-        View line = new View(this);
-        line.setBackgroundColor(Fmt.LINE);
-        wrap.addView(line, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.max(1, Fmt.dp(this, 0.5f))));
-        return wrap;
-    }
 
     private LinearLayout flatRow(int iconRes, String title, String support, View trailing, boolean chevron, View.OnClickListener click) {
         TextView sub = null;
@@ -3519,53 +3022,7 @@ public class MainActivity extends Activity {
         recInfo.setText(on ? getResources().getQuantityString(R.plurals.skip_rec_count, hiddenRecs, hiddenRecs) : s(R.string.skip_rec_hint));
     }
 
-    /** The list of recordings the switch is hiding, each with a way back. */
-    private void showHiddenRecordings() {
-        final Sheet.Handle h = Sheet.open(this, s(R.string.skip_rec_title));
-        if (hiddenRecList.isEmpty()) {
-            TextView none = Fmt.text(this, s(R.string.skip_rec_none), 15, Fmt.MUTED, false);
-            none.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
-            none.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
-            h.add(none);
-        }
-        for (final AudioRepo.Item it : new ArrayList<AudioRepo.Item>(hiddenRecList)) {
-            LinearLayout r = new LinearLayout(this);
-            r.setOrientation(LinearLayout.HORIZONTAL);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
-            TextView name = Fmt.text(this, it.title, 15, Fmt.TEXT, false);
-            name.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
-            name.setSingleLine(true);
-            name.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
-            r.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-            TextView back = Fmt.text(this, s(R.string.restore_item), 15, Fmt.PRIMARY, true);
-            back.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 4), 0, Fmt.dp(this, 4));
-            back.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    Set<String> kept = Prefs.recordingKept(MainActivity.this);
-                    kept.add(it.path);
-                    Prefs.setRecordingKept(MainActivity.this, kept);
-                    h.dismiss();
-                    load();
-                }
-            });
-            r.addView(back);
-            h.add(r);
-        }
-        h.dialog.show();
-    }
 
-    private LinearLayout card() {
-        LinearLayout c = new LinearLayout(this);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Fmt.round(Fmt.CARD, 12, this));
-        c.setClipToOutline(true);
-        c.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        lp.bottomMargin = Fmt.dp(this, 12);
-        c.setLayoutParams(lp);
-        return c;
-    }
 
     private void refreshExclusions() {
         if (exList == null) return;
@@ -3608,14 +3065,6 @@ public class MainActivity extends Activity {
         exList.addView(row);
     }
 
-    private void pickFolderToExclude() {
-        try {
-            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
-            startActivityForResult(i, 61);
-        } catch (Throwable t) {
-            Toast.makeText(this, s(R.string.no_file_picker), Toast.LENGTH_SHORT).show();
-        }
-    }
 
     private TextView smallButton(String label, boolean primary) {
         TextView b = Fmt.text(this, label, Fmt.T_FOOT, primary ? 0xFFFFFFFF : Fmt.MUTED, true);
@@ -3993,20 +3442,6 @@ public class MainActivity extends Activity {
         t.setElevation(on ? Fmt.dp(this, 2) : 0);
     }
 
-    private void updateSizeUi() {
-        boolean on = Prefs.minSizeOn(this);
-        if (sizeValue != null) sizeValue.setAlpha(on ? 1f : 0.35f);
-        if (sizeStepRow != null) {
-            sizeStepRow.setAlpha(on ? 1f : 0.35f);
-            sizeStepRow.setEnabled(on);
-            if (sizeStepRow instanceof ViewGroup) {
-                ViewGroup g = (ViewGroup) sizeStepRow;
-                for (int i = 0; i < g.getChildCount(); i++) g.getChildAt(i).setEnabled(on);
-            }
-        }
-        if (minSizeHint != null) minSizeHint.setText(on ? getString(R.string.min_size_hint, Prefs.minSizeKb(this)) : s(R.string.min_size_off_hint));
-        if (minSizeInfo != null) minSizeInfo.setVisibility(on ? View.VISIBLE : View.GONE);
-    }
 
     private void pickSort() {
         final String[] keys = {"title", "artist", "album", "modified", "duration"};
@@ -4050,6 +3485,9 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
         if (code == 20) return;   // notifications refused or allowed: nothing else changes
+        // A refusal is answered with the reason and a way into the system settings, not with an
+        // empty library and no explanation.
+        permDenied = !hasRead();
         updatePermCard();
         if (hasRead()) load();
         else ErrorLog.add(this, s(R.string.screen_permissions), s(R.string.log_perm_refused));
@@ -4062,8 +3500,8 @@ public class MainActivity extends Activity {
             return;
         }
         permCard.setVisibility(View.VISIBLE);
-        permTitle.setText(s(R.string.perm_title));
-        permBody.setText(s(R.string.perm_body));
-        permButton.setText(s(R.string.perm_button));
+        permTitle.setText(s(permDenied ? R.string.perm_denied_title : R.string.perm_title));
+        permBody.setText(s(permDenied ? R.string.perm_denied_body : R.string.perm_body));
+        permButton.setText(s(permDenied ? R.string.perm_open_settings : R.string.perm_button));
     }
 }

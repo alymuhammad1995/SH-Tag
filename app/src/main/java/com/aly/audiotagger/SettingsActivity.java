@@ -262,6 +262,15 @@ public class SettingsActivity extends Activity {
                 0, true, new View.OnClickListener() {
                     public void onClick(View v) { showMinSize(); }
                 }));
+        rules.addView(row(R.drawable.ic_search, s(R.string.row_duplicates), "", 0, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        try {
+                            startActivity(new Intent(SettingsActivity.this, DuplicatesActivity.class));
+                        } catch (Throwable ignored) {
+                        }
+                    }
+                }));
         bodyHolder.addView(rules);
 
         LinearLayout listing = card();
@@ -382,6 +391,14 @@ public class SettingsActivity extends Activity {
         LinearLayout card = card();
         card.addView(row(R.drawable.ic_info, s(R.string.row_installed),
                 getString(R.string.installed_build_value, version, code, s(R.string.build_id)), 0, false, null));
+        card.addView(row(R.drawable.ic_doc, s(R.string.row_backup_export), "", 0, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) { exportBackup(); }
+                }));
+        card.addView(row(R.drawable.ic_folder, s(R.string.row_backup_import), "", 0, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) { importBackup(); }
+                }));
         card.addView(row(R.drawable.ic_clock, s(R.string.row_last_checked),
                 Updates.relative(this, Prefs.lastChecked(this)), 0, false, null));
         card.addView(row(R.drawable.ic_globe, s(R.string.row_look_for_update), "", 0, true,
@@ -510,6 +527,117 @@ public class SettingsActivity extends Activity {
             h.add(t);
         }
         h.dialog.show();
+    }
+
+    // ------------------------------------------------------------------ backup
+
+    private static final int REQ_BACKUP_OUT = 71, REQ_BACKUP_IN = 72;
+
+    /** One file he chooses the place of; the sheet afterwards says exactly where it went. */
+    private void exportBackup() {
+        try {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("application/json");
+            String day = new java.text.SimpleDateFormat("yyyyMMdd", java.util.Locale.US).format(new java.util.Date());
+            i.putExtra(Intent.EXTRA_TITLE, "sh-tag-backup-" + day + ".json");
+            startActivityForResult(i, REQ_BACKUP_OUT);
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, s(R.string.backup_failed), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importBackup() {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, REQ_BACKUP_IN);
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, s(R.string.backup_failed), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void writeBackup(final Uri uri) {
+        new Thread(new Runnable() {
+            public void run() {
+                String err = null;
+                try {
+                    java.io.OutputStream out = getContentResolver().openOutputStream(uri);
+                    if (out == null) throw new Exception("no stream");
+                    try {
+                        out.write(BackupData.export(SettingsActivity.this).toString(2).getBytes("UTF-8"));
+                    } finally {
+                        out.close();
+                    }
+                } catch (Throwable t) {
+                    err = String.valueOf(t.getMessage());
+                }
+                final String ferr = err;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (ferr != null) {
+                            Sheet.message(SettingsActivity.this, s(R.string.row_backup_export), ferr);
+                            return;
+                        }
+                        final Sheet.Handle h = Sheet.open(SettingsActivity.this, s(R.string.row_backup_export));
+                        TextView ok = Fmt.text(SettingsActivity.this, s(R.string.backup_saved), Fmt.T_SUB, Fmt.TEXT, false);
+                        h.body.addView(ok);
+                        TextView where = Fmt.text(SettingsActivity.this, uri.toString(), Fmt.T_FOOT, Fmt.MUTED, false);
+                        where.setPadding(0, Fmt.dp(SettingsActivity.this, 8), 0, Fmt.dp(SettingsActivity.this, 8));
+                        h.body.addView(where);
+                        h.body.addView(Sheet.action(SettingsActivity.this, s(R.string.done), true,
+                                new View.OnClickListener() {
+                                    public void onClick(View v) { h.dismiss(); }
+                                }));
+                        h.dialog.show();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    private void readBackup(final Uri uri) {
+        new Thread(new Runnable() {
+            public void run() {
+                String err = null;
+                int restored = 0;
+                try {
+                    java.io.InputStream in = getContentResolver().openInputStream(uri);
+                    if (in == null) throw new Exception("no stream");
+                    java.io.ByteArrayOutputStream buf = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[8192];
+                    int n;
+                    while ((n = in.read(b)) > 0) buf.write(b, 0, n);
+                    in.close();
+                    restored = BackupData.importInto(SettingsActivity.this, new String(buf.toByteArray(), "UTF-8"));
+                } catch (Throwable t) {
+                    err = String.valueOf(t.getMessage());
+                }
+                final String ferr = err;
+                final int count = restored;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (ferr != null) {
+                            Sheet.message(SettingsActivity.this, s(R.string.row_backup_import), ferr);
+                            return;
+                        }
+                        final Sheet.Handle h = Sheet.open(SettingsActivity.this, s(R.string.row_backup_import));
+                        TextView ok = Fmt.text(SettingsActivity.this, getString(R.string.backup_restored, count),
+                                Fmt.T_SUB, Fmt.TEXT, false);
+                        h.body.addView(ok);
+                        h.body.addView(Sheet.action(SettingsActivity.this, s(R.string.done), true,
+                                new View.OnClickListener() {
+                                    public void onClick(View v) {
+                                        h.dismiss();
+                                        recreate();
+                                    }
+                                }));
+                        h.dialog.show();
+                    }
+                });
+            }
+        }).start();
     }
 
     /** Whether Android has been told not to freeze this app when the screen goes off. */
@@ -960,7 +1088,21 @@ public class SettingsActivity extends Activity {
     @Override
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
+        if (req == REQ_BACKUP_OUT && res == RESULT_OK && data != null && data.getData() != null) {
+            writeBackup(data.getData());
+            return;
+        }
+        if (req == REQ_BACKUP_IN && res == RESULT_OK && data != null && data.getData() != null) {
+            readBackup(data.getData());
+            return;
+        }
         if (req == 61 && res == RESULT_OK && data != null && data.getData() != null) {
+            // Keep the grant: the folder he picked has to still be readable after a restart.
+            try {
+                getContentResolver().takePersistableUriPermission(data.getData(),
+                        Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (Throwable ignored) {
+            }
             String path = pathFromTreeUri(data.getData());
             if (path == null) {
                 android.widget.Toast.makeText(this, s(R.string.folder_path_failed), android.widget.Toast.LENGTH_LONG).show();
