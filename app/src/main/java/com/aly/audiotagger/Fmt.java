@@ -9,45 +9,53 @@ import android.widget.TextView;
 
 /** Small UI helpers so the screens stay short and consistent. */
 final class Fmt {
-    static int BG = Color.parseColor("#F6F7F9");
+    static int BG = Color.parseColor("#F2F2F7");
     static int CARD = Color.WHITE;
-    static int PRIMARY = Color.parseColor("#1F6F5C");
-    static int PRIMARY_DARK = Color.parseColor("#155445");
-    static int TEXT = Color.parseColor("#17211E");
-    static int MUTED = Color.parseColor("#6B7A76");
-    static int LINE = Color.parseColor("#E3E7E6");
+    static int PRIMARY = Color.parseColor("#007AFF");
+    static int PRIMARY_DARK = Color.parseColor("#F2F2F7");
+    static int TEXT = Color.parseColor("#000000");
+    static int MUTED = Color.parseColor("#8E8E93");
+    static int LINE = Color.parseColor("#C6C6C8");
     static int ACCENT = Color.parseColor("#E8B84B");
-    static int CHIP = Color.parseColor("#EAF3F0");
-    static int FIELD = Color.parseColor("#F7F8F8");
-    static int SOFT = Color.parseColor("#EDF0EF");
+    static int CHIP = Color.parseColor("#E5F1FF");
+    static int FIELD = Color.parseColor("#F2F2F7");
+    static int SOFT = Color.parseColor("#E5E5EA");
     static boolean DARK = false;
 
     /** Switches the palette; called once per activity before its views are built. */
     static void apply(boolean dark) {
         DARK = dark;
         if (dark) {
-            BG = Color.parseColor("#0F1513");
-            CARD = Color.parseColor("#18211E");
-            PRIMARY = Color.parseColor("#2E9C81");
-            PRIMARY_DARK = Color.parseColor("#123F35");
-            TEXT = Color.parseColor("#E8EFEC");
-            MUTED = Color.parseColor("#93A5A0");
-            LINE = Color.parseColor("#2A3733");
-            CHIP = Color.parseColor("#1E2E29");
-            FIELD = Color.parseColor("#141C1A");
-            SOFT = Color.parseColor("#1B2523");
+            BG = Color.parseColor("#000000");
+            CARD = Color.parseColor("#1C1C1E");
+            PRIMARY = Color.parseColor("#0A84FF");
+            PRIMARY_DARK = Color.parseColor("#000000");
+            TEXT = Color.parseColor("#FFFFFF");
+            MUTED = Color.parseColor("#8E8E93");
+            LINE = Color.parseColor("#38383A");
+            CHIP = Color.parseColor("#0A2A4A");
+            FIELD = Color.parseColor("#2C2C2E");
+            SOFT = Color.parseColor("#2C2C2E");
         } else {
-            BG = Color.parseColor("#F6F7F9");
+            BG = Color.parseColor("#F2F2F7");
             CARD = Color.WHITE;
-            PRIMARY = Color.parseColor("#1F6F5C");
-            PRIMARY_DARK = Color.parseColor("#155445");
-            TEXT = Color.parseColor("#17211E");
-            MUTED = Color.parseColor("#6B7A76");
-            LINE = Color.parseColor("#E3E7E6");
-            CHIP = Color.parseColor("#EAF3F0");
-            FIELD = Color.parseColor("#F7F8F8");
-            SOFT = Color.parseColor("#EDF0EF");
+            PRIMARY = Color.parseColor("#007AFF");
+            PRIMARY_DARK = Color.parseColor("#F2F2F7");
+            TEXT = Color.parseColor("#000000");
+            MUTED = Color.parseColor("#8E8E93");
+            LINE = Color.parseColor("#C6C6C8");
+            CHIP = Color.parseColor("#E5F1FF");
+            FIELD = Color.parseColor("#F2F2F7");
+            SOFT = Color.parseColor("#E5E5EA");
         }
+    }
+
+    /** Status bar follows the page colour; dark icons on the light theme. */
+    static void statusBar(android.app.Activity a) {
+        a.getWindow().setStatusBarColor(BG);
+        View d = a.getWindow().getDecorView();
+        int f = d.getSystemUiVisibility();
+        d.setSystemUiVisibility(DARK ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
     }
 
     private Fmt() {}

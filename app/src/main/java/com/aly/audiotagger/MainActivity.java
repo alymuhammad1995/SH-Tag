@@ -90,7 +90,7 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         Prefs.applyTheme(this);
-        getWindow().setStatusBarColor(Fmt.PRIMARY_DARK);
+        Fmt.statusBar(this);
         setContentView(buildShell());
         showTab(TAB_SONGS);
         requestIfNeeded();
@@ -161,13 +161,13 @@ public class MainActivity extends Activity {
     private LinearLayout header(String title, String sub) {
         LinearLayout h = new LinearLayout(this);
         h.setOrientation(LinearLayout.VERTICAL);
-        h.setBackgroundColor(Fmt.PRIMARY);
+        h.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 20);
         h.setPadding(p, Fmt.dp(this, 18), p, Fmt.dp(this, 16));
-        TextView t = Fmt.text(this, title, 22, 0xFFFFFFFF, true);
+        TextView t = Fmt.text(this, title, 32, Fmt.TEXT, true);
         t.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
         h.addView(t);
-        TextView s = Fmt.text(this, sub, 13, 0xFFD8EFE8, false);
+        TextView s = Fmt.text(this, sub, 14, Fmt.MUTED, false);
         s.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
         s.setPadding(0, Fmt.dp(this, 6), 0, 0);
         s.setMaxLines(2);
@@ -181,15 +181,16 @@ public class MainActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Fmt.PRIMARY);
+        bar.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 16);
         bar.setPadding(p, Fmt.dp(this, 14), p, Fmt.dp(this, 14));
-        TextView title = Fmt.text(this, s(R.string.app_name), 19, 0xFFFFFFFF, true);
+        TextView title = Fmt.text(this, s(R.string.app_name), 30, Fmt.TEXT, true);
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         android.widget.ImageButton searchBtn = new android.widget.ImageButton(this);
         searchBtn.setImageResource(R.drawable.ic_search);
+        searchBtn.setColorFilter(Fmt.PRIMARY);
         searchBtn.setBackgroundColor(0x00000000);
         searchBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
         searchBtn.setOnClickListener(new View.OnClickListener() {
@@ -205,6 +206,7 @@ public class MainActivity extends Activity {
         bar.addView(searchBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
         android.widget.ImageButton sortBtn = new android.widget.ImageButton(this);
         sortBtn.setImageResource(R.drawable.ic_sort);
+        sortBtn.setColorFilter(Fmt.PRIMARY);
         sortBtn.setBackgroundColor(0x00000000);
         sortBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
         sortBtn.setOnClickListener(new View.OnClickListener() {
@@ -298,27 +300,27 @@ public class MainActivity extends Activity {
         selectionBar.setVisibility(View.GONE);
         root.addView(selectionBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
-        chipScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
+        chipRow.setBackground(Fmt.round(Fmt.SOFT, 9, this));
+        chipRow.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2));
         String[][] chipDefs = {{"all", "filter_all"}, {"cover", "filter_no_cover"}, {"title", "filter_no_title"}, {"artist", "filter_no_artist"}};
         for (final String[] cd : chipDefs) {
             TextView chip = Fmt.text(this, "", 12, Fmt.MUTED, false);
-            chip.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 6), Fmt.dp(this, 12), Fmt.dp(this, 6));
-            chip.setBackground(Fmt.roundStroke(Fmt.CARD, 14, Fmt.LINE, 1, this));
+            chip.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 7), Fmt.dp(this, 4), Fmt.dp(this, 7));
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
             chip.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { quickFilter = cd[0]; filter(search == null ? "" : search.getText().toString()); }
             });
             chips.put(cd[0], chip);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            clp.setMarginEnd(Fmt.dp(this, 8));
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
             chipRow.addView(chip, clp);
         }
-        chipScroll.addView(chipRow);
         LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         csp.topMargin = Fmt.dp(this, 10);
-        body.addView(chipScroll, csp);
+        body.addView(chipRow, csp);
 
         LinearLayout countRow = new LinearLayout(this);
         countRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -365,7 +367,10 @@ public class MainActivity extends Activity {
 
         list = new ListView(this);
         list.setDivider(null);
-        list.setDividerHeight(Fmt.dp(this, 8));
+        list.setDividerHeight(0);
+        list.setBackground(Fmt.round(Fmt.CARD, 12, this));
+        list.setClipToOutline(true);
+        list.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
         list.setSelector(new android.graphics.drawable.ColorDrawable(0));
         adapter = new Adapter();
         list.setAdapter(adapter);
@@ -398,7 +403,7 @@ public class MainActivity extends Activity {
             AudioRepo.Item it = shown.get(pos);
             LinearLayout outer = new LinearLayout(MainActivity.this);
             outer.setOrientation(LinearLayout.VERTICAL);
-            outer.setBackgroundColor(Fmt.BG);
+            outer.setBackgroundColor(Fmt.CARD);
 
             LinearLayout row = new LinearLayout(MainActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -444,13 +449,16 @@ public class MainActivity extends Activity {
             chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
                     Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
             row.addView(chip);
+            TextView chev = Fmt.text(MainActivity.this, LocaleHelper.isRtl(MainActivity.this) ? "‹" : "›", 20, Fmt.MUTED, false);
+            chev.setPadding(Fmt.dp(MainActivity.this, 8), 0, 0, 0);
+            row.addView(chev);
 
             outer.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
             View line = new View(MainActivity.this);
             line.setBackgroundColor(Fmt.LINE);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
-            lp.leftMargin = pad;
-            lp.rightMargin = pad;
+            lp.setMarginStart(pad + side + Fmt.dp(MainActivity.this, 12));
+            lp.setMarginEnd(0);
             outer.addView(line, lp);
             return outer;
         }
@@ -1155,8 +1163,10 @@ public class MainActivity extends Activity {
                 : "title".equals(key) ? R.string.filter_no_title : R.string.filter_no_artist;
         t.setText(s(base) + " " + n);
         boolean on = key.equals(quickFilter);
-        t.setTextColor(on ? 0xFFFFFFFF : Fmt.MUTED);
-        t.setBackground(on ? Fmt.round(Fmt.PRIMARY, 14, this) : Fmt.roundStroke(Fmt.CARD, 14, Fmt.LINE, 1, this));
+        t.setTextColor(on ? Fmt.TEXT : Fmt.MUTED);
+        t.setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setBackground(on ? Fmt.round(Fmt.CARD, 7, this) : null);
+        t.setElevation(on ? Fmt.dp(this, 2) : 0);
     }
 
     private void pickSort() {

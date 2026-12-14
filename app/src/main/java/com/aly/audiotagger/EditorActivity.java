@@ -71,7 +71,7 @@ public class EditorActivity extends Activity {
         path = getIntent().getStringExtra("path");
         if (path == null && getIntent().getData() != null) path = pathFromUri(getIntent().getData());
         TagEngine.useAndroidImages(true);
-        getWindow().setStatusBarColor(Fmt.PRIMARY_DARK);
+        Fmt.statusBar(this);
         setContentView(buildUi());
         load();
     }
@@ -119,19 +119,20 @@ public class EditorActivity extends Activity {
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Fmt.PRIMARY);
+        bar.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 18);
         bar.setPadding(p, Fmt.dp(this, 16), p, Fmt.dp(this, 16));
-        TextView back = Fmt.text(this, (LocaleHelper.isRtl(this) ? "› " : "‹ ") + s(R.string.back), 16, 0xFFFFFFFF, true);
+        TextView back = Fmt.text(this, (LocaleHelper.isRtl(this) ? "› " : "‹ ") + s(R.string.back), 17, Fmt.PRIMARY, false);
         back.setPadding(0, Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4));
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { finish(); }
         });
         bar.addView(back);
-        TextView t = Fmt.text(this, s(R.string.editor_title), 18, 0xFFFFFFFF, true);
+        TextView t = Fmt.text(this, s(R.string.editor_title), 17, Fmt.TEXT, true);
         bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         playBtn = new android.widget.ImageButton(this);
         playBtn.setImageResource(R.drawable.ic_play);
+        playBtn.setColorFilter(Fmt.PRIMARY);
         playBtn.setBackgroundColor(0x00000000);
         playBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
         playBtn.setOnClickListener(new View.OnClickListener() {
@@ -729,25 +730,52 @@ public class EditorActivity extends Activity {
         status.setText(s(R.string.fetching_cover));
         io.execute(new Runnable() {
             public void run() {
-                final CoverFetch.Result r = CoverFetch.find(artist, album, title);
+                final java.util.List<CoverFetch.Candidate> found = CoverFetch.find(artist, album, title);
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        if (r == null || r.bytes == null) {
+                        if (found.isEmpty()) {
                             status.setText(s(R.string.cover_not_found));
                             Toast.makeText(EditorActivity.this, s(R.string.cover_not_found), Toast.LENGTH_LONG).show();
                             return;
                         }
-                        newCover = r.bytes;
-                        newCoverMime = r.mime;
-                        removeCover = false;
-                        shownCover = r.bytes;
-                        cover.setImageBitmap(BitmapFactory.decodeByteArray(r.bytes, 0, r.bytes.length));
-                        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, r.bytes.length / 1024)));
-                        status.setText(getString(R.string.cover_found) + " • " + r.source);
+                        status.setText("");
+                        pickCandidate(found);
                     }
                 });
             }
         });
+    }
+
+    private void pickCandidate(final java.util.List<CoverFetch.Candidate> found) {
+        String[] labels = new String[found.size()];
+        for (int i = 0; i < labels.length; i++) {
+            CoverFetch.Candidate c = found.get(i);
+            labels[i] = c.title + (c.artist.length() > 0 ? " • " + c.artist : "") + "\n" + c.source + " • " + c.size;
+        }
+        new AlertDialog.Builder(this).setTitle(s(R.string.pick_cover))
+                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int which) {
+                        final CoverFetch.Candidate c = found.get(which);
+                        status.setText(s(R.string.fetching_cover));
+                        io.execute(new Runnable() {
+                            public void run() {
+                                final byte[] img = CoverFetch.download(EditorActivity.this, c.url);
+                                runOnUiThread(new Runnable() {
+                                    public void run() {
+                                        if (img == null) { status.setText(s(R.string.cover_not_found)); return; }
+                                        newCover = img;
+                                        newCoverMime = CoverFetch.mimeOf(img);
+                                        removeCover = false;
+                                        shownCover = img;
+                                        cover.setImageBitmap(BitmapFactory.decodeByteArray(img, 0, img.length));
+                                        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, img.length / 1024)));
+                                        status.setText(getString(R.string.cover_found) + " • " + c.source);
+                                    }
+                                });
+                            }
+                        });
+                    }
+                }).setNegativeButton(s(R.string.cancel), null).show();
     }
 
     private void renameFromTags() {

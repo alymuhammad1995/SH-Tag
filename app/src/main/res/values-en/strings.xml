@@ -163,4 +163,5 @@
     <string name="cover_found">Cover found</string>
     <string name="batch_details">Details</string>
     <string name="batch_hide_details">Hide details</string>
+    <string name="pick_cover">Choose a cover</string>
 </resources>

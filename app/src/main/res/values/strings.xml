@@ -163,4 +163,5 @@
     <string name="cover_found">لقيت غلاف</string>
     <string name="batch_details">التفاصيل</string>
     <string name="batch_hide_details">إخفاء التفاصيل</string>
+    <string name="pick_cover">اختار الغلاف</string>
 </resources>
