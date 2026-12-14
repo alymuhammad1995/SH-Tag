@@ -12,9 +12,9 @@ import java.net.URL;
  */
 final class Updates {
 
-    static final String RELEASES_PAGE = "https://github.com/alymuhammad1995/audio-tagger-aly/releases";
+    static final String RELEASES_PAGE = "https://github.com/alymuhammad1995/SH-Tag/releases";
     private static final String LATEST_API =
-            "https://api.github.com/repos/alymuhammad1995/audio-tagger-aly/releases/latest";
+            "https://api.github.com/repos/alymuhammad1995/SH-Tag/releases/latest";
 
     private Updates() {}
 
