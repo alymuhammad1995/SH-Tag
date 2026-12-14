@@ -51,7 +51,17 @@ public class SettingsActivity extends Activity {
         content = new FrameLayout(this);
         shell.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(shell);
-        showSections();
+        // A theme, accent, font or text-size change rebuilds the screen; it comes back on the
+        // page he was on, not at the top of the list.
+        int want = b == null ? -1 : b.getInt("section", -1);
+        if (want >= 0) open(want);
+        else showSections();
+    }
+
+    @Override
+    protected void onSaveInstanceState(Bundle out) {
+        super.onSaveInstanceState(out);
+        out.putInt("section", section);
     }
 
     @Override
@@ -740,7 +750,7 @@ public class SettingsActivity extends Activity {
                 public void onClick(View v) {
                     h.dismiss();
                     Prefs.setFontPair(SettingsActivity.this, which);
-                    refresh();
+                    recreate();
                 }
             });
             h.add(t);
