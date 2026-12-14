@@ -800,17 +800,9 @@ public class MainActivity extends Activity {
         srp.topMargin = Fmt.dp(this, 8);
         TextView searchLabel = Fmt.text(this, s(R.string.show_search), 15, Fmt.TEXT, false);
         searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView toggle = Fmt.text(this, Prefs.showSearch(this) ? s(R.string.on) : s(R.string.off), 13, 0xFFFFFFFF, true);
-        toggle.setGravity(Gravity.CENTER);
-        toggle.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
-        toggle.setBackground(Prefs.showSearch(this) ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.round(Fmt.MUTED, 10, this));
-        toggle.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                boolean on = !Prefs.showSearch(MainActivity.this);
-                Prefs.setShowSearch(MainActivity.this, on);
-                toggle.setText(on ? s(R.string.on) : s(R.string.off));
-                toggle.setBackground(on ? Fmt.round(Fmt.PRIMARY, 10, MainActivity.this) : Fmt.round(Fmt.MUTED, 10, MainActivity.this));
-            }
+        IosSwitch toggle = new IosSwitch(this, Prefs.showSearch(this));
+        toggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
         });
         searchRow.addView(toggle);
         lib.addView(searchRow, srp);
@@ -822,16 +814,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams szp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         szp.topMargin = Fmt.dp(this, 14);
         sizeRow.addView(Fmt.text(this, s(R.string.min_size), 15, Fmt.TEXT, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        final TextView sizeToggle = Fmt.text(this, Prefs.minSizeOn(this) ? s(R.string.min_size_on) : s(R.string.min_size_off), 13, 0xFFFFFFFF, true);
-        sizeToggle.setGravity(Gravity.CENTER);
-        sizeToggle.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
-        sizeToggle.setBackground(Prefs.minSizeOn(this) ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.round(Fmt.MUTED, 10, this));
-        sizeToggle.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) {
-                boolean on = !Prefs.minSizeOn(MainActivity.this);
+        IosSwitch sizeToggle = new IosSwitch(this, Prefs.minSizeOn(this));
+        sizeToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
                 Prefs.setMinSizeOn(MainActivity.this, on);
-                sizeToggle.setText(on ? s(R.string.min_size_on) : s(R.string.min_size_off));
-                sizeToggle.setBackground(on ? Fmt.round(Fmt.PRIMARY, 10, MainActivity.this) : Fmt.round(Fmt.MUTED, 10, MainActivity.this));
                 updateSizeUi();
                 load();
             }
