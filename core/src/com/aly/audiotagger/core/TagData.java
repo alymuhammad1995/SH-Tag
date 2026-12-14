@@ -13,6 +13,9 @@ public final class TagData {
     /** New cover bytes to embed, or null to leave the current cover alone. */
     public byte[] cover;
     public String coverMime;
+    /** When true, empty fields are left alone instead of being cleared (batch edits). */
+    public boolean partial;
+
     /** When true the embedded cover is removed. */
     public boolean removeCover;
 

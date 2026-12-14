@@ -131,6 +131,7 @@ public final class TagEngine {
         for (int i = 0; i < KEYS.length; i++) {
             String old = first(tag, KEYS[i]);
             String neu = wanted[i];
+            if (want.partial && neu.length() == 0) continue;
             if (old.equals(neu)) continue;
             try {
                 if (neu.length() == 0) {

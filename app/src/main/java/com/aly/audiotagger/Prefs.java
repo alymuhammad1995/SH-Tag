@@ -1,0 +1,116 @@
+package com.aly.audiotagger;
+
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+
+import java.util.LinkedHashSet;
+import java.util.Set;
+
+/** Everything the user can set: appearance and what the library shows. */
+final class Prefs {
+
+    private static final String NAME = "audiotagger";
+    private static final String K_THEME = "theme";          // 0 system, 1 light, 2 dark
+    private static final String K_SEARCH = "show_search";
+    private static final String K_EX_DIRS = "excluded_dirs";
+    private static final String K_EX_FILES = "excluded_files";
+    private static final String K_LANG = "language";        // ar, en, system
+    private static final String K_SORT = "sort_order";
+    private static final String K_MIN_ON = "min_size_on";
+    private static final String K_MIN_KB = "min_size_kb";
+
+    private Prefs() {}
+
+    private static SharedPreferences sp(Context c) {
+        return c.getSharedPreferences(NAME, Context.MODE_PRIVATE);
+    }
+
+    static int themeMode(Context c) {
+        return sp(c).getInt(K_THEME, 0);
+    }
+
+    static void setThemeMode(Context c, int mode) {
+        sp(c).edit().putInt(K_THEME, mode).apply();
+    }
+
+    static boolean dark(Context c) {
+        int m = themeMode(c);
+        if (m == 1) return false;
+        if (m == 2) return true;
+        int night = c.getResources().getConfiguration().uiMode & android.content.res.Configuration.UI_MODE_NIGHT_MASK;
+        return night == android.content.res.Configuration.UI_MODE_NIGHT_YES;
+    }
+
+    /** Applies the window theme before the activity builds its views. */
+    static void applyTheme(Activity a) {
+        boolean dark = dark(a);
+        a.setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
+        Fmt.apply(dark);
+    }
+
+    static String language(Context c) {
+        return sp(c).getString(K_LANG, "ar");
+    }
+
+    static void setLanguage(Context c, String lang) {
+        sp(c).edit().putString(K_LANG, lang).apply();
+    }
+
+    static String sortOrder(Context c) {
+        return sp(c).getString(K_SORT, "title");
+    }
+
+    static void setSortOrder(Context c, String v) {
+        sp(c).edit().putString(K_SORT, v).apply();
+    }
+
+    static boolean minSizeOn(Context c) {
+        return sp(c).getBoolean(K_MIN_ON, false);
+    }
+
+    static void setMinSizeOn(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_MIN_ON, on).apply();
+    }
+
+    static int minSizeKb(Context c) {
+        return sp(c).getInt(K_MIN_KB, 300);
+    }
+
+    static void setMinSizeKb(Context c, int kb) {
+        sp(c).edit().putInt(K_MIN_KB, Math.max(0, kb)).apply();
+    }
+
+    static boolean showSearch(Context c) {
+        return sp(c).getBoolean(K_SEARCH, true);
+    }
+
+    static void setShowSearch(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_SEARCH, on).apply();
+    }
+
+    static Set<String> excludedDirs(Context c) {
+        return new LinkedHashSet<String>(sp(c).getStringSet(K_EX_DIRS, new LinkedHashSet<String>()));
+    }
+
+    static Set<String> excludedFiles(Context c) {
+        return new LinkedHashSet<String>(sp(c).getStringSet(K_EX_FILES, new LinkedHashSet<String>()));
+    }
+
+    static void setExcludedDirs(Context c, Set<String> s) {
+        sp(c).edit().putStringSet(K_EX_DIRS, new LinkedHashSet<String>(s)).apply();
+    }
+
+    static void setExcludedFiles(Context c, Set<String> s) {
+        sp(c).edit().putStringSet(K_EX_FILES, new LinkedHashSet<String>(s)).apply();
+    }
+
+    static boolean isExcluded(Context c, String path) {
+        if (path == null) return false;
+        if (excludedFiles(c).contains(path)) return true;
+        for (String d : excludedDirs(c)) {
+            if (d.length() > 0 && path.startsWith(d)) return true;
+        }
+        return false;
+    }
+}

@@ -20,6 +20,7 @@ final class AudioRepo {
         String mime;
         long size;
         long duration;
+        boolean hasCover;
 
         String ext() {
             int i = path == null ? -1 : path.lastIndexOf('.');
@@ -34,6 +35,24 @@ final class AudioRepo {
     static boolean isSupported(String ext) {
         for (String s : SUPPORTED) if (s.equals(ext)) return true;
         return false;
+    }
+
+    /** Cheap look for an embedded picture frame in the first 96 KB of the file. */
+    static boolean looksLikeCover(String path) {
+        java.io.FileInputStream in = null;
+        try {
+            in = new java.io.FileInputStream(path);
+            byte[] buf = new byte[96 * 1024];
+            int n = in.read(buf);
+            if (n <= 0) return false;
+            String head = new String(buf, 0, n, "ISO-8859-1");
+            return head.contains("APIC") || head.contains("covr") || head.contains("PICT")
+                    || head.contains("METADATA_BLOCK_PICTURE") || head.contains("\u00ff\u00d8\u00ff");
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { if (in != null) in.close(); } catch (Exception e) {}
+        }
     }
 
     static List<Item> load(Context ctx) {
@@ -75,6 +94,7 @@ final class AudioRepo {
                 if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
                 if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";
                 if (it.album == null || it.album.equals("<unknown>")) it.album = "";
+                it.hasCover = looksLikeCover(it.path);
                 out.add(it);
             }
         } catch (Throwable ignored) {

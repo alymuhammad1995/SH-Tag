@@ -43,6 +43,8 @@ public class EditorActivity extends Activity {
     private ImageView cover;
     private TextView coverHint, status, meta;
     private Button saveBtn, undoBtn, coverBtn, removeCoverBtn;
+    private LinearLayout resultBar;
+    private TextView resultText;
     private byte[] newCover;
     private String newCoverMime;
     private boolean removeCover;
@@ -50,9 +52,20 @@ public class EditorActivity extends Activity {
     private final ExecutorService io = Executors.newSingleThreadExecutor();
     private boolean busy;
 
+
+    @Override
+    protected void attachBaseContext(android.content.Context base) {
+        super.attachBaseContext(LocaleHelper.wrap(base));
+    }
+
+    private String s(int id) {
+        return getString(id);
+    }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Prefs.applyTheme(this);
         path = getIntent().getStringExtra("path");
         TagEngine.useAndroidImages(true);
         getWindow().setStatusBarColor(Fmt.PRIMARY_DARK);
@@ -70,7 +83,7 @@ public class EditorActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
-        root.setLayoutDirection(View.LAYOUT_DIRECTION_RTL);
+        root.setLayoutDirection(LocaleHelper.direction(this));
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -78,13 +91,13 @@ public class EditorActivity extends Activity {
         bar.setBackgroundColor(Fmt.PRIMARY);
         int p = Fmt.dp(this, 18);
         bar.setPadding(p, Fmt.dp(this, 16), p, Fmt.dp(this, 16));
-        TextView back = Fmt.text(this, "‹ رجوع", 16, 0xFFFFFFFF, true);
+        TextView back = Fmt.text(this, (LocaleHelper.isRtl(this) ? "› " : "‹ ") + s(R.string.back), 16, 0xFFFFFFFF, true);
         back.setPadding(0, Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4));
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { finish(); }
         });
         bar.addView(back);
-        TextView t = Fmt.text(this, "تعديل الأغنية", 18, 0xFFFFFFFF, true);
+        TextView t = Fmt.text(this, s(R.string.editor_title), 18, 0xFFFFFFFF, true);
         bar.addView(t);
         root.addView(bar);
 
@@ -94,7 +107,7 @@ public class EditorActivity extends Activity {
         body.setPadding(p, Fmt.dp(this, 14), p, Fmt.dp(this, 24));
         sc.addView(body);
 
-        // cover card
+        body.addView(sectionLabel(R.string.block_image));
         LinearLayout coverCard = new LinearLayout(this);
         coverCard.setOrientation(LinearLayout.VERTICAL);
         coverCard.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -103,30 +116,30 @@ public class EditorActivity extends Activity {
 
         cover = new ImageView(this);
         cover.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        cover.setBackground(Fmt.round(0xFFEDF0EF, 12, this));
+        cover.setBackground(Fmt.round(Fmt.SOFT, 12, this));
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Fmt.dp(this, 150), Fmt.dp(this, 150));
         coverCard.addView(cover, cp);
 
-        coverHint = Fmt.text(this, "مفيش صورة", 12, Fmt.MUTED, false);
+        coverHint = Fmt.text(this, s(R.string.no_image_yet), 12, Fmt.MUTED, false);
         coverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(coverHint);
 
         LinearLayout coverRow = new LinearLayout(this);
         coverRow.setOrientation(LinearLayout.HORIZONTAL);
         coverRow.setGravity(Gravity.CENTER);
-        coverBtn = smallButton("تغيير الصورة", true);
+        coverBtn = smallButton(s(R.string.change_image), true);
         coverBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickImage(); }
         });
-        removeCoverBtn = smallButton("إزالة", false);
+        removeCoverBtn = smallButton(s(R.string.remove_image), false);
         removeCoverBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 newCover = null;
                 removeCover = true;
                 shownCover = null;
                 cover.setImageDrawable(null);
-                cover.setBackground(Fmt.round(0xFFEDF0EF, 12, EditorActivity.this));
-                coverHint.setText("هيتشال عند الحفظ");
+                cover.setBackground(Fmt.round(Fmt.SOFT, 12, EditorActivity.this));
+                coverHint.setText(s(R.string.cover_will_remove));
             }
         });
         LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -138,27 +151,23 @@ public class EditorActivity extends Activity {
         coverCard.addView(coverRow);
         body.addView(coverCard);
 
-        meta = Fmt.text(this, "", 12, Fmt.MUTED, false);
-        meta.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 10), Fmt.dp(this, 4), Fmt.dp(this, 6));
-        body.addView(meta);
-
-        // fields
+        body.addView(sectionLabel(R.string.block_data));
         LinearLayout fields = new LinearLayout(this);
         fields.setOrientation(LinearLayout.VERTICAL);
         fields.setBackground(Fmt.round(Fmt.CARD, 16, this));
         fields.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
-        fTitle = addField(fields, "اسم الأغنية");
-        fArtist = addField(fields, "الفنان");
-        fAlbum = addField(fields, "الألبوم");
-        fAlbumArtist = addField(fields, "فنان الألبوم");
+        fTitle = addField(fields, s(R.string.field_title));
+        fArtist = addField(fields, s(R.string.field_artist));
+        fAlbum = addField(fields, s(R.string.field_album));
+        fAlbumArtist = addField(fields, s(R.string.field_album_artist));
         LinearLayout duo = new LinearLayout(this);
         duo.setOrientation(LinearLayout.HORIZONTAL);
         LinearLayout c1 = new LinearLayout(this);
         c1.setOrientation(LinearLayout.VERTICAL);
         LinearLayout c2 = new LinearLayout(this);
         c2.setOrientation(LinearLayout.VERTICAL);
-        fYear = addField(c1, "السنة");
-        fGenre = addField(c2, "النوع");
+        fYear = addField(c1, s(R.string.field_year));
+        fGenre = addField(c2, s(R.string.field_genre));
         LinearLayout.LayoutParams half = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         duo.addView(c1, half);
         LinearLayout.LayoutParams half2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
@@ -167,46 +176,102 @@ public class EditorActivity extends Activity {
         fields.addView(duo);
         LinearLayout c3 = new LinearLayout(this);
         c3.setOrientation(LinearLayout.VERTICAL);
-        fTrack = addField(c3, "رقم التراك");
+        fTrack = addField(c3, s(R.string.field_track));
         fields.addView(c3);
         body.addView(fields);
 
-        status = Fmt.text(this, "", 13, Fmt.MUTED, false);
-        status.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), Fmt.dp(this, 6));
-        body.addView(status);
-
-        saveBtn = new Button(this);
-        saveBtn.setAllCaps(false);
-        saveBtn.setTextSize(16);
-        saveBtn.setText("حفظ في الملف");
-        saveBtn.setTextColor(0xFFFFFFFF);
-        saveBtn.setBackground(Fmt.round(Fmt.PRIMARY, 14, this));
-        saveBtn.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
-        saveBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { save(); }
-        });
-        body.addView(saveBtn);
-
+        // file block
+        body.addView(sectionLabel(R.string.block_file));
+        LinearLayout fileCard = new LinearLayout(this);
+        fileCard.setOrientation(LinearLayout.VERTICAL);
+        fileCard.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        fileCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 14), Fmt.dp(this, 16), Fmt.dp(this, 14));
+        meta = Fmt.text(this, "", 13, Fmt.TEXT, false);
+        fileCard.addView(meta);
+        TextView pathText = Fmt.text(this, path == null ? "" : path, 11, Fmt.MUTED, false);
+        pathText.setPadding(0, Fmt.dp(this, 6), 0, 0);
+        pathText.setMaxLines(2);
+        pathText.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
+        fileCard.addView(pathText);
         undoBtn = new Button(this);
         undoBtn.setAllCaps(false);
-        undoBtn.setTextSize(14);
-        undoBtn.setText("تراجع عن آخر حفظ");
+        undoBtn.setTextSize(13);
+        undoBtn.setText(s(R.string.undo_last));
         undoBtn.setTextColor(Fmt.PRIMARY);
-        undoBtn.setBackground(Fmt.roundStroke(Fmt.CARD, 14, Fmt.LINE, 1, this));
-        undoBtn.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
+        undoBtn.setBackground(Fmt.roundStroke(Fmt.FIELD, 12, Fmt.LINE, 1, this));
+        undoBtn.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
         undoBtn.setVisibility(View.GONE);
         undoBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { undo(); }
         });
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         up.topMargin = Fmt.dp(this, 10);
-        body.addView(undoBtn, up);
+        fileCard.addView(undoBtn, up);
+        body.addView(fileCard);
 
         root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
-        // Keep the keyboard away until he taps a field.
+
+        // pinned footer: result bar + save
+        LinearLayout footer = new LinearLayout(this);
+        footer.setOrientation(LinearLayout.VERTICAL);
+        footer.setBackgroundColor(Fmt.CARD);
+        footer.setPadding(Fmt.dp(this, 18), Fmt.dp(this, 10), Fmt.dp(this, 18), Fmt.dp(this, 14));
+
+        resultBar = new LinearLayout(this);
+        resultBar.setOrientation(LinearLayout.VERTICAL);
+        resultBar.setBackground(Fmt.round(Fmt.CHIP, 14, this));
+        resultBar.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 10), Fmt.dp(this, 14), Fmt.dp(this, 10));
+        resultText = Fmt.text(this, "", 13, Fmt.TEXT, false);
+        resultBar.addView(resultText);
+        LinearLayout resultRow = new LinearLayout(this);
+        resultRow.setOrientation(LinearLayout.HORIZONTAL);
+        resultRow.setGravity(Gravity.END);
+        Button ok = smallButton(s(R.string.done), true);
+        ok.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { resultBar.setVisibility(View.GONE); }
+        });
+        Button undoNow = smallButton(s(R.string.undo_last), false);
+        undoNow.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                resultBar.setVisibility(View.GONE);
+                undo();
+            }
+        });
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        rp.leftMargin = Fmt.dp(this, 8);
+        rp.topMargin = Fmt.dp(this, 8);
+        resultRow.addView(undoNow, rp);
+        resultRow.addView(ok, rp);
+        resultBar.addView(resultRow);
+        resultBar.setVisibility(View.GONE);
+        footer.addView(resultBar);
+
+        status = Fmt.text(this, "", 12, Fmt.MUTED, false);
+        status.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 8), Fmt.dp(this, 2), Fmt.dp(this, 8));
+        footer.addView(status);
+
+        saveBtn = new Button(this);
+        saveBtn.setAllCaps(false);
+        saveBtn.setTextSize(16);
+        saveBtn.setText(s(R.string.save_to_file));
+        saveBtn.setTextColor(0xFFFFFFFF);
+        saveBtn.setBackground(Fmt.round(Fmt.PRIMARY, 14, this));
+        saveBtn.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        saveBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { save(); }
+        });
+        footer.addView(saveBtn);
+        root.addView(footer);
+
         root.setFocusableInTouchMode(true);
         root.requestFocus();
         return root;
+    }
+
+    private TextView sectionLabel(int res) {
+        TextView t = Fmt.text(this, s(res), 13, Fmt.MUTED, true);
+        t.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6), Fmt.dp(this, 6));
+        return t;
     }
 
     private Button smallButton(String label, boolean primary) {
@@ -220,7 +285,7 @@ public class EditorActivity extends Activity {
             b.setBackground(Fmt.round(Fmt.PRIMARY, 10, this));
         } else {
             b.setTextColor(Fmt.MUTED);
-            b.setBackground(Fmt.roundStroke(0xFFF2F4F3, 10, Fmt.LINE, 1, this));
+            b.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
         }
         return b;
     }
@@ -233,7 +298,7 @@ public class EditorActivity extends Activity {
         e.setTextSize(16);
         e.setTextColor(Fmt.TEXT);
         e.setSingleLine(true);
-        e.setBackground(Fmt.roundStroke(0xFFF7F8F8, 10, Fmt.LINE, 1, this));
+        e.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
         e.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 8), Fmt.dp(this, 12), Fmt.dp(this, 8));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.topMargin = Fmt.dp(this, 4);
@@ -244,7 +309,7 @@ public class EditorActivity extends Activity {
     // ------------------------------------------------------------- data
 
     private void load() {
-        setBusy(true, "بيقرا بيانات الملف...");
+        setBusy(true, s(R.string.reading_file));
         io.execute(new Runnable() {
             public void run() {
                 String err = null;
@@ -264,7 +329,7 @@ public class EditorActivity extends Activity {
                     public void run() {
                         setBusy(false, "");
                         if (fd == null) {
-                            status.setText("مش قادر أقرا الملف: " + ferr);
+                            status.setText(getString(R.string.read_failed, ferr));
                             saveBtn.setEnabled(false);
                             return;
                         }
@@ -278,8 +343,8 @@ public class EditorActivity extends Activity {
                         shownCover = fcov;
                         showCover(fcov);
                         long kb = new File(path).length() / 1024;
-                        meta.setText(fd.format + " • " + (fd.durationMs / 1000) + " ثانية • " + kb + " كيلوبايت");
-                        status.setText("التعديل بيتكتب جوّه الملف، والنظام بيحدّث قاعدته بعد الحفظ.");
+                        meta.setText(getString(R.string.meta_line, fd.format, fd.durationMs / 1000, kb));
+                        status.setText(s(R.string.save_hint));
                         refreshUndo();
                     }
                 });
@@ -290,18 +355,18 @@ public class EditorActivity extends Activity {
     private void showCover(byte[] bytes) {
         if (bytes == null || bytes.length == 0) {
             cover.setImageDrawable(null);
-            cover.setBackground(Fmt.round(0xFFEDF0EF, 12, this));
-            coverHint.setText("مفيش صورة");
+            cover.setBackground(Fmt.round(Fmt.SOFT, 12, this));
+            coverHint.setText(s(R.string.no_image_yet));
             return;
         }
         Bitmap bm = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
         if (bm == null) {
-            coverHint.setText("فيها صورة بس مش قادر أعرضها");
+            coverHint.setText(s(R.string.cover_unreadable));
             return;
         }
         cover.setBackground(null);
         cover.setImageBitmap(bm);
-        coverHint.setText("صورة مدمجة " + bm.getWidth() + "×" + bm.getHeight());
+        coverHint.setText(getString(R.string.cover_embedded, bm.getWidth(), bm.getHeight()));
     }
 
     private void pickImage() {
@@ -311,7 +376,7 @@ public class EditorActivity extends Activity {
             i.addCategory(Intent.CATEGORY_OPENABLE);
             startActivityForResult(i, 21);
         } catch (Throwable t) {
-            Toast.makeText(this, "مفيش تطبيق صور متاح", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, s(R.string.no_image_picker), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -320,13 +385,13 @@ public class EditorActivity extends Activity {
         super.onActivityResult(req, res, data);
         if (req == REQ_WRITE) {
             if (res == RESULT_OK) {
-                runAction(pendingAction, pendingAction == 1 ? "بيحفظ في الملف..." : "بيرجّع النسخة الأصلية...");
+                runAction(pendingAction, pendingAction == 1 ? s(R.string.saving_in_file) : s(R.string.restoring));
             } else {
                 status.setText("النظام ماسمحش بالتعديل على الملف ده.");
                 new AlertDialog.Builder(this)
-                        .setTitle("مفيش إذن تعديل")
-                        .setMessage("من غير إذن الكتابة في الملف ده مش هينفع أعدّله. جرّب تاني ووافق على الرسالة اللي بتظهر.")
-                        .setPositiveButton("تمام", null).show();
+                        .setTitle(s(R.string.write_denied_title))
+                        .setMessage(s(R.string.write_denied_body))
+                        .setPositiveButton(s(R.string.done), null).show();
             }
             return;
         }
@@ -342,9 +407,9 @@ public class EditorActivity extends Activity {
                 removeCover = false;
                 shownCover = b;
                 showCover(b);
-                coverHint.setText("هتتحفظ عند الحفظ • " + (b.length / 1024) + " كيلوبايت");
+                coverHint.setText(getString(R.string.cover_will_save, b.length / 1024));
             } catch (Throwable t) {
-                Toast.makeText(this, "مشكلة في الصورة: " + t.getMessage(), Toast.LENGTH_LONG).show();
+                Toast.makeText(this, getString(R.string.image_error, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show();
             }
         }
     }
@@ -410,7 +475,7 @@ public class EditorActivity extends Activity {
         want.coverMime = newCoverMime;
         want.removeCover = removeCover;
         pendingWant = want;
-        beginAction(1, "بيحفظ في الملف...");
+        beginAction(1, s(R.string.saving_in_file));
     }
 
     /**
@@ -436,7 +501,7 @@ public class EditorActivity extends Activity {
     private void runAction(final int action, String msg) {
         final TagData want = pendingWant;
         if (want == null) {
-            Toast.makeText(this, "افتح الأغنية تاني وجرّب", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, s(R.string.retry_open), Toast.LENGTH_SHORT).show();
             return;
         }
         setBusy(true, msg);
@@ -451,7 +516,7 @@ public class EditorActivity extends Activity {
                 boolean wrote = false;
                 TagData restored = null;
                 try {
-                    if (!target.exists() && row == null) throw new Exception("الملف مش موجود");
+                    if (!target.exists() && row == null) throw new Exception(s(R.string.file_missing));
                     boolean direct = FileIo.canWriteByPath(path) && row == null;
                     File work = direct ? target : FileIo.copyOut(EditorActivity.this, path, row);
 
@@ -464,9 +529,9 @@ public class EditorActivity extends Activity {
                         wrote = !changes.isEmpty();
                     } else {
                         BackupStore.Backup b = BackupStore.latest(EditorActivity.this, path);
-                        if (b == null) throw new Exception("مفيش نسخة احتياطية");
+                        if (b == null) throw new Exception(s(R.string.no_backup));
                         if (direct) {
-                            if (!BackupStore.restore(b.file, target)) throw new Exception("مش قادر أرجّع النسخة");
+                            if (!BackupStore.restore(b.file, target)) throw new Exception(s(R.string.restore_failed));
                         } else {
                             FileIo.copyBack(EditorActivity.this, b.file, path, row);
                         }
@@ -489,20 +554,20 @@ public class EditorActivity extends Activity {
                     public void run() {
                         setBusy(false, "");
                         if (ferr != null) {
-                            status.setText("الحفظ وقف: " + ferr);
+                            status.setText(getString(R.string.save_stopped, ferr));
                             new AlertDialog.Builder(EditorActivity.this)
-                                    .setTitle("مش قادر أعدّل الملف")
-                                    .setMessage("النظام رفض الكتابة في الملف ده.\n\n" + ferr)
-                                    .setPositiveButton("تمام", null).show();
+                                    .setTitle(s(R.string.save_failed_title))
+                                    .setMessage(getString(R.string.save_failed_body, ferr))
+                                    .setPositiveButton(s(R.string.done), null).show();
                             return;
                         }
                         if (fact == 2) {
-                            Toast.makeText(EditorActivity.this, "رجع الملف زي ما كان", Toast.LENGTH_SHORT).show();
+                            Toast.makeText(EditorActivity.this, s(R.string.restored), Toast.LENGTH_SHORT).show();
                             load();
                             return;
                         }
                         if (fch == null || fch.isEmpty()) {
-                            status.setText("مفيش أي حاجة اتغيرت، الملف زي ما هو.");
+                            status.setText(s(R.string.no_change));
                             return;
                         }
                         load();
@@ -532,36 +597,33 @@ public class EditorActivity extends Activity {
 
     private void showResult(List<Change> changes, MediaRefresh.Verdict v, boolean backup) {
         StringBuilder sb = new StringBuilder();
-        sb.append("الملف نفسه اتعدّل. دي الحاجات اللي اتغيرت:\n");
+        sb.append(getString(R.string.saved_body)).append("\n");
         for (Change c : changes) {
-            sb.append("\n• ").append(arabic(c.key)).append(": من «").append(value(c)).append("» إلى «").append(value2(c)).append("»");
+            sb.append("\n").append(getString(R.string.change_line, fieldLabel(c.key), value(c), value2(c)));
         }
         sb.append("\n\n");
         if (v == null) {
-            sb.append("قاعدة بيانات النظام: مش قادر أتأكد دلوقتي.");
+            sb.append(getString(R.string.db_unknown));
         } else if (v.matches) {
-            sb.append("قاعدة بيانات النظام: بقت بالاسم الجديد، والمشغل هيلاقيه على طول.");
+            sb.append(s(R.string.db_ok));
         } else if (v.found) {
-            sb.append("قاعدة بيانات النظام لسه بتقول: «").append(v.title).append("» — التعديل في الملف، بس النظام محتاج سكان تاني.");
+            sb.append(getString(R.string.db_stale, v.title));
         } else {
-            sb.append("قاعدة بيانات النظام: الملف لسه مش مأرشف، التعديل في الملف نفسه وأي مشغل بيقرا الملف هيشوفه.");
+            sb.append(s(R.string.db_missing));
         }
-        if (backup) sb.append("\n\nفي نسخة من الملف الأصلي محفوظة، وتقدر ترجعها بزر «تراجع».");
-
-        new AlertDialog.Builder(this)
-                .setTitle("تم الحفظ")
-                .setMessage(sb.toString())
-                .setPositiveButton("تمام", null)
-                .show();
+        if (backup) sb.append("\n\n").append(getString(R.string.backup_note));
+        resultText.setText(sb.toString());
+        resultBar.setVisibility(View.VISIBLE);
+        resultBar.requestFocus();
     }
 
     private void undo() {
         if (busy) return;
         if (BackupStore.latest(this, path) == null) {
-            Toast.makeText(this, "مفيش نسخة احتياطية", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, s(R.string.no_backup), Toast.LENGTH_SHORT).show();
             return;
         }
-        beginAction(2, "بيرجّع النسخة الأصلية...");
+        beginAction(2, s(R.string.restoring));
     }
 
     private void refreshUndo() {
@@ -575,29 +637,29 @@ public class EditorActivity extends Activity {
         coverBtn.setEnabled(!b);
         removeCoverBtn.setEnabled(!b);
         if (msg.length() > 0) status.setText(msg);
-        saveBtn.setText(b ? "لحظة..." : "حفظ في الملف");
+        saveBtn.setText(b ? s(R.string.saving) : s(R.string.save_to_file));
     }
 
     private String value(Change c) {
         if (!"cover".equals(c.key)) return c.before;
-        return "none".equals(c.before) ? "مفيش صورة" : "صورة قديمة";
+        return "none".equals(c.before) ? getString(R.string.value_cover_none) : getString(R.string.value_cover_old);
     }
 
     private String value2(Change c) {
         if (!"cover".equals(c.key)) return c.after;
-        if ("removed".equals(c.after)) return "اتشالت";
-        return "صورة جديدة";
+        if ("removed".equals(c.after)) return getString(R.string.value_cover_removed);
+        return getString(R.string.value_cover_new);
     }
 
-    private String arabic(String key) {
-        if ("title".equals(key)) return "اسم الأغنية";
-        if ("artist".equals(key)) return "الفنان";
-        if ("album".equals(key)) return "الألبوم";
-        if ("albumArtist".equals(key)) return "فنان الألبوم";
-        if ("year".equals(key)) return "السنة";
-        if ("genre".equals(key)) return "النوع";
-        if ("track".equals(key)) return "رقم التراك";
-        if ("cover".equals(key)) return "الصورة";
+    private String fieldLabel(String key) {
+        if ("title".equals(key)) return s(R.string.field_title);
+        if ("artist".equals(key)) return s(R.string.field_artist);
+        if ("album".equals(key)) return s(R.string.field_album);
+        if ("albumArtist".equals(key)) return s(R.string.field_album_artist);
+        if ("year".equals(key)) return s(R.string.field_year);
+        if ("genre".equals(key)) return s(R.string.field_genre);
+        if ("track".equals(key)) return s(R.string.field_track);
+        if ("cover".equals(key)) return s(R.string.cover_label);
         return key;
     }
 }
