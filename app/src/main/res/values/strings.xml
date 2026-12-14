@@ -285,4 +285,6 @@
     <string name="fetch_done">خلص: %1$d ألبوم، %2$d ملف اتغطّى، %3$d ألبوم من غير نتيجة.</string>
     <string name="fetch_stop">إيقاف</string>
     <string name="fetch_progress">%1$d ملف اتغطّى، فاضل %2$d ألبوم</string>
+    <string name="select_all">تحديد الكل</string>
+    <string name="deselect_all">إلغاء الكل</string>
 </resources>

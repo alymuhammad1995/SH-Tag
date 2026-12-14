@@ -1196,8 +1196,14 @@ public class MainActivity extends Activity {
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                selecting = !selecting;
-                if (!selecting) selected.clear();
+                if (!selecting) {
+                    selecting = true;
+                    refreshSelection();
+                    return;
+                }
+                java.util.List<String> visible = visiblePaths();
+                if (selected.containsAll(visible) && !visible.isEmpty()) selected.removeAll(visible);
+                else selected.addAll(visible);
                 refreshSelection();
             }
         });
@@ -1435,7 +1441,19 @@ public class MainActivity extends Activity {
         if (selectionBar == null) return;
         selectionBar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
         if (!selected.isEmpty()) selCount.setText(getResources().getQuantityString(R.plurals.selected_count, selected.size(), selected.size()));
+        if (selBtn != null) {
+            java.util.List<String> visible = visiblePaths();
+            boolean all = !visible.isEmpty() && selected.containsAll(visible);
+            selBtn.setText(selecting ? s(all ? R.string.deselect_all : R.string.select_all) : s(R.string.select));
+        }
         if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    /** The songs a select-all would touch: exactly what is on screen right now. */
+    private java.util.List<String> visiblePaths() {
+        java.util.List<String> out = new ArrayList<String>();
+        for (AudioRepo.Item it : shown) out.add(it.path);
+        return out;
     }
 
     private void excludeSelected() {

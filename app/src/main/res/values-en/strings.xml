@@ -253,4 +253,6 @@
     <string name="fetch_done">Done: %1$d albums, %2$d files covered, %3$d albums with no match.</string>
     <string name="fetch_stop">Stop</string>
     <string name="fetch_progress">%1$d files covered, %2$d albums to go</string>
+    <string name="select_all">Select all</string>
+    <string name="deselect_all">Deselect all</string>
 </resources>
