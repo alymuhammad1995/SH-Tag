@@ -123,8 +123,15 @@ public class EditorActivity extends Activity {
         bar.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 18);
         bar.setPadding(p, Fmt.dp(this, 16), p, Fmt.dp(this, 16));
-        TextView back = Fmt.text(this, (LocaleHelper.isRtl(this) ? "› " : "‹ ") + s(R.string.back), 17, Fmt.PRIMARY, false);
-        back.setPadding(0, Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4));
+        TextView back = Fmt.text(this, s(R.string.back), 17, Fmt.PRIMARY, false);
+        android.graphics.drawable.Drawable bc = getResources().getDrawable(
+                LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_left).mutate();
+        bc.setColorFilter(Fmt.PRIMARY, android.graphics.PorterDuff.Mode.SRC_IN);
+        int bcs = Fmt.dp(this, 17);
+        bc.setBounds(0, 0, bcs, bcs);
+        back.setCompoundDrawablesRelative(bc, null, null, null);
+        back.setCompoundDrawablePadding(Fmt.dp(this, 2));
+        back.setPaddingRelative(0, Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4));
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { finish(); }
         });

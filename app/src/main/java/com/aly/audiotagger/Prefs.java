@@ -19,6 +19,7 @@ final class Prefs {
     private static final String K_SORT = "sort_order";
     private static final String K_MIN_ON = "min_size_on";
     private static final String K_MIN_KB = "min_size_kb";
+    private static final String K_BROWSE = "browse_mode";
 
     private Prefs() {}
 
@@ -103,6 +104,15 @@ final class Prefs {
 
     static void setExcludedFiles(Context c, Set<String> s) {
         sp(c).edit().putStringSet(K_EX_FILES, new LinkedHashSet<String>(s)).apply();
+    }
+
+    /** How the songs tab groups the library: songs, album, artist or folder. */
+    static String browseMode(Context c) {
+        return sp(c).getString(K_BROWSE, "songs");
+    }
+
+    static void setBrowseMode(Context c, String v) {
+        sp(c).edit().putString(K_BROWSE, v).apply();
     }
 
     static boolean isExcluded(Context c, String path) {

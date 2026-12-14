@@ -64,6 +64,9 @@ public class MainActivity extends Activity {
     private ImageView bCover;
     private TextView bCoverHint, bStatus, bCount, bResultText, bResultDetail;
     private LinearLayout bResultCard;
+    private Button bApply;
+    private final java.util.concurrent.atomic.AtomicBoolean bCancel = new java.util.concurrent.atomic.AtomicBoolean(false);
+    private boolean bRunning;
     private byte[] bCoverBytes;
     private String bCoverMime;
     private boolean bRemoveCover;
@@ -74,6 +77,11 @@ public class MainActivity extends Activity {
     private TextView minSizeHint;
     private View sizeStepRow;
     private String quickFilter = "all";
+    private String browseMode = "songs";
+    private String openGroup;
+    private final List<Group> groups = new ArrayList<Group>();
+    private final java.util.Map<String, TextView> modeBtns = new java.util.HashMap<String, TextView>();
+    private TextView groupBack, selBtn, navTitle, largeTitle;
     private final java.util.Map<String, TextView> chips = new java.util.HashMap<String, TextView>();
     private int hiddenBySize;
 
@@ -188,18 +196,19 @@ public class MainActivity extends Activity {
         return h;
     }
 
-    /** Quiet top bar: app name on the leading edge, search and sort on the trailing edge. */
-    private LinearLayout topBar() {
+    /** Nav bar: the large title shrinks and hands over to a small one as the list scrolls. */
+    private FrameLayout topBar() {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(Fmt.BG);
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 16);
-        bar.setPadding(p, Fmt.dp(this, 14), p, Fmt.dp(this, 14));
-        TextView title = Fmt.text(this, s(R.string.app_name), 34, Fmt.TEXT, true);
-        title.setMaxLines(1);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        bar.setPadding(p, 0, p, 0);
+        largeTitle = Fmt.text(this, s(R.string.app_name), 34, Fmt.TEXT, true);
+        largeTitle.setSingleLine(true);
+        largeTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        bar.addView(largeTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         android.widget.ImageButton searchBtn = new android.widget.ImageButton(this);
         searchBtn.setImageResource(R.drawable.ic_search);
         searchBtn.setColorFilter(Fmt.PRIMARY);
@@ -225,16 +234,191 @@ public class MainActivity extends Activity {
             public void onClick(View v) { pickSort(); }
         });
         bar.addView(sortBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        wrap.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52)));
+        navTitle = Fmt.text(this, s(R.string.app_name), 17, Fmt.TEXT, true);
+        navTitle.setAlpha(0f);
+        navTitle.setGravity(Gravity.CENTER);
+        navTitle.setSingleLine(true);
+        navTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
+        np.leftMargin = Fmt.dp(this, 96);
+        np.rightMargin = Fmt.dp(this, 96);
+        wrap.addView(navTitle, np);
+        return wrap;
+    }
+
+    /** 0 keeps the large title; 1 shows only the small one. */
+    private void setCollapse(float p) {
+        if (largeTitle == null || navTitle == null) return;
+        float v = Math.max(0f, Math.min(1f, p));
+        largeTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 34f - 12f * v);
+        largeTitle.setAlpha(1f - Math.max(0f, (v - 0.55f) / 0.45f));
+        navTitle.setAlpha(Math.max(0f, (v - 0.45f) / 0.55f));
+    }
+
+    /** Fixed small title for the scrolling tabs: it fades in as the big header leaves. */
+    private FrameLayout compactBar(String title) {
+        FrameLayout bar = new FrameLayout(this);
+        bar.setBackgroundColor(Fmt.BG);
+        ((android.graphics.drawable.ColorDrawable) bar.getBackground()).setAlpha(0);
+        navTitle = Fmt.text(this, title, 17, Fmt.TEXT, true);
+        navTitle.setAlpha(0f);
+        navTitle.setGravity(Gravity.CENTER);
+        navTitle.setSingleLine(true);
+        navTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        FrameLayout.LayoutParams np = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.CENTER_VERTICAL);
+        np.leftMargin = Fmt.dp(this, 24);
+        np.rightMargin = Fmt.dp(this, 24);
+        bar.addView(navTitle, np);
+        largeTitle = null;
         return bar;
+    }
+
+    /** The small bar floats over the page and only becomes solid once the big header is gone. */
+    private void attachCollapse(ScrollView sc, final FrameLayout bar) {
+        sc.setOnScrollChangeListener(new View.OnScrollChangeListener() {
+            public void onScrollChange(View v, int x, int y, int oldX, int oldY) {
+                if (navTitle == null) return;
+                float p = Math.max(0f, Math.min(1f, y / (float) Fmt.dp(MainActivity.this, 36)));
+                navTitle.setAlpha(Math.max(0f, (p - 0.4f) / 0.6f));
+                android.graphics.drawable.Drawable bg = bar.getBackground();
+                if (bg != null) bg.setAlpha((int) (255 * p));
+            }
+        });
+    }
+
+    /** اغاني / ألبوم / فنان / مجلد: plain text, a step lighter than the filter chips. */
+    private LinearLayout browseBar() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Fmt.dp(this, 16);
+        row.setPadding(p, Fmt.dp(this, 2), p, Fmt.dp(this, 2));
+        String[] keys = {"songs", "album", "artist", "folder"};
+        int[] labels = {R.string.mode_songs, R.string.mode_album, R.string.mode_artist, R.string.mode_folder};
+        modeBtns.clear();
+        for (int i = 0; i < 4; i++) {
+            final String key = keys[i];
+            TextView t = Fmt.text(this, s(labels[i]), 15, Fmt.MUTED, false);
+            t.setGravity(Gravity.CENTER);
+            t.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
+            t.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    if (key.equals(browseMode)) return;
+                    browseMode = key;
+                    openGroup = null;
+                    Prefs.setBrowseMode(MainActivity.this, key);
+                    updateBrowseUi();
+                    filter(search == null ? "" : search.getText().toString());
+                }
+            });
+            modeBtns.put(key, t);
+            row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        }
+        updateBrowseUi();
+        return row;
+    }
+
+    private void updateBrowseUi() {
+        for (java.util.Map.Entry<String, TextView> e : modeBtns.entrySet()) {
+            boolean on = e.getKey().equals(browseMode);
+            e.getValue().setTextColor(on ? Fmt.PRIMARY : Fmt.MUTED);
+            e.getValue().setTypeface(null, on ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        }
+    }
+
+    private android.widget.ImageView chevron() {
+        android.widget.ImageView iv = new android.widget.ImageView(this);
+        iv.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_left : R.drawable.ic_chevron_right);
+        iv.setColorFilter(Fmt.MUTED);
+        return iv;
+    }
+
+    private boolean grouping() {
+        return !"songs".equals(browseMode) && openGroup == null;
+    }
+
+    static final class Group {
+        String key, title, sub, artist = "";
+        AudioRepo.Item cover;
+        int count;
+        final List<String> albums = new ArrayList<String>();
+    }
+
+    private String groupKey(AudioRepo.Item it) {
+        if ("album".equals(browseMode) || "artist".equals(browseMode)) {
+            String v = "album".equals(browseMode) ? it.album : it.artist;
+            v = v == null ? "" : v.trim();
+            return v.length() == 0 ? "\u0000" : v;
+        }
+        int i = it.path.lastIndexOf('/');
+        return i <= 0 ? "/" : it.path.substring(0, i);
+    }
+
+    private String groupTitle(String key, AudioRepo.Item it) {
+        if ("\u0000".equals(key)) {
+            return s("album".equals(browseMode) ? R.string.unknown_album : R.string.unknown_artist);
+        }
+        if ("album".equals(browseMode) || "artist".equals(browseMode)) return key;
+        String t = key.substring(key.lastIndexOf('/') + 1);
+        return t.length() == 0 ? key : t;
+    }
+
+    private String trackCount(int n) {
+        return n == 1 ? s(R.string.group_track_one) : getString(R.string.group_tracks, n);
+    }
+
+    private String albumCount(int n) {
+        return n == 1 ? s(R.string.group_album_one) : getString(R.string.group_albums, n);
+    }
+
+    private void buildGroups() {
+        groups.clear();
+        java.util.LinkedHashMap<String, Group> map = new java.util.LinkedHashMap<String, Group>();
+        for (AudioRepo.Item it : shown) {
+            String k = groupKey(it);
+            Group g = map.get(k);
+            if (g == null) {
+                g = new Group();
+                g.key = k;
+                g.title = groupTitle(k, it);
+                g.artist = it.artist == null ? "" : it.artist.trim();
+                map.put(k, g);
+            }
+            g.count++;
+            if ("artist".equals(browseMode)) {
+                String al = it.album == null ? "" : it.album.trim();
+                if (al.length() > 0 && !g.albums.contains(al)) g.albums.add(al);
+            }
+            if (g.cover == null || (!g.cover.hasCover && it.hasCover)) g.cover = it;
+        }
+        groups.addAll(map.values());
+        java.util.Collections.sort(groups, new java.util.Comparator<Group>() {
+            public int compare(Group a, Group b) { return a.title.compareToIgnoreCase(b.title); }
+        });
+        for (Group g : groups) {
+            if ("artist".equals(browseMode)) {
+                g.sub = albumCount(g.albums.size()) + " \u2022 " + trackCount(g.count);
+            } else if ("album".equals(browseMode)) {
+                String who = g.artist.length() == 0 ? s(R.string.unknown_artist) : g.artist;
+                g.sub = who + " \u2022 " + trackCount(g.count);
+            } else {
+                g.sub = trackCount(g.count);
+            }
+        }
     }
 
     // ------------------------------------------------------------ songs tab
 
     private View buildSongsTab() {
+        browseMode = Prefs.browseMode(this);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
         root.addView(topBar());
+        root.addView(browseBar());
 
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
@@ -337,9 +521,30 @@ public class MainActivity extends Activity {
         LinearLayout countRow = new LinearLayout(this);
         countRow.setOrientation(LinearLayout.HORIZONTAL);
         countRow.setGravity(Gravity.CENTER_VERTICAL);
+        groupBack = Fmt.text(this, s(R.string.back), 13, Fmt.PRIMARY, true);
+        android.graphics.drawable.Drawable gbd = getResources().getDrawable(
+                LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_left).mutate();
+        gbd.setColorFilter(Fmt.PRIMARY, android.graphics.PorterDuff.Mode.SRC_IN);
+        int gbs = Fmt.dp(this, 16);
+        gbd.setBounds(0, 0, gbs, gbs);
+        groupBack.setCompoundDrawablesRelative(gbd, null, null, null);
+        groupBack.setCompoundDrawablePadding(Fmt.dp(this, 2));
+        groupBack.setPadding(0, Fmt.dp(this, 6), Fmt.dp(this, 12), Fmt.dp(this, 6));
+        groupBack.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                openGroup = null;
+                filter(search == null ? "" : search.getText().toString());
+                if (list != null) list.setSelection(0);
+            }
+        });
+        groupBack.setVisibility(View.GONE);
+        countRow.addView(groupBack);
         count = Fmt.text(this, "", 13, Fmt.MUTED, false);
+        count.setSingleLine(true);
+        count.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        count.setPadding(Fmt.dp(this, 8), 0, 0, 0);
         countRow.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView selBtn = Fmt.text(this, s(R.string.select), 13, Fmt.PRIMARY, true);
+        selBtn = Fmt.text(this, s(R.string.select), 13, Fmt.PRIMARY, true);
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -382,14 +587,20 @@ public class MainActivity extends Activity {
         list = new ListView(this);
         list.setDivider(null);
         list.setDividerHeight(0);
-        list.setBackground(Fmt.round(Fmt.CARD, 12, this));
-        list.setClipToOutline(true);
-        list.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
+        list.setBackground(null);
+        list.setCacheColorHint(0x00000000);
+        list.setVerticalScrollBarEnabled(false);
         list.setSelector(new android.graphics.drawable.ColorDrawable(0));
         adapter = new Adapter();
         list.setAdapter(adapter);
         list.setOnItemClickListener(new AdapterView.OnItemClickListener() {
             public void onItemClick(AdapterView<?> parent, View view, int pos, long id) {
+                if (grouping()) {
+                    openGroup = groups.get(pos).key;
+                    filter(search == null ? "" : search.getText().toString());
+                    list.setSelection(0);
+                    return;
+                }
                 AudioRepo.Item it = shown.get(pos);
                 if (selecting || !selected.isEmpty()) { toggle(it.path); return; }
                 Intent i = new Intent(MainActivity.this, EditorActivity.class);
@@ -399,25 +610,38 @@ public class MainActivity extends Activity {
         });
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             public boolean onItemLongClick(AdapterView<?> parent, View view, int pos, long id) {
+                if (grouping()) return true;
                 toggle(shown.get(pos).path);
                 return true;
             }
         });
-        body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        LinearLayout.LayoutParams llp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        llp.topMargin = Fmt.dp(this, 4);
+        body.addView(list, llp);
+        list.setOnScrollListener(new android.widget.AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(android.widget.AbsListView v, int state) {}
+            public void onScroll(android.widget.AbsListView v, int first, int visible, int total) {
+                int y = v.getFirstVisiblePosition() > 0
+                        ? Fmt.dp(MainActivity.this, 40)
+                        : (v.getChildCount() > 0 ? -v.getChildAt(0).getTop() : 0);
+                setCollapse(y / (float) Fmt.dp(MainActivity.this, 40));
+            }
+        });
         refreshSelection();
         return root;
     }
 
     private class Adapter extends BaseAdapter {
-        public int getCount() { return shown.size(); }
-        public Object getItem(int i) { return shown.get(i); }
-        public long getItemId(int i) { return shown.get(i).id; }
+        public int getCount() { return grouping() ? groups.size() : shown.size(); }
+        public Object getItem(int i) { return grouping() ? groups.get(i) : shown.get(i); }
+        public long getItemId(int i) { return grouping() ? i : shown.get(i).id; }
 
         public View getView(int pos, View reuse, ViewGroup parent) {
+            if (grouping()) return groupRow(groups.get(pos));
             AudioRepo.Item it = shown.get(pos);
             LinearLayout outer = new LinearLayout(MainActivity.this);
             outer.setOrientation(LinearLayout.VERTICAL);
-            outer.setBackgroundColor(Fmt.CARD);
+            outer.setBackgroundDrawable(Fmt.rowCard(MainActivity.this, pos, shown.size()));
 
             LinearLayout row = new LinearLayout(MainActivity.this);
             row.setOrientation(LinearLayout.HORIZONTAL);
@@ -463,19 +687,71 @@ public class MainActivity extends Activity {
             chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
                     Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
             row.addView(chip);
-            TextView chev = Fmt.text(MainActivity.this, LocaleHelper.isRtl(MainActivity.this) ? "‹" : "›", 22, Fmt.MUTED, false);
-            chev.setPadding(Fmt.dp(MainActivity.this, 8), 0, 0, 0);
-            row.addView(chev);
+            LinearLayout.LayoutParams cvp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 18), Fmt.dp(MainActivity.this, 18));
+            cvp.setMarginStart(Fmt.dp(MainActivity.this, 6));
+            row.addView(chevron(), cvp);
 
             outer.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            View line = new View(MainActivity.this);
-            line.setBackgroundColor(Fmt.LINE);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
-            lp.setMarginStart(pad + side + Fmt.dp(MainActivity.this, 12));
-            lp.setMarginEnd(0);
-            outer.addView(line, lp);
+            if (pos < shown.size() - 1) {
+                View line = new View(MainActivity.this);
+                line.setBackgroundColor(Fmt.LINE);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.setMarginStart(pad + side + Fmt.dp(MainActivity.this, 12));
+                lp.setMarginEnd(0);
+                outer.addView(line, lp);
+            }
             return outer;
         }
+    }
+
+    /** One album, artist or folder: cover, name and how many tracks sit inside. */
+    private View groupRow(Group g) {
+        int pos = groups.indexOf(g);
+        LinearLayout outer = new LinearLayout(this);
+        outer.setOrientation(LinearLayout.VERTICAL);
+        outer.setBackgroundDrawable(Fmt.rowCard(this, pos, groups.size()));
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        int pad = Fmt.dp(this, 14);
+        row.setPadding(pad, Fmt.dp(this, 8), pad, Fmt.dp(this, 8));
+        int side = Fmt.dp(this, 52);
+        android.widget.ImageView thumb = new android.widget.ImageView(this);
+        thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+        thumb.setBackground(Fmt.round(Fmt.CHIP, 8, this));
+        LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(side, side);
+        thp.setMarginEnd(Fmt.dp(this, 12));
+        row.addView(thumb, thp);
+        if (g.cover != null && g.cover.hasCover) Thumbs.load(g.cover, thumb, side);
+        else {
+            thumb.setImageResource(R.drawable.ic_note);
+            thumb.setColorFilter(Fmt.MUTED);
+            thumb.setPadding(Fmt.dp(this, 13), Fmt.dp(this, 13), Fmt.dp(this, 13), Fmt.dp(this, 13));
+        }
+        LinearLayout col = new LinearLayout(this);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView t = Fmt.text(this, g.title, 15, Fmt.TEXT, true);
+        t.setMaxLines(1);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(t);
+        TextView sub = Fmt.text(this, g.sub, 13, Fmt.MUTED, false);
+        sub.setMaxLines(1);
+        sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        sub.setPadding(0, Fmt.dp(this, 2), 0, 0);
+        col.addView(sub);
+        row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams cvp = new LinearLayout.LayoutParams(Fmt.dp(this, 18), Fmt.dp(this, 18));
+        cvp.setMarginStart(Fmt.dp(this, 6));
+        row.addView(chevron(), cvp);
+        outer.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (pos < groups.size() - 1) {
+            View line = new View(this);
+            line.setBackgroundColor(Fmt.LINE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            lp.setMarginStart(pad + side + Fmt.dp(this, 12));
+            outer.addView(line, lp);
+        }
+        return outer;
     }
 
     // ------------------------------------------------------------ selection
@@ -516,12 +792,14 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ batch tab
 
     private View buildBatchTab() {
+        String title = s(R.string.tab_batch);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
-        root.addView(header(s(R.string.tab_batch), s(R.string.batch_sub)));
-
         ScrollView sc = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(s(R.string.tab_batch), s(R.string.batch_sub)));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int p = Fmt.dp(this, 18);
@@ -591,7 +869,8 @@ public class MainActivity extends Activity {
         bStatus.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 10), Fmt.dp(this, 4), 0);
         body.addView(bStatus);
 
-        Button apply = new Button(this);
+        final Button apply = new Button(this);
+        bApply = apply;
         apply.setAllCaps(false);
         apply.setTextSize(16);
         apply.setText(s(R.string.apply_selected));
@@ -599,14 +878,23 @@ public class MainActivity extends Activity {
         apply.setBackground(Fmt.round(Fmt.PRIMARY, 14, this));
         apply.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
         apply.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { runBatch(); }
+            public void onClick(View v) {
+                if (bRunning) { bCancel.set(true); apply.setEnabled(false); return; }
+                runBatch();
+            }
         });
         LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         ap.topMargin = Fmt.dp(this, 12);
         body.addView(apply, ap);
 
-        sc.addView(body);
-        root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(body);
+        sc.addView(page);
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(sc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout bar = compactBar(title);
+        frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52), Gravity.TOP));
+        attachCollapse(sc, bar);
+        root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         bResultCard = new LinearLayout(this);
         bResultCard.setOrientation(LinearLayout.VERTICAL);
@@ -676,6 +964,9 @@ public class MainActivity extends Activity {
             return;
         }
         bStatus.setText(s(R.string.batch_working));
+        bRunning = true;
+        bCancel.set(false);
+        bApply.setText(s(R.string.batch_stop));
         final List<String> paths = new ArrayList<String>(selected);
         new Thread(new Runnable() {
             public void run() {
@@ -685,10 +976,13 @@ public class MainActivity extends Activity {
                             public void run() { bStatus.setText(getString(R.string.working_file, done, total, name)); }
                         });
                     }
-                });
+                }, bCancel);
                 runOnUiThread(new Runnable() {
                     public void run() {
-                        bStatus.setText(getString(R.string.batch_done_status, s.ok, s.results.size()));
+                        bRunning = false;
+                        bApply.setEnabled(true);
+                        bApply.setText(s(R.string.apply_selected));
+                        bStatus.setText(s.stopped ? getString(R.string.batch_stopped, s.results.size(), s.results.size() + s.skipped) : getString(R.string.batch_done_status, s.ok, s.results.size()));
                         showBatchSummary(s);
                         clearSelection();
                         load();
@@ -726,12 +1020,14 @@ public class MainActivity extends Activity {
     // ------------------------------------------------------------ settings tab
 
     private View buildSettingsTab() {
+        String title = s(R.string.tab_settings);
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Fmt.BG);
-        root.addView(header(s(R.string.tab_settings), s(R.string.settings_sub)));
-
         ScrollView sc = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(s(R.string.tab_settings), s(R.string.settings_sub)));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int p = Fmt.dp(this, 18);
@@ -898,8 +1194,14 @@ public class MainActivity extends Activity {
         note.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), 0);
         body.addView(note);
 
-        sc.addView(body);
-        root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        page.addView(body);
+        sc.addView(page);
+        FrameLayout frame = new FrameLayout(this);
+        frame.addView(sc, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        FrameLayout bar = compactBar(title);
+        frame.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52), Gravity.TOP));
+        attachCollapse(sc, bar);
+        root.addView(frame, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         refreshExclusions();
         return root;
     }
@@ -1177,16 +1479,34 @@ public class MainActivity extends Activity {
                 return (x == null ? "" : x).compareToIgnoreCase(y == null ? "" : y);
             }
         });
+        if (!"songs".equals(browseMode)) {
+            if (openGroup != null) {
+                for (int i = shown.size() - 1; i >= 0; i--) {
+                    if (!openGroup.equals(groupKey(shown.get(i)))) shown.remove(i);
+                }
+            }
+            buildGroups();
+        } else {
+            openGroup = null;
+            groups.clear();
+        }
         chipCount("all", all.size());
         chipCount("cover", noCover);
         chipCount("title", noTitle);
         chipCount("artist", noArtist);
         adapter.notifyDataSetChanged();
-        count.setText(all.isEmpty() ? "" : (shown.size() == all.size()
-                ? getString(R.string.file_count, all.size())
-                : getString(R.string.file_count_filtered, all.size(), shown.size())));
-        emptyBox.setVisibility(shown.isEmpty() ? View.VISIBLE : View.GONE);
-        list.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+        int visible = grouping() ? groups.size() : shown.size();
+        if (openGroup != null) {
+            count.setText(groupTitle(openGroup, null));
+        } else {
+            count.setText(all.isEmpty() ? "" : (shown.size() == all.size()
+                    ? getString(R.string.file_count, all.size())
+                    : getString(R.string.file_count_filtered, all.size(), shown.size())));
+        }
+        emptyBox.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
+        list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);
+        if (groupBack != null) groupBack.setVisibility(openGroup == null ? View.GONE : View.VISIBLE);
+        if (selBtn != null) selBtn.setVisibility(grouping() ? View.GONE : View.VISIBLE);
         refreshSelection();
     }
 

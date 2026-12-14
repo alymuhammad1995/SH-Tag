@@ -74,6 +74,21 @@ final class Fmt {
         return g;
     }
 
+    /** Row background of a grouped card: the card ends at the last row instead of filling the screen. */
+    static GradientDrawable rowCard(Context c, int pos, int count) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(CARD);
+        float r = dp(c, 12);
+        if (count <= 1) {
+            g.setCornerRadius(r);
+        } else if (pos == 0) {
+            g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+        } else if (pos == count - 1) {
+            g.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+        }
+        return g;
+    }
+
     static GradientDrawable roundStroke(int color, float radiusDp, int strokeColor, float strokeDp, Context c) {
         GradientDrawable g = round(color, radiusDp, c);
         g.setStroke(dp(c, strokeDp), strokeColor);

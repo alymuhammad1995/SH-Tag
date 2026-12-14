@@ -27,6 +27,8 @@ final class BatchRunner {
         int ok;
         int failed;
         int unchanged;
+        int skipped;
+        boolean stopped;
     }
 
     interface Progress {
@@ -36,9 +38,19 @@ final class BatchRunner {
     private BatchRunner() {}
 
     static Summary run(Context ctx, List<String> paths, TagData template, Progress p) {
+        return run(ctx, paths, template, p, null);
+    }
+
+    /** Stops before starting the next file when cancel is set; the current file always finishes whole. */
+    static Summary run(Context ctx, List<String> paths, TagData template, Progress p, java.util.concurrent.atomic.AtomicBoolean cancel) {
         Summary sum = new Summary();
         int i = 0;
         for (String path : paths) {
+            if (cancel != null && cancel.get()) {
+                sum.stopped = true;
+                sum.skipped = paths.size() - (i);
+                break;
+            }
             i++;
             ItemResult r = new ItemResult();
             r.path = path;
@@ -46,7 +58,7 @@ final class BatchRunner {
             if (p != null) p.onFile(i, paths.size(), r.name);
             try {
                 File f = new File(path);
-                if (!f.exists()) throw new Exception("الملف مش موجود");
+                if (!f.exists()) throw new Exception(ctx.getString(R.string.file_missing));
                 Uri row = FileIo.rowUri(ctx, path);
                 boolean direct = FileIo.canWriteByPath(path) && row == null;
                 File work = direct ? f : FileIo.copyOut(ctx, path, row);

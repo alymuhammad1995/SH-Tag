@@ -168,4 +168,15 @@
     <string name="write_denied_status">The system did not allow editing this file.</string>
     <string name="image_read_failed">Could not read the image</string>
     <string name="cover_not_found_body">No matching cover found. Check the artist and album, make sure you are online, and try again.</string>
+    <string name="batch_stop">Stop</string>
+    <string name="batch_stopped">Stopped after %1$d of %2$d. The rest were not touched.</string>
+    <string name="mode_songs">Songs</string>
+    <string name="mode_album">Albums</string>
+    <string name="mode_artist">Artists</string>
+    <string name="mode_folder">Folders</string>
+    <string name="unknown_album">Unknown album</string>
+    <string name="group_tracks">%1$d songs</string>
+    <string name="group_albums">%1$d albums</string>
+    <string name="group_track_one">1 song</string>
+    <string name="group_album_one">1 album</string>
 </resources>
