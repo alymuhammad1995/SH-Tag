@@ -239,6 +239,7 @@ public class PlaybackService extends Service {
             requestFocus();
             mp.start();
             PlayerState.playing = true;
+            PlayerState.countPlay(this, PlayerState.path);
             publish();
             handler.post(tick);
         } catch (Throwable t) {

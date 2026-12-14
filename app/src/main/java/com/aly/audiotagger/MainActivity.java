@@ -119,7 +119,9 @@ public class MainActivity extends Activity {
     private String browseMode = "songs";
     private String openGroup;
     private final List<Group> groups = new ArrayList<Group>();
-    private TextView groupBack, selBtn, navTitle, largeTitle;
+    private TextView groupBack, selBtn, navTitle, largeTitle, sortLabel;
+    /** Which view of the library the chips are showing. */
+    private String chipMode = "songs";
     private final java.util.Map<String, TextView> chips = new java.util.HashMap<String, TextView>();
     private int hiddenBySize;
 
@@ -253,9 +255,9 @@ public class MainActivity extends Activity {
         capsule.setCornerRadius(Fmt.dp(this, 32));
         bar.setBackground(capsule);
         bar.setElevation(Fmt.dp(this, 8));
-        String[] labels = {s(R.string.tab_songs), s(R.string.tab_album), s(R.string.tab_artist), s(R.string.tab_playlists), s(R.string.tab_settings)};
-        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_album, R.drawable.ic_tab_artist, R.drawable.ic_tab_playlists, R.drawable.ic_tab_settings};
-        for (int i = 0; i < 5; i++) {
+        String[] labels = {s(R.string.tab_library), s(R.string.tab_player), s(R.string.tab_settings)};
+        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_note, R.drawable.ic_tab_settings};
+        for (int i = 0; i < 3; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -279,7 +281,11 @@ public class MainActivity extends Activity {
             tabIcons[i] = ic;
             tabButtons[i] = label;
             item.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { showTab(idx); }
+                public void onClick(View v) {
+                    // The player is a screen of its own, not a page under the bar.
+                    if (idx == 1) { openPlayer(); return; }
+                    showTab(idx == 2 ? TAB_SETTINGS : TAB_SONGS);
+                }
             });
             Fmt.pressable(item);
             bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -327,14 +333,17 @@ public class MainActivity extends Activity {
         miniCol.addView(miniArtist);
         miniBar.addView(miniCol, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
+        // The white rounded play button from the image, the same shape as the player's.
         miniToggle = new ImageView(this);
-        miniToggle.setImageResource(R.drawable.ic_pause);
-        miniToggle.setColorFilter(Fmt.PRIMARY);
+        miniToggle.setImageResource(R.drawable.ic_pause_solid);
+        miniToggle.setColorFilter(0xFF0A0A0B);
+        miniToggle.setBackground(Fmt.round(0xFFFFFFFF, 12, this));
+        miniToggle.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10));
         miniToggle.setContentDescription(s(R.string.play_pause));
         miniToggle.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { togglePlayPause(); }
         });
-        LinearLayout.LayoutParams mtgp = new LinearLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44));
+        LinearLayout.LayoutParams mtgp = new LinearLayout.LayoutParams(Fmt.dp(this, 42), Fmt.dp(this, 42));
         mtgp.setMarginStart(Fmt.dp(this, 6));
         miniBar.addView(miniToggle, mtgp);
 
@@ -378,17 +387,7 @@ public class MainActivity extends Activity {
         if (idx == TAB_ALBUM) browseMode = "album";
         else if (idx == TAB_ARTIST) browseMode = "artist";
         else if (idx == TAB_SONGS) browseMode = folderMode ? "folder" : "songs";
-        for (int i = 0; i < 5; i++) {
-            boolean on = i == idx;
-            int col = on ? Fmt.PRIMARY : Fmt.MUTED;
-            tabButtons[i].setTextColor(col);
-            tabIcons[i].setColorFilter(col);
-            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
-            pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
-            pill.setCornerRadius(Fmt.dp(this, 14));
-            pill.setColor(on ? (0x1F000000 | (Fmt.PRIMARY & 0xFFFFFF)) : 0x00000000);
-            tabPills[i].setBackground(pill);
-        }
+        showTabTint(tab == TAB_SETTINGS ? 2 : 0);
         content.removeAllViews();
         if (idx == TAB_PLAYLISTS) {
             content.addView(buildPlaylistsTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -1079,7 +1078,7 @@ public class MainActivity extends Activity {
     }
 
     private void showTabTint(int idx) {
-        for (int i = 0; i < 5; i++) {
+        for (int i = 0; i < 3; i++) {
             boolean on = i == idx;
             int col = on ? Fmt.PRIMARY : Fmt.MUTED;
             tabButtons[i].setTextColor(col);
@@ -1120,31 +1119,24 @@ public class MainActivity extends Activity {
         bar.setGravity(Gravity.CENTER_VERTICAL);
         int p = Fmt.dp(this, 16);
         bar.setPadding(p, 0, p, 0);
-        largeTitle = Fmt.text(this, s(titleRes), 34, Fmt.TEXT, true);
+        largeTitle = Fmt.text(this, s(titleRes), 26, Fmt.TEXT, true);
         largeTitle.setSingleLine(true);
         largeTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(largeTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        if (tab == TAB_SONGS) {
-            android.widget.ImageButton folderBtn = new android.widget.ImageButton(this);
-            folderBtn.setImageResource(R.drawable.ic_folder);
-            folderBtn.setColorFilter(folderMode ? Fmt.PRIMARY : Fmt.MUTED);
-            folderBtn.setBackgroundColor(0x00000000);
-            folderBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
-            folderBtn.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) {
-                    folderMode = !folderMode;
-                    openGroup = null;
-                    browseMode = folderMode ? "folder" : "songs";
-                    showTab(TAB_SONGS);
-                }
-            });
-            bar.addView(folderBtn);
-        }
+
+        // The app's own mark, red, right next to the name as the image has it.
+        TextView mark = Fmt.text(this, "\u266b", 15, 0xFFFFFFFF, true);
+        mark.setGravity(Gravity.CENTER);
+        mark.setBackground(Fmt.round(Fmt.ACCENT_RED, 9, this));
+        LinearLayout.LayoutParams mkp = new LinearLayout.LayoutParams(Fmt.dp(this, 28), Fmt.dp(this, 28));
+        mkp.setMarginEnd(Fmt.dp(this, 12));
+        bar.addView(mark, mkp);
+
         android.widget.ImageButton searchBtn = new android.widget.ImageButton(this);
         searchBtn.setImageResource(R.drawable.ic_search);
-        searchBtn.setColorFilter(Fmt.PRIMARY);
-        searchBtn.setBackgroundColor(0x00000000);
-        searchBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        searchBtn.setColorFilter(Fmt.TEXT);
+        searchBtn.setBackground(Fmt.round(Fmt.CARD, 12, this));
+        searchBtn.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12));
         searchBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 if (search == null) return;
@@ -1155,16 +1147,18 @@ public class MainActivity extends Activity {
                 else search.requestFocus();
             }
         });
-        bar.addView(searchBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
-        android.widget.ImageButton sortBtn = new android.widget.ImageButton(this);
-        sortBtn.setImageResource(R.drawable.ic_sort);
-        sortBtn.setColorFilter(Fmt.PRIMARY);
-        sortBtn.setBackgroundColor(0x00000000);
-        sortBtn.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
-        sortBtn.setOnClickListener(new View.OnClickListener() {
-            public void onClick(View v) { pickSort(); }
+        LinearLayout.LayoutParams sbp = new LinearLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44));
+        sbp.setMarginEnd(Fmt.dp(this, 8));
+        bar.addView(searchBtn, sbp);
+        android.widget.ImageButton moreBtn = new android.widget.ImageButton(this);
+        moreBtn.setImageResource(R.drawable.ic_more);
+        moreBtn.setColorFilter(Fmt.TEXT);
+        moreBtn.setBackground(Fmt.round(Fmt.CARD, 12, this));
+        moreBtn.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12));
+        moreBtn.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showLibraryMenu(); }
         });
-        bar.addView(sortBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
+        bar.addView(moreBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44)));
         wrap.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52)));
         navTitle = Fmt.text(this, s(R.string.app_name), 17, Fmt.TEXT, true);
         navTitle.setAlpha(0f);
@@ -1407,20 +1401,26 @@ public class MainActivity extends Activity {
 
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
-        chipRow.setBackground(Fmt.round(Fmt.SOFT, 9, this));
-        chipRow.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2));
-        String[][] chipDefs = {{"all", "filter_all"}, {"cover", "filter_no_cover"}, {"title", "filter_no_title"}, {"artist", "filter_no_artist"}};
-        for (final String[] cd : chipDefs) {
-            TextView chip = Fmt.text(this, "", 13, Fmt.MUTED, false);
-            chip.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 7), Fmt.dp(this, 4), Fmt.dp(this, 7));
+        chipRow.setBackground(null);
+        chipRow.setPadding(0, 0, 0, 0);
+        // The five views of the library, exactly as the design has them.
+        String[] chipModes = {"songs", "folder", "playlists", "favourites", "top"};
+        int[] chipLabels = {R.string.tab_songs, R.string.tab_folders, R.string.tab_playlists,
+                R.string.tab_favourites, R.string.tab_top};
+        for (int i = 0; i < chipModes.length; i++) {
+            final String mode = chipModes[i];
+            TextView chip = Fmt.text(this, s(chipLabels[i]), 13, Fmt.MUTED, false);
+            chip.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 9), Fmt.dp(this, 6), Fmt.dp(this, 9));
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
             chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            chip.setTag(mode);
             chip.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { quickFilter = cd[0]; filter(search == null ? "" : search.getText().toString()); }
+                public void onClick(View v) { pickChip(mode); }
             });
-            chips.put(cd[0], chip);
+            chips.put(mode, chip);
             LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            clp.setMarginStart(i == 0 ? 0 : Fmt.dp(this, 6));
             chipRow.addView(chip, clp);
         }
         LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -1449,6 +1449,13 @@ public class MainActivity extends Activity {
         count.setEllipsize(android.text.TextUtils.TruncateAt.END);
         count.setPadding(Fmt.dp(this, 8), 0, 0, 0);
         countRow.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sortLabel = Fmt.text(this, "", 13, Fmt.MUTED, false);
+        sortLabel.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 6), 0, Fmt.dp(this, 6));
+        sortLabel.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { pickSort(); }
+        });
+        Fmt.pressable(sortLabel);
+        countRow.addView(sortLabel);
         selBtn = Fmt.text(this, s(R.string.select_all), 13, Fmt.PRIMARY, true);
         selBtn.setVisibility(View.GONE);
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
@@ -1542,6 +1549,7 @@ public class MainActivity extends Activity {
                 setCollapse(y / (float) Fmt.dp(MainActivity.this, 40));
             }
         });
+        refreshChips();
         refreshSelection();
         return root;
     }
@@ -1550,7 +1558,7 @@ public class MainActivity extends Activity {
     private static final class Row {
         LinearLayout outer, box;
         ImageView thumb;
-        TextView title, sub, tick, chip;
+        TextView title, sub, tick, chip, dur;
         FrameLayout edit;
         View divider;
         AudioRepo.Item item;
@@ -1632,23 +1640,34 @@ public class MainActivity extends Activity {
             tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
             h.box.addView(h.tick, tp);
 
-            h.chip = Fmt.text(MainActivity.this, "", 11, Fmt.MUTED, true);
-            h.chip.setBackground(Fmt.round(Fmt.SOFT, 7, MainActivity.this));
-            h.chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
-                    Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
+            // A lossless file gets the badge the image has; anything else gets nothing, because
+            // a badge on every row stops being information.
+            h.chip = Fmt.text(MainActivity.this, "", 10, 0xFF34C759, true);
+            android.graphics.drawable.GradientDrawable badgeBg = new android.graphics.drawable.GradientDrawable();
+            badgeBg.setColor(0x00000000);
+            badgeBg.setCornerRadius(Fmt.dp(MainActivity.this, 6));
+            badgeBg.setStroke(1, 0xFF34C759);
+            h.chip.setBackground(badgeBg);
+            h.chip.setPadding(Fmt.dp(MainActivity.this, 6), Fmt.dp(MainActivity.this, 2),
+                    Fmt.dp(MainActivity.this, 6), Fmt.dp(MainActivity.this, 2));
             h.box.addView(h.chip);
+
+            h.dur = Fmt.text(MainActivity.this, "", 12, Fmt.MUTED, false);
+            h.dur.setPadding(Fmt.dp(MainActivity.this, 8), 0, Fmt.dp(MainActivity.this, 8), 0);
+            h.box.addView(h.dur);
 
             // The row body plays, so the way into the editor is its own visible button rather
             // than the small chevron that used to sit at the end of the row.
             h.edit = new FrameLayout(MainActivity.this);
             h.edit.setBackground(Fmt.round(Fmt.SOFT, 9, MainActivity.this));
             h.edit.setContentDescription(s(R.string.editor_title));
-            ImageView pencil = new ImageView(MainActivity.this);
-            pencil.setImageResource(R.drawable.ic_edit);
-            pencil.setColorFilter(Fmt.MUTED);
-            h.edit.addView(pencil, new FrameLayout.LayoutParams(Fmt.dp(MainActivity.this, 16), Fmt.dp(MainActivity.this, 16), Gravity.CENTER));
+            ImageView dots = new ImageView(MainActivity.this);
+            dots.setImageResource(R.drawable.ic_more);
+            dots.setColorFilter(Fmt.MUTED);
+            h.edit.addView(dots, new FrameLayout.LayoutParams(Fmt.dp(MainActivity.this, 16), Fmt.dp(MainActivity.this, 16), Gravity.CENTER));
+            h.edit.setContentDescription(s(R.string.row_edit));
             h.edit.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { openEditor(h.item); }
+                public void onClick(View v) { showRowMenu(h.item); }
             });
             LinearLayout.LayoutParams ebp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 36), Fmt.dp(MainActivity.this, 36));
             ebp.setMarginStart(Fmt.dp(MainActivity.this, 8));
@@ -1675,7 +1694,10 @@ public class MainActivity extends Activity {
             String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
             if (it.album.length() > 0) sub += " \u2022 " + it.album;
             h.sub.setText(sub);
+            boolean lossless = "flac".equals(it.ext()) || "wav".equals(it.ext()) || "aiff".equals(it.ext());
             h.chip.setText(it.ext().toUpperCase(Locale.ROOT));
+            h.chip.setVisibility(lossless ? View.VISIBLE : View.GONE);
+            h.dur.setText(it.duration > 0 ? fmtDuration(it.duration) : "");
 
             boolean sel = Nav.tapSelects(selecting, !selected.isEmpty());
             h.tick.setVisibility(selected.contains(it.path) ? View.VISIBLE : View.GONE);
@@ -1808,7 +1830,7 @@ public class MainActivity extends Activity {
             miniTitle.setText(PlayerState.title);
             miniArtist.setText(PlayerState.artist == null || PlayerState.artist.length() == 0
                     ? s(R.string.unknown_artist) : PlayerState.artist);
-            miniToggle.setImageResource(PlayerState.playing ? R.drawable.ic_pause : R.drawable.ic_play);
+            miniToggle.setImageResource(PlayerState.playing ? R.drawable.ic_pause_solid : R.drawable.ic_play_solid);
             loadMiniCover(PlayerState.path, PlayerState.hasCover);
         }
         if (adapter != null) adapter.notifyDataSetChanged();
@@ -1878,6 +1900,133 @@ public class MainActivity extends Activity {
             selBtn.setText(s(all ? R.string.deselect_all : R.string.select_all));
         }
         if (adapter != null) adapter.notifyDataSetChanged();
+    }
+
+    /** One of the five library views; playlists is its own screen, the rest filter this list. */
+    private void pickChip(String mode) {
+        if ("playlists".equals(mode)) {
+            showTab(TAB_PLAYLISTS);
+            return;
+        }
+        chipMode = mode;
+        if ("folder".equals(mode)) {
+            browseMode = "folder";
+            openGroup = null;
+        } else {
+            browseMode = "songs";
+            openGroup = null;
+        }
+        folderMode = "folder".equals(mode);
+        refreshChips();
+        filter(search == null ? "" : search.getText().toString());
+    }
+
+    private void refreshChips() {
+        for (java.util.Map.Entry<String, TextView> e : chips.entrySet()) {
+            boolean on = e.getKey().equals(chipMode) && !"playlists".equals(e.getKey());
+            TextView chip = e.getValue();
+            chip.setTextColor(on ? 0xFFFFFFFF : Fmt.MUTED);
+            chip.setBackground(Fmt.round(on ? Fmt.ACCENT_RED : Fmt.CARD, 16, this));
+        }
+        if (sortLabel != null) sortLabel.setText(getString(R.string.sort_prefix, sortName()));
+    }
+
+    private String sortName() {
+        String o = Prefs.sortOrder(this);
+        if ("artist".equals(o)) return s(R.string.sort_artist);
+        if ("album".equals(o)) return s(R.string.sort_album);
+        if ("modified".equals(o)) return s(R.string.sort_date);
+        if ("duration".equals(o)) return s(R.string.sort_duration);
+        return s(R.string.sort_title);
+    }
+
+    /** The overflow: sort, the old quick filters, rescan, settings and about. */
+    private void showLibraryMenu() {
+        final Sheet.Handle h = Sheet.open(this, s(R.string.tab_library));
+        TextView sort = Fmt.text(this, s(R.string.sort_by), Fmt.T_SUB, Fmt.PRIMARY, true);
+        sort.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        sort.setMinimumHeight(Fmt.dp(this, 48));
+        sort.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); pickSort(); }
+        });
+        Fmt.pressable(sort);
+        h.add(sort);
+        TextView rescan = Fmt.text(this, s(R.string.rescan), Fmt.T_SUB, Fmt.PRIMARY, true);
+        rescan.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        rescan.setMinimumHeight(Fmt.dp(this, 48));
+        rescan.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                AudioRepo.COVER_CACHE_CLEAR();
+                reload();
+                Toast.makeText(MainActivity.this, s(R.string.rescanned), Toast.LENGTH_SHORT).show();
+            }
+        });
+        Fmt.pressable(rescan);
+        h.add(rescan);
+        TextView settings = Fmt.text(this, s(R.string.tab_settings), Fmt.T_SUB, Fmt.PRIMARY, true);
+        settings.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        settings.setMinimumHeight(Fmt.dp(this, 48));
+        settings.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); showTab(TAB_SETTINGS); }
+        });
+        Fmt.pressable(settings);
+        h.add(settings);
+        h.dialog.show();
+    }
+
+    private static String fmtDuration(long ms) {
+        long total = Math.max(0, ms) / 1000L;
+        return (total / 60L) + ":" + (total % 60L < 10 ? "0" : "") + (total % 60L);
+    }
+
+    /** The row's own menu: what he can do with this one song. */
+    private void showRowMenu(final AudioRepo.Item it) {
+        if (it == null) return;
+        final Sheet.Handle h = Sheet.open(this, it.title);
+        TextView play = rowAction(s(R.string.row_play));
+        play.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                int at = shown.indexOf(it);
+                playItem(at < 0 ? 0 : at);
+            }
+        });
+        h.add(play);
+        TextView edit = rowAction(s(R.string.row_edit));
+        edit.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); openEditor(it); }
+        });
+        h.add(edit);
+        TextView add = rowAction(s(R.string.row_queue));
+        add.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                selected.clear();
+                selected.add(it.path);
+                showAddToPlaylist();
+            }
+        });
+        h.add(add);
+        final boolean fav = PlayerState.isFavourite(this, it.path);
+        TextView heart = rowAction(s(fav ? R.string.row_unfavourite : R.string.row_favourite));
+        heart.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                PlayerState.toggleFavourite(MainActivity.this, it.path);
+                filter(search == null ? "" : search.getText().toString());
+            }
+        });
+        h.add(heart);
+        h.dialog.show();
+    }
+
+    private TextView rowAction(String label) {
+        TextView t = Fmt.text(this, label, Fmt.T_SUB, Fmt.PRIMARY, true);
+        t.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        t.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(t);
+        return t;
     }
 
     /** The songs a select-all would touch: exactly what is on screen right now. */
@@ -3540,10 +3689,28 @@ public class MainActivity extends Activity {
                 if ("artist".equals(o)) { x = a.artist; y = b.artist; }
                 else if ("album".equals(o)) { x = a.album; y = b.album; }
                 else if ("modified".equals(o)) { x = a.path; y = b.path; }
+                else if ("duration".equals(o)) {
+                    return Long.valueOf(a.duration).compareTo(Long.valueOf(b.duration));
+                }
                 else { x = a.title; y = b.title; }
                 return (x == null ? "" : x).compareToIgnoreCase(y == null ? "" : y);
             }
         });
+        if ("favourites".equals(chipMode)) {
+            for (int i = shown.size() - 1; i >= 0; i--) {
+                if (!PlayerState.isFavourite(this, shown.get(i).path)) shown.remove(i);
+            }
+        }
+        if ("top".equals(chipMode)) {
+            java.util.Collections.sort(shown, new java.util.Comparator<AudioRepo.Item>() {
+                public int compare(AudioRepo.Item a, AudioRepo.Item b) {
+                    int x = PlayerState.plays(MainActivity.this, a.path);
+                    int y = PlayerState.plays(MainActivity.this, b.path);
+                    if (x != y) return y - x;
+                    return (a.title == null ? "" : a.title).compareToIgnoreCase(b.title == null ? "" : b.title);
+                }
+            });
+        }
         if (!"songs".equals(browseMode)) {
             if (openGroup != null) {
                 for (int i = shown.size() - 1; i >= 0; i--) {
@@ -3623,8 +3790,9 @@ public class MainActivity extends Activity {
     }
 
     private void pickSort() {
-        final String[] keys = {"title", "artist", "album", "modified"};
-        String[] labels = {s(R.string.sort_title), s(R.string.sort_artist), s(R.string.sort_album), s(R.string.sort_modified)};
+        final String[] keys = {"title", "artist", "album", "modified", "duration"};
+        String[] labels = {s(R.string.sort_title), s(R.string.sort_artist), s(R.string.sort_album),
+                s(R.string.sort_date), s(R.string.sort_duration)};
         final Sheet.Handle h = Sheet.open(this, s(R.string.sort_dialog));
         String cur = Prefs.sortOrder(this);
         for (int i = 0; i < keys.length; i++) {
@@ -3635,6 +3803,7 @@ public class MainActivity extends Activity {
                 public void onClick(View v) {
                     Prefs.setSortOrder(MainActivity.this, k);
                     h.dismiss();
+                    refreshChips();
                     filter(search == null ? "" : search.getText().toString());
                 }
             });

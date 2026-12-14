@@ -105,7 +105,6 @@
     <string name="sort_title">الاسم</string>
     <string name="sort_artist">الفنان</string>
     <string name="sort_album">الألبوم</string>
-    <string name="sort_modified">آخر تعديل</string>
     <string name="sort_dialog">ترتيب القائمة</string>
     <string name="empty_none">مفيش ملفات</string>
     <string name="batch_edit">تعديل جماعي</string>
@@ -394,4 +393,20 @@ Almarai — Almarai Project Authors
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
     <string name="timer_short">مؤقت</string>
+    <string name="tab_library">المكتبة</string>
+    <string name="tab_player">المشغل</string>
+    <string name="tab_folders">المجلدات</string>
+    <string name="tab_favourites">المفضلة</string>
+    <string name="tab_top">الأكثر استماعًا</string>
+    <string name="sort_prefix">ترتيب: %1$s</string>
+    <string name="sort_by">الترتيب</string>
+    <string name="sort_date">التاريخ</string>
+    <string name="sort_duration">المدة</string>
+    <string name="rescan">إعادة مسح المكتبة</string>
+    <string name="rescanned">اتعمل مسح جديد للمكتبة.</string>
+    <string name="row_edit">تعديل</string>
+    <string name="row_play">تشغيل</string>
+    <string name="row_queue">ضيف لقائمة التشغيل</string>
+    <string name="row_favourite">ضيف للمفضلة</string>
+    <string name="row_unfavourite">شيل من المفضلة</string>
 </resources>

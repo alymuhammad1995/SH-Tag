@@ -40,6 +40,11 @@ final class AudioRepo {
 
     private static final java.util.Map<String, Boolean> COVER_CACHE = new java.util.concurrent.ConcurrentHashMap<String, Boolean>();
 
+    /** A rescan starts from nothing: every cover flag is read again. */
+    static void COVER_CACHE_CLEAR() {
+        COVER_CACHE.clear();
+    }
+
     static boolean coverKnown(String path, long size) {
         return COVER_CACHE.containsKey(path + ":" + size);
     }

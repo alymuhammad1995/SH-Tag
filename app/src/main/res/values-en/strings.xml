@@ -105,7 +105,6 @@
     <string name="sort_title">Title</string>
     <string name="sort_artist">Artist</string>
     <string name="sort_album">Album</string>
-    <string name="sort_modified">Last modified</string>
     <string name="sort_dialog">Sort list</string>
     <string name="empty_none">No files</string>
     <string name="batch_edit">Batch edit</string>
@@ -354,4 +353,20 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
         <item quantity="other">%1$d minutes</item>
     </plurals>
     <string name="timer_short">Timer</string>
+    <string name="tab_library">Library</string>
+    <string name="tab_player">Player</string>
+    <string name="tab_folders">Folders</string>
+    <string name="tab_favourites">Favourites</string>
+    <string name="tab_top">Most played</string>
+    <string name="sort_prefix">Sort: %1$s</string>
+    <string name="sort_by">Sort by</string>
+    <string name="sort_date">Date added</string>
+    <string name="sort_duration">Duration</string>
+    <string name="rescan">Rescan the library</string>
+    <string name="rescanned">The library was scanned again.</string>
+    <string name="row_edit">Edit</string>
+    <string name="row_play">Play</string>
+    <string name="row_queue">Add to queue</string>
+    <string name="row_favourite">Add to favourites</string>
+    <string name="row_unfavourite">Remove from favourites</string>
 </resources>

@@ -78,6 +78,31 @@ final class PlayerState {
         }
     }
 
+    // ---------------------------------------------------------------- play counts
+
+    private static SharedPreferences countPrefs(Context c) {
+        return c.getSharedPreferences("play_counts", Context.MODE_PRIVATE);
+    }
+
+    /** One more play for this file; the most-played list is built from these. */
+    static void countPlay(Context c, String filePath) {
+        if (filePath == null || filePath.length() == 0) return;
+        try {
+            SharedPreferences p = countPrefs(c);
+            p.edit().putInt(filePath, p.getInt(filePath, 0) + 1).apply();
+        } catch (Throwable ignored) {
+        }
+    }
+
+    static int plays(Context c, String filePath) {
+        if (filePath == null || filePath.length() == 0) return 0;
+        try {
+            return countPrefs(c).getInt(filePath, 0);
+        } catch (Throwable t) {
+            return 0;
+        }
+    }
+
     // ---------------------------------------------------------------- favourites
 
     private static SharedPreferences favPrefs(Context c) {
