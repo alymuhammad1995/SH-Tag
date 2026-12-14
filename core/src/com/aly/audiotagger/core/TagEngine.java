@@ -119,6 +119,8 @@ public final class TagEngine {
      * touched, so every other tag in the file is left exactly as it was.
      */
     public static Result write(File file, TagData want) throws Exception {
+        boolean mp4 = file.getName().toLowerCase(java.util.Locale.ROOT).matches(".*\\.(m4a|mp4|m4b)$");
+        java.util.List<byte[]> extras = mp4 ? Mp4Extra.grab(file) : null;
         AudioFile af = AudioFileIO.read(file);
         Tag tag = af.getTagOrCreateAndSetDefault();
         Result r = new Result();
@@ -171,6 +173,7 @@ public final class TagEngine {
         }
 
         AudioFileIO.write(af);
+        if (mp4 && extras != null && !extras.isEmpty()) Mp4Extra.restore(file, extras);
         r.after = read(file);
         return r;
     }

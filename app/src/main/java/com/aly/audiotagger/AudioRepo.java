@@ -112,6 +112,12 @@ final class AudioRepo {
                 if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
                 if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";
                 if (it.album == null || it.album.equals("<unknown>")) it.album = "";
+                if (!new java.io.File(it.path).exists()) {
+                    // the file is gone; drop the stale media-database row so it stops showing up
+                    try { ctx.getContentResolver().delete(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                            MediaStore.Audio.Media._ID + "=?", new String[]{String.valueOf(it.id)}); } catch (Throwable ignored) {}
+                    continue;
+                }
                 it.hasCover = realHasCover(it.path, it.size);
                 out.add(it);
             }

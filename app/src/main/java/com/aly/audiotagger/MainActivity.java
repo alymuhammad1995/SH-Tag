@@ -466,6 +466,7 @@ public class MainActivity extends Activity {
     }
 
     private void clearSelection() {
+        if (bResultCard != null) bResultCard.setVisibility(View.GONE);
         selecting = false;
         selected.clear();
         refreshSelection();
