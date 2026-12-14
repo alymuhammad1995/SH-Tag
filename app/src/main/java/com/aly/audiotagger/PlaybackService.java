@@ -33,7 +33,8 @@ public class PlaybackService extends Service {
     static final String CMD = "cmd";
     static final int CMD_PLAY = 1, CMD_TOGGLE = 2, CMD_NEXT = 3, CMD_PREV = 4,
             CMD_SEEK = 5, CMD_VOLUME = 6, CMD_SHUFFLE = 7, CMD_REPEAT = 8, CMD_STOP = 9,
-            CMD_PAUSE = 10, CMD_PLAY_INDEX = 11, CMD_SPEED = 12, CMD_EQ = 13, CMD_BASS = 14;
+            CMD_PAUSE = 10, CMD_PLAY_INDEX = 11, CMD_SPEED = 12, CMD_EQ = 13, CMD_BASS = 14,
+            CMD_RESTORE = 15;
     static final String EXTRA_QUEUE = "queue";
     static final String EXTRA_TITLES = "titles";
     static final String EXTRA_ARTISTS = "artists";
@@ -166,6 +167,9 @@ public class PlaybackService extends Service {
                 applyEqualizer();
                 publish();
                 break;
+            case CMD_RESTORE:
+                restore();
+                break;
             case CMD_STOP:
                 stopPlayback();
                 break;
@@ -189,6 +193,37 @@ public class PlaybackService extends Service {
     }
 
     // ------------------------------------------------------------------ commands
+
+    /**
+     * The track he stopped on, loaded and paused at the second he left it, so the player
+     * opens where it was. Nothing plays until he presses play.
+     */
+    private void restore() {
+        if (mp != null || !PlayerState.hasTrack()) return;
+        final String path = PlayerState.path;
+        final int at = Math.max(0, PlayerState.positionMs);
+        queue.clear();
+        queue.add(path);
+        titles.clear();
+        titles.add(PlayerState.title);
+        artists.clear();
+        artists.add(PlayerState.artist);
+        index = 0;
+        io.execute(new Runnable() {
+            public void run() {
+                final boolean ok = load(path);
+                handler.post(new Runnable() {
+                    public void run() {
+                        if (!ok) return;
+                        try { mp.seekTo(at); } catch (Throwable ignored) {}
+                        PlayerState.playing = false;
+                        PlayerState.positionMs = at;
+                        publish();
+                    }
+                });
+            }
+        });
+    }
 
     private void playAt(int at) {
         if (at < 0 || at >= queue.size()) return;
@@ -662,6 +697,13 @@ public class PlaybackService extends Service {
     }
 
     // ------------------------------------------------------------------ entry points
+
+    /** Loads the last track again without playing it. */
+    static void restore(Context c) {
+        Intent i = new Intent(c, PlaybackService.class);
+        i.putExtra(CMD, CMD_RESTORE);
+        start(c, i);
+    }
 
     static void send(Context c, int cmd, int value) {
         Intent i = new Intent(c, PlaybackService.class);

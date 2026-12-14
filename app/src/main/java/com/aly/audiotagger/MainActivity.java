@@ -74,6 +74,7 @@ public class MainActivity extends Activity {
     private int hiddenSounds;
     private int hiddenShort;
     private LinearLayout permCard, selectionBar;
+    private TextView deviceFolders;
     private TextView permTitle, permBody, selCount;
     private Button permButton;
     private final List<AudioRepo.Item> all = new ArrayList<AudioRepo.Item>();
@@ -1472,6 +1473,17 @@ public class MainActivity extends Activity {
         crp.topMargin = Fmt.dp(this, 8);
         body.addView(countRow, crp);
 
+        // Folders the phone never indexed are only reachable through its own browser, so the
+        // folders view offers it before the indexed ones.
+        deviceFolders = Fmt.text(this, s(R.string.browse_device_folders), 13, Fmt.PRIMARY, true);
+        deviceFolders.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 10), Fmt.dp(this, 4), Fmt.dp(this, 10));
+        deviceFolders.setMinimumHeight(Fmt.dp(this, 44));
+        deviceFolders.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { FolderDialog.showForPlay(MainActivity.this); }
+        });
+        Fmt.pressable(deviceFolders);
+        body.addView(deviceFolders);
+
         emptyBox = new LinearLayout(this);
         emptyBox.setOrientation(LinearLayout.VERTICAL);
         emptyBox.setGravity(Gravity.CENTER);
@@ -1929,6 +1941,10 @@ public class MainActivity extends Activity {
             chip.setBackground(Fmt.round(on ? Fmt.ACCENT_RED : Fmt.CARD, 16, this));
         }
         if (sortLabel != null) sortLabel.setText(getString(R.string.sort_prefix, sortName()));
+        if (deviceFolders != null) {
+            deviceFolders.setVisibility("folder".equals(chipMode) && openGroup == null
+                    ? View.VISIBLE : View.GONE);
+        }
     }
 
     private String sortName() {

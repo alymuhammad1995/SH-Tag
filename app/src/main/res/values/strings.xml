@@ -415,4 +415,7 @@ Almarai — Almarai Project Authors
     <string name="bass_boost">تقوية الباس</string>
     <string name="sec_sound">الصوت</string>
     <string name="eq_unavailable">المعادل مش متاح على الجهاز ده.</string>
+    <string name="browse_device_folders">تصفح مجلدات الجهاز</string>
+    <string name="rename_preview_title">إعادة تسمية الملف</string>
+    <string name="rename_apply">غيّر الاسم</string>
 </resources>

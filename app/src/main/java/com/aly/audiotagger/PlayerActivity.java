@@ -38,8 +38,11 @@ public class PlayerActivity extends Activity {
     private TextView title, artist, posText, durText, repeatOne, badgeFormat, badgeDetail;
     private LinearLayout badge;
     private SeekBar progress, volume;
-    private LinearLayout lyricsPanel;
+    private LinearLayout lyricsPanel, lyricsList;
     private TextView lyricsText;
+    private ScrollView lyricsScroll;
+    private final java.util.List<Long> lyricTimes = new java.util.ArrayList<Long>();
+    private int lyricAt = -1;
     private boolean dragging, lyricsOpen;
     private String shownCoverPath = "";
     private int artSide, glowColor;
@@ -86,6 +89,8 @@ public class PlayerActivity extends Activity {
         } catch (Throwable ignored) {
         }
         refresh();
+        // Nothing loaded yet in this process: bring the last track back, paused where he left it.
+        if (PlayerState.hasTrack()) PlaybackService.restore(this);
         ui.removeCallbacks(tick);
         ui.post(tick);
     }
@@ -383,13 +388,16 @@ public class PlayerActivity extends Activity {
         TextView lh = Fmt.text(this, s(R.string.lyrics), 15, 0xFFFFFFFF, true);
         lh.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
         lyricsPanel.addView(lh);
-        ScrollView sc = new ScrollView(this);
+        lyricsScroll = new ScrollView(this);
+        lyricsList = new LinearLayout(this);
+        lyricsList.setOrientation(LinearLayout.VERTICAL);
+        lyricsList.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
         lyricsText = Fmt.text(this, "", 16, 0xFFFFFFFF, false);
         lyricsText.setLineSpacing(Fmt.dp(this, 5), 1f);
         lyricsText.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
-        lyricsText.setPadding(0, Fmt.dp(this, 10), 0, 0);
-        sc.addView(lyricsText);
-        lyricsPanel.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        lyricsList.addView(lyricsText);
+        lyricsScroll.addView(lyricsList);
+        lyricsPanel.addView(lyricsScroll, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         TextView closeLyrics = Fmt.text(this, s(R.string.done), 15, 0xFFFFFFFF, true);
         closeLyrics.setGravity(Gravity.CENTER);
         closeLyrics.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 4));
@@ -497,6 +505,7 @@ public class PlayerActivity extends Activity {
         progress.setProgress((int) (1000L * pos / dur));
         posText.setText(fmt(pos));
         durText.setText(fmt(PlayerState.durationMs));
+        followLyrics(pos);
     }
 
     /** The cover, the glow colour and the quality badge, all off the main thread. */
@@ -746,6 +755,105 @@ public class PlayerActivity extends Activity {
         return slash < 0 ? String.valueOf(path) : path.substring(slash + 1);
     }
 
+    /**
+     * Timed lyrics when the file carries them ([mm:ss.xx] at the start of a line): every line
+     * gets its own row so the one being sung can light up and the panel can follow it. Plain
+     * lyrics stay one block of text, because pretending they are timed would be a lie.
+     */
+    private void renderLyrics(String raw) {
+        lyricsList.removeAllViews();
+        lyricTimes.clear();
+        lyricAt = -1;
+        if (raw == null || raw.trim().length() == 0) {
+            lyricsText.setVisibility(View.VISIBLE);
+            lyricsText.setText(s(R.string.no_lyrics));
+            lyricsText.setTextColor(0x99FFFFFF);
+            Fonts.apply(lyricsText);
+            lyricsList.addView(lyricsText);
+            return;
+        }
+        java.util.regex.Matcher probe = java.util.regex.Pattern
+                .compile("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]").matcher(raw);
+        if (!probe.find()) {
+            lyricsText.setVisibility(View.VISIBLE);
+            lyricsText.setText(raw);
+            lyricsText.setTextColor(0xFFFFFFFF);
+            Fonts.apply(lyricsText);
+            lyricsList.addView(lyricsText);
+            return;
+        }
+        lyricsText.setVisibility(View.GONE);
+        java.util.regex.Matcher m = java.util.regex.Pattern
+                .compile("\\[(\\d{1,2}):(\\d{2})(?:[.:](\\d{1,3}))?\\]").matcher("");
+        int start = 0;
+        for (String line : raw.split("\n")) {
+            m.reset(line);
+            long at = -1;
+            int last = 0;
+            StringBuilder words = new StringBuilder();
+            while (m.find()) {
+                if (at < 0) {
+                    int min = Integer.parseInt(m.group(1));
+                    int sec = Integer.parseInt(m.group(2));
+                    int ms = 0;
+                    if (m.group(3) != null) {
+                        String frac = m.group(3);
+                        ms = Integer.parseInt(frac.length() == 1 ? frac + "00" : frac.length() == 2 ? frac + "0" : frac);
+                    }
+                    at = (min * 60L + sec) * 1000L + ms;
+                }
+                words.append(line, last, m.start());
+                last = m.end();
+            }
+            words.append(line.substring(last));
+            String text = words.toString().trim();
+            if (at < 0 || text.length() == 0) continue;
+            TextView row = Fmt.text(this, text, 16, 0x99FFFFFF, false);
+            row.setLineSpacing(Fmt.dp(this, 5), 1f);
+            row.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
+            row.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 6));
+            lyricsList.addView(row);
+            lyricTimes.add(Long.valueOf(at));
+            start++;
+        }
+        if (lyricTimes.isEmpty()) {
+            lyricsText.setVisibility(View.VISIBLE);
+            lyricsText.setText(raw);
+            Fonts.apply(lyricsText);
+            lyricsList.addView(lyricsText);
+        }
+        followLyrics(PlayerState.positionMs);
+    }
+
+    /** Lights the line being sung and keeps it in the middle of the panel. */
+    private void followLyrics(int positionMs) {
+        if (!lyricsOpen || lyricTimes.isEmpty()) return;
+        int at = -1;
+        for (int i = 0; i < lyricTimes.size(); i++) {
+            if (lyricTimes.get(i).longValue() <= positionMs + 200) at = i;
+            else break;
+        }
+        if (at == lyricAt) return;
+        lyricAt = at;
+        for (int i = 0; i < lyricsList.getChildCount(); i++) {
+            View v = lyricsList.getChildAt(i);
+            if (!(v instanceof TextView) || v == lyricsText) continue;
+            TextView tv = (TextView) v;
+            boolean on = i == at;
+            tv.setTextColor(on ? 0xFFFFFFFF : 0x99FFFFFF);
+            tv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, on ? 18f : 16f);
+            Fonts.apply(tv, tv.getText(), 0);
+        }
+        if (at >= 0 && at < lyricsList.getChildCount()) {
+            final View target = lyricsList.getChildAt(at);
+            lyricsScroll.post(new Runnable() {
+                public void run() {
+                    lyricsScroll.smoothScrollTo(0, Math.max(0, target.getTop() - lyricsScroll.getHeight() / 3));
+                }
+            });
+        }
+    }
+
     private void toggleLyrics() {
         if (lyricsOpen) {
             lyricsOpen = false;
@@ -769,9 +877,7 @@ public class PlayerActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     public void run() {
                         if (!path.equals(PlayerState.path)) return;
-                        lyricsText.setText(words == null || words.trim().length() == 0
-                                ? s(R.string.no_lyrics) : words);
-                        Fonts.apply(lyricsText);
+                        renderLyrics(words);
                     }
                 });
             }

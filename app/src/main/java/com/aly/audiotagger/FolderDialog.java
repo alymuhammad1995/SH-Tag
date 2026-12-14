@@ -18,20 +18,30 @@ import java.util.List;
 final class FolderDialog {
 
     private final Activity act;
+    private final boolean play;
+    private final java.util.List<File> audio = new ArrayList<File>();
     private File dir;
     private Sheet.Handle sheet;
     private TextView where;
     private LinearLayout list;
 
-    private FolderDialog(Activity a, File start) {
+    private FolderDialog(Activity a, File start, boolean play) {
         act = a;
         dir = start;
+        this.play = play;
     }
 
     static void show(Activity a) {
         File start = android.os.Environment.getExternalStorageDirectory();
         if (start == null || !start.exists()) start = new File("/storage/emulated/0");
-        new FolderDialog(a, start).open();
+        new FolderDialog(a, start, false).open();
+    }
+
+    /** The same browser, but a tap plays the file: folders the phone never indexed, played. */
+    static void showForPlay(Activity a) {
+        File start = android.os.Environment.getExternalStorageDirectory();
+        if (start == null || !start.exists()) start = new File("/storage/emulated/0");
+        new FolderDialog(a, start, true).open();
     }
 
     private void open() {
@@ -68,6 +78,8 @@ final class FolderDialog {
                 if (f.isDirectory() || AudioRepo.isSupported(ext(f))) items.add(f);
             }
         }
+        audio.clear();
+        for (File f : items) if (!f.isDirectory()) audio.add(f);
         boolean first = true;
         if (dir.getParentFile() != null) {
             addRow(dir.getParentFile(), "..", true, true);
@@ -104,6 +116,20 @@ final class FolderDialog {
                 if (isDir) {
                     dir = f;
                     scan();
+                } else if (play) {
+                    sheet.dismiss();
+                    java.util.List<String> paths = new java.util.ArrayList<String>();
+                    java.util.List<String> titles = new java.util.ArrayList<String>();
+                    java.util.List<String> artists = new java.util.ArrayList<String>();
+                    int at = 0;
+                    for (File a : audio) {
+                        paths.add(a.getAbsolutePath());
+                        titles.add(a.getName());
+                        artists.add("");
+                        if (a.getAbsolutePath().equals(f.getAbsolutePath())) at = paths.size() - 1;
+                    }
+                    PlaybackService.play(act, paths, titles, artists, at);
+                    act.startActivity(new Intent(act, PlayerActivity.class));
                 } else {
                     sheet.dismiss();
                     Intent i = new Intent(act, EditorActivity.class);

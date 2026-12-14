@@ -1149,6 +1149,30 @@ public class EditorActivity extends Activity {
         if (dst.getAbsolutePath().equals(path)) return;
         int n = 2;
         while (dst.exists()) { dst = new File(src.getParentFile(), base + " (" + n + ")" + ext); n++; }
+        // Nothing is renamed until he has seen the name it would become.
+        final File target = dst;
+        final Sheet.Handle h = Sheet.open(this, s(R.string.rename_preview_title));
+        TextView from = Fmt.text(this, src.getName(), Fmt.T_FOOT, Fmt.MUTED, false);
+        from.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 6));
+        h.body.addView(from);
+        TextView to = Fmt.text(this, target.getName(), Fmt.T_SUB, Fmt.TEXT, true);
+        to.setPadding(0, 0, 0, Fmt.dp(this, 12));
+        h.body.addView(to);
+        h.body.addView(Sheet.action(this, s(R.string.rename_apply), true, new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                doRename(target);
+            }
+        }));
+        h.body.addView(Sheet.action(this, s(R.string.cancel), false, new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); }
+        }));
+        h.dialog.show();
+    }
+
+    private void doRename(File dst) {
+        File src = new File(path);
+        String ext = path.substring(path.lastIndexOf('.'));
         final String oldPath = path;
         try {
             if (!src.renameTo(dst)) throw new Exception();

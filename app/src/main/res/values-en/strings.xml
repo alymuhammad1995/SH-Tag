@@ -375,4 +375,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="bass_boost">Bass boost</string>
     <string name="sec_sound">Sound</string>
     <string name="eq_unavailable">This device has no equalizer.</string>
+    <string name="browse_device_folders">Browse the device folders</string>
+    <string name="rename_preview_title">Rename the file</string>
+    <string name="rename_apply">Rename</string>
 </resources>
