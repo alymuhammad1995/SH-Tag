@@ -10,7 +10,9 @@ cd "$(dirname "$0")"
 rm -rf build/out build/res build/gen build/classes build/dex
 mkdir -p build/res build/gen build/classes build/dex build/out
 
-echo "== aapt2 compile"
+VERSION_NAME=$(grep -m1 'android:versionName' app/src/main/AndroidManifest.xml | sed 's/.*versionName="\([^"]*\)".*/\1/')
+VERSION_CODE=$(grep -m1 'android:versionCode' app/src/main/AndroidManifest.xml | sed 's/.*versionCode="\([^"]*\)".*/\1/')
+echo "== aapt2 compile (version $VERSION_NAME, code $VERSION_CODE)"
 $BT/aapt2 compile --dir app/src/main/res -o build/res/resources.zip
 
 echo "== aapt2 link"
@@ -18,7 +20,7 @@ $BT/aapt2 link -o build/out/base.apk -I "$JAR" \
   --manifest app/src/main/AndroidManifest.xml --java build/gen \
   -A app/src/main/assets \
   --min-sdk-version 24 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0 \
+  --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   build/res/resources.zip
 
 echo "== javac"
