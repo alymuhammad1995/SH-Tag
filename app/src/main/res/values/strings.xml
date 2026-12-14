@@ -258,4 +258,23 @@
     <string name="undo_loading">بقرأ النسخ…</string>
     <string name="undo_changes">هيتغير: %1$s</string>
     <string name="undo_no_detail">نفس القيم الحالية</string>
+    <string name="tab_playlists">قوائم</string>
+    <string name="playlists_sub">قوائمك، بترتيبك.</string>
+    <string name="new_playlist">قائمة جديدة</string>
+    <string name="playlist_name_hint">اسم القائمة</string>
+    <string name="playlist_exists">في قائمة بالاسم ده بالفعل.</string>
+    <string name="playlist_name_required">اكتب اسم للقائمة.</string>
+    <string name="playlists_empty">مفيش قوائم لسه</string>
+    <string name="add_to_playlist">إضافة إلى قائمة</string>
+    <string name="playlist_rename">تغيير الاسم</string>
+    <string name="playlist_delete">حذف القائمة</string>
+    <string name="playlist_delete_confirm">هتشيل %1$d أغنية من القائمة. الملفات نفسها مش هتتمسح.</string>
+    <string name="playlist_remove_song">إزالة من القائمة</string>
+    <string name="playlist_remove_confirm">تشيل «%1$s» من القائمة؟</string>
+    <string name="move_up">فوق</string>
+    <string name="move_down">تحت</string>
+    <string name="playlist_added">اتضافت %1$d أغنية</string>
+    <string name="delete_word">حذف</string>
+    <string name="playlist_none">مفيش قوائم. اعمل واحدة الأول.</string>
+    <string name="playlist_empty">القائمة فاضية</string>
 </resources>

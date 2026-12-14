@@ -226,4 +226,23 @@
     <string name="undo_loading">Reading the copies…</string>
     <string name="undo_changes">Changes: %1$s</string>
     <string name="undo_no_detail">Same as the current values</string>
+    <string name="tab_playlists">Playlists</string>
+    <string name="playlists_sub">Your playlists, in your order.</string>
+    <string name="new_playlist">New playlist</string>
+    <string name="playlist_name_hint">Playlist name</string>
+    <string name="playlist_exists">A playlist with that name already exists.</string>
+    <string name="playlist_name_required">Give the playlist a name.</string>
+    <string name="playlists_empty">No playlists yet</string>
+    <string name="add_to_playlist">Add to playlist</string>
+    <string name="playlist_rename">Rename</string>
+    <string name="playlist_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">This removes %1$d songs from the list. The files themselves are not deleted.</string>
+    <string name="playlist_remove_song">Remove from list</string>
+    <string name="playlist_remove_confirm">Remove “%1$s” from the list?</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="playlist_added">%1$d songs added</string>
+    <string name="delete_word">Delete</string>
+    <string name="playlist_none">No playlists yet. Create one first.</string>
+    <string name="playlist_empty">This playlist is empty</string>
 </resources>

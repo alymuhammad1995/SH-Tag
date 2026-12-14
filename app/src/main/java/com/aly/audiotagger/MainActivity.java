@@ -39,16 +39,20 @@ import java.util.Set;
 
 public class MainActivity extends Activity {
 
-    private static final int TAB_SONGS = 0, TAB_ALBUM = 1, TAB_ARTIST = 2, TAB_SETTINGS = 3;
+    private static final int TAB_SONGS = 0, TAB_ALBUM = 1, TAB_ARTIST = 2, TAB_PLAYLISTS = 3, TAB_SETTINGS = 4;
     private int tab = TAB_SONGS;
     private int barInset;
-    private final android.widget.ImageView[] tabIcons = new android.widget.ImageView[4];
-    private final android.view.View[] tabPills = new android.view.View[4];
+    private final android.widget.ImageView[] tabIcons = new android.widget.ImageView[5];
+    private final android.view.View[] tabPills = new android.view.View[5];
+    private long playlistId;
+    private String playlistName = "";
+    private long originPlaylistId;
+    private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private int originTab = TAB_SONGS;
 
     private FrameLayout content;
-    private final TextView[] tabButtons = new TextView[4];
+    private final TextView[] tabButtons = new TextView[5];
 
     // songs tab
     private ListView list;
@@ -122,7 +126,18 @@ public class MainActivity extends Activity {
      */
     private void goBack() {
         if (batchOpen) {
-            showTab(originTab);
+            if (originPlaylistId != 0) openPlaylist(originPlaylistId);
+            else showTab(originTab);
+            return;
+        }
+        if (playlistId != 0) {
+            if (selecting) {
+                selecting = false;
+                selected.clear();
+                refreshSelection();
+                return;
+            }
+            showTab(TAB_PLAYLISTS);
             return;
         }
         if (openGroup != null) {
@@ -177,9 +192,9 @@ public class MainActivity extends Activity {
         capsule.setCornerRadius(Fmt.dp(this, 32));
         bar.setBackground(capsule);
         bar.setElevation(Fmt.dp(this, 8));
-        String[] labels = {s(R.string.tab_songs), s(R.string.tab_album), s(R.string.tab_artist), s(R.string.tab_settings)};
-        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_album, R.drawable.ic_tab_artist, R.drawable.ic_tab_settings};
-        for (int i = 0; i < 4; i++) {
+        String[] labels = {s(R.string.tab_songs), s(R.string.tab_album), s(R.string.tab_artist), s(R.string.tab_playlists), s(R.string.tab_settings)};
+        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_album, R.drawable.ic_tab_artist, R.drawable.ic_tab_playlists, R.drawable.ic_tab_settings};
+        for (int i = 0; i < 5; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
             item.setOrientation(LinearLayout.VERTICAL);
@@ -228,10 +243,12 @@ public class MainActivity extends Activity {
         tab = idx;
         batchOpen = false;
         openGroup = null;
+        playlistId = 0;
+        playlistItems.clear();
         if (idx == TAB_ALBUM) browseMode = "album";
         else if (idx == TAB_ARTIST) browseMode = "artist";
         else if (idx == TAB_SONGS) browseMode = folderMode ? "folder" : "songs";
-        for (int i = 0; i < 4; i++) {
+        for (int i = 0; i < 5; i++) {
             boolean on = i == idx;
             int col = on ? Fmt.PRIMARY : Fmt.MUTED;
             tabButtons[i].setTextColor(col);
@@ -243,6 +260,10 @@ public class MainActivity extends Activity {
             tabPills[i].setBackground(pill);
         }
         content.removeAllViews();
+        if (idx == TAB_PLAYLISTS) {
+            content.addView(buildPlaylistsTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            return;
+        }
         if (idx == TAB_SETTINGS) {
             content.addView(buildSettingsTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             refreshExclusions();
@@ -258,6 +279,7 @@ public class MainActivity extends Activity {
         if (selected.isEmpty()) return;
         batchOpen = true;
         originTab = tab;
+        originPlaylistId = playlistId;
         content.removeAllViews();
         content.addView(buildBatchTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         refreshBatchCount();
@@ -279,6 +301,7 @@ public class MainActivity extends Activity {
     }
 
     private int emptyTextRes() {
+        if (playlistId != 0) return R.string.playlist_empty;
         if ("album".equals(browseMode)) return R.string.empty_albums;
         if ("artist".equals(browseMode)) return R.string.empty_artists;
         return R.string.empty_none;
@@ -288,6 +311,447 @@ public class MainActivity extends Activity {
         if ("album".equals(browseMode)) return R.string.tab_album;
         if ("artist".equals(browseMode)) return R.string.tab_artist;
         return R.string.tab_songs;
+    }
+
+
+    // ------------------------------------------------------------ playlists
+
+    private View buildPlaylistsTab() {
+        LinearLayout root = new LinearLayout(this);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(Fmt.BG);
+        root.addView(playlistListBar());
+
+        ScrollView sc = new ScrollView(this);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.addView(header(s(R.string.tab_playlists), s(R.string.playlists_sub)));
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.VERTICAL);
+        body.setPadding(0, 0, 0, Fmt.dp(this, 24));
+
+        java.util.List<Playlists.P> lists = Playlists.all(this);
+        if (lists.isEmpty()) {
+            LinearLayout empty = new LinearLayout(this);
+            empty.setOrientation(LinearLayout.VERTICAL);
+            empty.setGravity(Gravity.CENTER_HORIZONTAL);
+            empty.setPadding(0, Fmt.dp(this, 40), 0, Fmt.dp(this, 24));
+            android.widget.ImageView ic = new android.widget.ImageView(this);
+            ic.setImageResource(R.drawable.ic_tab_playlists);
+            ic.setColorFilter(Fmt.MUTED);
+            empty.addView(ic, new LinearLayout.LayoutParams(Fmt.dp(this, 32), Fmt.dp(this, 32)));
+            TextView none = Fmt.text(this, s(R.string.playlists_empty), 15, Fmt.TEXT, true);
+            none.setGravity(Gravity.CENTER);
+            none.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 14));
+            empty.addView(none);
+            TextView make = Fmt.text(this, s(R.string.new_playlist), 13, 0xFFFFFFFF, true);
+            make.setGravity(Gravity.CENTER);
+            make.setPadding(Fmt.dp(this, 20), Fmt.dp(this, 10), Fmt.dp(this, 20), Fmt.dp(this, 10));
+            make.setBackground(Fmt.round(Fmt.PRIMARY, 12, this));
+            make.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { showPlaylistNameDialog(0); }
+            });
+            empty.addView(make);
+            body.addView(empty);
+        } else {
+            for (final Playlists.P p : lists) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 10), Fmt.dp(this, 16), Fmt.dp(this, 10));
+                row.addView(playlistCover(p.id, 52), new LinearLayout.LayoutParams(Fmt.dp(this, 52), Fmt.dp(this, 52)));
+                LinearLayout col = new LinearLayout(this);
+                col.setOrientation(LinearLayout.VERTICAL);
+                TextView name = Fmt.text(this, p.name, 15, Fmt.TEXT, true);
+                name.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
+                name.setSingleLine(true);
+                name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                col.addView(name);
+                int n = visiblePlaylistCount(p.id);
+                TextView sub = Fmt.text(this, getResources().getQuantityString(R.plurals.group_tracks, n, n), 13, Fmt.MUTED, false);
+                sub.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
+                sub.setPadding(0, Fmt.dp(this, 2), 0, 0);
+                col.addView(sub);
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                clp.setMarginStart(Fmt.dp(this, 12));
+                row.addView(col, clp);
+                android.widget.ImageView chev = new android.widget.ImageView(this);
+                chev.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_left : R.drawable.ic_chevron_right);
+                chev.setColorFilter(Fmt.MUTED);
+                row.addView(chev, new LinearLayout.LayoutParams(Fmt.dp(this, 18), Fmt.dp(this, 18)));
+                row.setOnClickListener(new View.OnClickListener() {
+                    public void onClick(View v) { openPlaylist(p.id); }
+                });
+                body.addView(row);
+                View line = new View(this);
+                line.setBackgroundColor(Fmt.LINE);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+                lp.setMarginStart(Fmt.dp(this, 80));
+                body.addView(line, lp);
+            }
+        }
+        page.addView(body);
+        sc.addView(page);
+        root.addView(sc, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        return root;
+    }
+
+    /** Simple top bar for the playlists tab: title plus a new-playlist button. */
+    private FrameLayout playlistListBar() {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(Fmt.BG);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Fmt.dp(this, 16);
+        bar.setPadding(p, Fmt.dp(this, 6), p, Fmt.dp(this, 6));
+        TextView title = Fmt.text(this, s(R.string.tab_playlists), 34, Fmt.TEXT, true);
+        bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        android.widget.ImageButton add = new android.widget.ImageButton(this);
+        add.setImageResource(R.drawable.ic_plus);
+        add.setColorFilter(Fmt.PRIMARY);
+        add.setBackgroundColor(0x00000000);
+        add.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        add.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showPlaylistNameDialog(0); }
+        });
+        bar.addView(add, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        wrap.addView(bar);
+        return wrap;
+    }
+
+    /** Inside a playlist: back chevron, the playlist name, and a menu for rename and delete. */
+    private FrameLayout playlistBar() {
+        FrameLayout wrap = new FrameLayout(this);
+        wrap.setBackgroundColor(Fmt.BG);
+        LinearLayout bar = new LinearLayout(this);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        int p = Fmt.dp(this, 12);
+        bar.setPadding(p, Fmt.dp(this, 6), p, Fmt.dp(this, 6));
+        android.widget.ImageView back = new android.widget.ImageView(this);
+        back.setImageResource(LocaleHelper.isRtl(this) ? R.drawable.ic_chevron_right : R.drawable.ic_chevron_left);
+        back.setColorFilter(Fmt.PRIMARY);
+        back.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { goBack(); }
+        });
+        bar.addView(back, new LinearLayout.LayoutParams(Fmt.dp(this, 28), Fmt.dp(this, 28)));
+        TextView title = Fmt.text(this, playlistName, 22, Fmt.TEXT, true);
+        title.setSingleLine(true);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        tlp.setMarginStart(Fmt.dp(this, 10));
+        bar.addView(title, tlp);
+        android.widget.ImageButton menu = new android.widget.ImageButton(this);
+        menu.setImageResource(R.drawable.ic_more);
+        menu.setColorFilter(Fmt.PRIMARY);
+        menu.setBackgroundColor(0x00000000);
+        menu.setPadding(Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8), Fmt.dp(this, 8));
+        menu.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showPlaylistMenu(); }
+        });
+        bar.addView(menu, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        wrap.addView(bar);
+        return wrap;
+    }
+
+    private void openPlaylist(long id) {
+        Playlists.P p = Playlists.byId(this, id);
+        if (p == null) { showTab(TAB_PLAYLISTS); return; }
+        playlistId = id;
+        playlistName = p.name;
+        tab = TAB_PLAYLISTS;
+        batchOpen = false;
+        openGroup = null;
+        selecting = false;
+        selected.clear();
+        browseMode = "songs";
+        Playlists.prune(this, id);
+        rebuildPlaylistItems();
+        content.removeAllViews();
+        content.addView(buildListTab(), new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        filter("");
+        showTabTint(TAB_PLAYLISTS);
+        if (!hasRead()) requestIfNeeded();
+    }
+
+    /** The playlist's songs in their stored order, limited to what the library shows. */
+    private void rebuildPlaylistItems() {
+        playlistItems.clear();
+        if (playlistId == 0) return;
+        for (String path : Playlists.items(this, playlistId)) {
+            for (AudioRepo.Item it : all) {
+                if (it.path.equals(path)) { playlistItems.add(it); break; }
+            }
+        }
+    }
+
+    private int visiblePlaylistCount(long id) {
+        int n = 0;
+        for (String path : Playlists.items(this, id)) {
+            for (AudioRepo.Item it : all) {
+                if (it.path.equals(path)) { n++; break; }
+            }
+        }
+        return n;
+    }
+
+    /** Up to four album covers in a 2x2 mosaic, or a note tile when there are none. */
+    private View playlistCover(long id, int sizeDp) {
+        int side = Fmt.dp(this, sizeDp);
+        FrameLayout tile = new FrameLayout(this);
+        tile.setBackground(Fmt.round(Fmt.CHIP, 8, this));
+        java.util.List<AudioRepo.Item> withCover = new ArrayList<AudioRepo.Item>();
+        for (String path : Playlists.items(this, id)) {
+            for (AudioRepo.Item it : all) {
+                if (it.path.equals(path) && it.hasCover) { withCover.add(it); break; }
+            }
+            if (withCover.size() == 4) break;
+        }
+        if (withCover.isEmpty()) {
+            android.widget.ImageView ic = new android.widget.ImageView(this);
+            ic.setImageResource(R.drawable.ic_tab_playlists);
+            ic.setColorFilter(Fmt.MUTED);
+            int pad = side / 4;
+            ic.setPadding(pad, pad, pad, pad);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(side, side);
+            lp.gravity = Gravity.CENTER;
+            tile.addView(ic, lp);
+            return tile;
+        }
+        int half = side / 2;
+        for (int i = 0; i < withCover.size(); i++) {
+            android.widget.ImageView iv = new android.widget.ImageView(this);
+            iv.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                    withCover.size() == 1 ? side : half, withCover.size() == 1 ? side : half);
+            lp.leftMargin = (i % 2) * half;
+            lp.topMargin = (i / 2) * half;
+            tile.addView(iv, lp);
+            Thumbs.load(withCover.get(i), iv, half);
+        }
+        return tile;
+    }
+
+    private void showPlaylistNameDialog(final long editingId) {
+        final android.widget.EditText input = new android.widget.EditText(this);
+        input.setHint(s(R.string.playlist_name_hint));
+        input.setSingleLine(true);
+        if (editingId != 0) input.setText(playlistName);
+        int pad = Fmt.dp(this, 16);
+        LinearLayout box = new LinearLayout(this);
+        box.setPadding(pad, Fmt.dp(this, 8), pad, 0);
+        box.addView(input);
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle(s(editingId == 0 ? R.string.new_playlist : R.string.playlist_rename))
+                .setView(box)
+                .setNegativeButton(s(R.string.cancel), null)
+                .setPositiveButton(s(R.string.ok), null)
+                .create();
+        dlg.show();
+        tintDialog(dlg);
+        dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                String name = input.getText().toString().trim();
+                if (name.length() == 0) {
+                    Toast.makeText(MainActivity.this, s(R.string.playlist_name_required), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (Playlists.exists(MainActivity.this, name, editingId)) {
+                    Toast.makeText(MainActivity.this, s(R.string.playlist_exists), Toast.LENGTH_SHORT).show();
+                    return;
+                }
+                if (editingId == 0) {
+                    long id = Playlists.create(MainActivity.this, name);
+                    dlg.dismiss();
+                    showTab(TAB_PLAYLISTS);
+                    if (id > 0) openPlaylist(id);
+                } else {
+                    Playlists.rename(MainActivity.this, editingId, name);
+                    playlistName = name;
+                    dlg.dismiss();
+                    openPlaylist(editingId);
+                }
+            }
+        });
+    }
+
+    private void showPlaylistMenu() {
+        final Sheet.Handle h = Sheet.open(this, playlistName);
+        TextView rename = Fmt.text(this, s(R.string.playlist_rename), Fmt.T_SUB, Fmt.PRIMARY, true);
+        rename.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        rename.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); showPlaylistNameDialog(playlistId); }
+        });
+        h.add(rename);
+        TextView del = Fmt.text(this, s(R.string.playlist_delete), Fmt.T_SUB, Fmt.PRIMARY, true);
+        del.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        del.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); confirmDeletePlaylist(); }
+        });
+        h.add(del);
+        h.dialog.show();
+    }
+
+    private void confirmDeletePlaylist() {
+        final long id = playlistId;
+        int n = Playlists.count(this, id);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(s(R.string.playlist_delete))
+                .setMessage(getString(R.string.playlist_delete_confirm, n))
+                .setNegativeButton(s(R.string.cancel), null)
+                .setPositiveButton(s(R.string.delete_word), new android.content.DialogInterface.OnClickListener() {
+                    public void onClick(android.content.DialogInterface d, int w) {
+                        Playlists.delete(MainActivity.this, id);
+                        showTab(TAB_PLAYLISTS);
+                    }
+                })
+                .show();
+    }
+
+    /** Long press inside a playlist: move the song up or down, or take it out of the list. */
+    private void showPlaylistRowSheet(final AudioRepo.Item it) {
+        final Sheet.Handle h = Sheet.open(this, it.title);
+        TextView up = Fmt.text(this, s(R.string.move_up), Fmt.T_SUB, Fmt.PRIMARY, true);
+        up.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        up.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                int at = indexInPlaylist(it.path);
+                Playlists.move(MainActivity.this, playlistId, at, at - 1);
+                rebuildPlaylistItems();
+                filter(search == null ? "" : search.getText().toString());
+            }
+        });
+        h.add(up);
+        TextView down = Fmt.text(this, s(R.string.move_down), Fmt.T_SUB, Fmt.PRIMARY, true);
+        down.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        down.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                int at = indexInPlaylist(it.path);
+                Playlists.move(MainActivity.this, playlistId, at, at + 1);
+                rebuildPlaylistItems();
+                filter(search == null ? "" : search.getText().toString());
+            }
+        });
+        h.add(down);
+        TextView rm = Fmt.text(this, s(R.string.playlist_remove_song), Fmt.T_SUB, Fmt.PRIMARY, true);
+        rm.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        rm.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle(s(R.string.playlist_remove_song))
+                        .setMessage(getString(R.string.playlist_remove_confirm, it.title))
+                        .setNegativeButton(s(R.string.cancel), null)
+                        .setPositiveButton(s(R.string.delete_word), new android.content.DialogInterface.OnClickListener() {
+                            public void onClick(android.content.DialogInterface d, int w) {
+                                Playlists.remove(MainActivity.this, playlistId, it.path);
+                                rebuildPlaylistItems();
+                                filter(search == null ? "" : search.getText().toString());
+                            }
+                        })
+                        .show();
+            }
+        });
+        h.add(rm);
+        h.dialog.show();
+    }
+
+    private int indexInPlaylist(String path) {
+        java.util.List<String> paths = Playlists.items(this, playlistId);
+        for (int i = 0; i < paths.size(); i++) if (paths.get(i).equals(path)) return i;
+        return -1;
+    }
+
+    /** Adds the current selection to a playlist, or to a brand new one. */
+    private void showAddToPlaylist() {
+        if (selected.isEmpty()) return;
+        final java.util.List<String> paths = new ArrayList<String>(selected);
+        final Sheet.Handle h = Sheet.open(this, s(R.string.add_to_playlist));
+        TextView countLine = Fmt.text(this, getResources().getQuantityString(R.plurals.selected_count, paths.size(), paths.size()),
+                Fmt.T_FOOT, Fmt.MUTED, false);
+        countLine.setPadding(0, 0, 0, Fmt.dp(this, 8));
+        h.body.addView(countLine);
+        java.util.List<Playlists.P> lists = Playlists.all(this);
+        if (lists.isEmpty()) {
+            TextView none = Fmt.text(this, s(R.string.playlist_none), Fmt.T_FOOT, Fmt.MUTED, false);
+            none.setPadding(0, Fmt.dp(this, 8), 0, Fmt.dp(this, 8));
+            h.body.addView(none);
+        }
+        for (final Playlists.P p : lists) {
+            LinearLayout row = Sheet.row(this, null, p.name,
+                    getResources().getQuantityString(R.plurals.group_tracks, Playlists.count(this, p.id), Playlists.count(this, p.id)), null);
+            row.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    int added = Playlists.add(MainActivity.this, p.id, paths);
+                    h.dismiss();
+                    Toast.makeText(MainActivity.this, getString(R.string.playlist_added, added), Toast.LENGTH_SHORT).show();
+                    clearSelection();
+                    if (playlistId == p.id) { rebuildPlaylistItems(); filter(""); }
+                }
+            });
+            h.add(row);
+        }
+        TextView make = Fmt.text(this, s(R.string.new_playlist), Fmt.T_SUB, Fmt.PRIMARY, true);
+        make.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        make.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                h.dismiss();
+                final android.widget.EditText input = new android.widget.EditText(MainActivity.this);
+                input.setHint(s(R.string.playlist_name_hint));
+                int pad = Fmt.dp(MainActivity.this, 16);
+                LinearLayout box = new LinearLayout(MainActivity.this);
+                box.setPadding(pad, Fmt.dp(MainActivity.this, 8), pad, 0);
+                box.addView(input);
+                final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(MainActivity.this)
+                        .setTitle(s(R.string.new_playlist))
+                        .setView(box)
+                        .setNegativeButton(s(R.string.cancel), null)
+                        .setPositiveButton(s(R.string.ok), null)
+                        .create();
+                dlg.show();
+                tintDialog(dlg);
+                dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(new View.OnClickListener() {
+                    public void onClick(View v2) {
+                        String name = input.getText().toString().trim();
+                        if (name.length() == 0) {
+                            Toast.makeText(MainActivity.this, s(R.string.playlist_name_required), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        if (Playlists.exists(MainActivity.this, name, 0)) {
+                            Toast.makeText(MainActivity.this, s(R.string.playlist_exists), Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        long id = Playlists.create(MainActivity.this, name);
+                        if (id > 0) {
+                            int added = Playlists.add(MainActivity.this, id, paths);
+                            Toast.makeText(MainActivity.this, getString(R.string.playlist_added, added), Toast.LENGTH_SHORT).show();
+                        }
+                        dlg.dismiss();
+                        clearSelection();
+                        showTab(TAB_PLAYLISTS);
+                    }
+                });
+            }
+        });
+        h.add(make);
+        h.dialog.show();
+    }
+
+    private void showTabTint(int idx) {
+        for (int i = 0; i < 5; i++) {
+            boolean on = i == idx;
+            int col = on ? Fmt.PRIMARY : Fmt.MUTED;
+            tabButtons[i].setTextColor(col);
+            tabIcons[i].setColorFilter(col);
+            android.graphics.drawable.GradientDrawable pill = new android.graphics.drawable.GradientDrawable();
+            pill.setShape(android.graphics.drawable.GradientDrawable.RECTANGLE);
+            pill.setCornerRadius(Fmt.dp(this, 14));
+            pill.setColor(on ? (0x1F000000 | (Fmt.PRIMARY & 0xFFFFFF)) : 0x00000000);
+            tabPills[i].setBackground(pill);
+        }
     }
 
     private LinearLayout header(String title, String sub) {
@@ -310,6 +774,7 @@ public class MainActivity extends Activity {
 
     /** Nav bar: the large title shrinks and hands over to a small one as the list scrolls. */
     private FrameLayout topBar(int titleRes) {
+        if (playlistId != 0) return playlistBar();
         FrameLayout wrap = new FrameLayout(this);
         wrap.setBackgroundColor(Fmt.BG);
         LinearLayout bar = new LinearLayout(this);
@@ -425,7 +890,8 @@ public class MainActivity extends Activity {
     }
 
     private boolean grouping() {
-        return !"songs".equals(browseMode) && openGroup == null;
+        boolean grouped = "album".equals(browseMode) || "artist".equals(browseMode) || "folder".equals(browseMode);
+        return grouped && openGroup == null;
     }
 
     static final class Group {
@@ -567,6 +1033,12 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams bbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         bbp.setMarginEnd(Fmt.dp(this, 8));
         selectionBar.addView(batchBtn, bbp);
+        TextView addTo = Fmt.text(this, s(R.string.add_to_playlist), 13, Fmt.MUTED, false);
+        addTo.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 8), Fmt.dp(this, 10), Fmt.dp(this, 8));
+        addTo.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { showAddToPlaylist(); }
+        });
+        selectionBar.addView(addTo);
         TextView excl = Fmt.text(this, s(R.string.exclude), 13, Fmt.MUTED, false);
         excl.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 8), Fmt.dp(this, 10), Fmt.dp(this, 8));
         excl.setOnClickListener(new View.OnClickListener() {
@@ -699,6 +1171,7 @@ public class MainActivity extends Activity {
         list.setOnItemLongClickListener(new AdapterView.OnItemLongClickListener() {
             public boolean onItemLongClick(AdapterView<?> parent, View view, int pos, long id) {
                 if (grouping()) return true;
+                if (playlistId != 0 && !selecting) { showPlaylistRowSheet(shown.get(pos)); return true; }
                 toggle(shown.get(pos).path);
                 return true;
             }
@@ -1854,6 +2327,7 @@ public class MainActivity extends Activity {
                         all.clear();
                         all.addAll(kept);
                         if (minSizeInfo != null) minSizeInfo.setText(getString(R.string.min_size_hidden, hiddenBySize));
+                        if (playlistId != 0) rebuildPlaylistItems();
                         filter(search == null ? "" : search.getText().toString());
                         scanCovers(new ArrayList<AudioRepo.Item>(kept));
                     }
@@ -1894,15 +2368,16 @@ public class MainActivity extends Activity {
 
     private void filter(String q) {
         if (adapter == null) return;
+        final java.util.List<AudioRepo.Item> src = playlistId != 0 ? playlistItems : all;
         String s = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         int noCover = 0, noTitle = 0, noArtist = 0;
-        for (AudioRepo.Item it : all) {
+        for (AudioRepo.Item it : src) {
             if (!it.hasCover) noCover++;
             if (it.title == null || it.title.trim().length() == 0) noTitle++;
             if (it.artist == null || it.artist.trim().length() == 0) noArtist++;
         }
         shown.clear();
-        for (AudioRepo.Item it : all) {
+        for (AudioRepo.Item it : src) {
             if ("cover".equals(quickFilter) && it.hasCover) continue;
             if ("title".equals(quickFilter) && it.title != null && it.title.trim().length() > 0) continue;
             if ("artist".equals(quickFilter) && it.artist != null && it.artist.trim().length() > 0) continue;
@@ -1912,7 +2387,7 @@ public class MainActivity extends Activity {
                 shown.add(it);
             }
         }
-        java.util.Collections.sort(shown, new java.util.Comparator<AudioRepo.Item>() {
+        if (playlistId == 0) java.util.Collections.sort(shown, new java.util.Comparator<AudioRepo.Item>() {
             public int compare(AudioRepo.Item a, AudioRepo.Item b) {
                 String o = Prefs.sortOrder(MainActivity.this);
                 String x, y;
@@ -1940,7 +2415,9 @@ public class MainActivity extends Activity {
         chipCount("artist", noArtist);
         adapter.notifyDataSetChanged();
         int visible = grouping() ? groups.size() : shown.size();
-        if (openGroup != null) {
+        if (playlistId != 0) {
+            count.setText(playlistName);
+        } else if (openGroup != null) {
             count.setText(groupTitle(openGroup, null));
         } else {
             count.setText(all.isEmpty() ? "" : (shown.size() == all.size()
