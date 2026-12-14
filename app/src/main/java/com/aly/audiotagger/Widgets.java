@@ -33,8 +33,8 @@ final class Widgets {
 
     static void updateAll(Context c) {
         try {
-            // A widget is drawn after a reboot too, when nothing has run yet.
-            PlayerState.load(c);
+            // A widget is drawn after a reboot too, when nothing has run in this process yet.
+            if (!PlayerState.hasTrack()) PlayerState.load(c);
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             update(c, m, PlayerWidgetMedium.class, R.layout.widget_medium, true);
             update(c, m, PlayerWidgetSmall.class, R.layout.widget_small, false);
