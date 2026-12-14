@@ -79,6 +79,7 @@ public class MainActivity extends Activity {
     private final List<AudioRepo.Item> hiddenRecList = new ArrayList<AudioRepo.Item>();
     private TextView minSizeHint;
     private View sizeStepRow;
+    private TextView sizeValue;
     private String quickFilter = "all";
     private String browseMode = "songs";
     private String openGroup;
@@ -1092,8 +1093,8 @@ public class MainActivity extends Activity {
         st.setBackground(Fmt.roundStroke(Fmt.FIELD, 8, Fmt.LINE, 1, this));
         st.setClipToOutline(true);
         st.setOutlineProvider(android.view.ViewOutlineProvider.BACKGROUND);
-        TextView minus = Fmt.text(this, "\u2212", 20, Fmt.PRIMARY, false);
-        TextView plus = Fmt.text(this, "+", 20, Fmt.PRIMARY, false);
+        TextView minus = Fmt.text(this, "\u2212", 20, Fmt.TEXT, false);
+        TextView plus = Fmt.text(this, "+", 20, Fmt.TEXT, false);
         TextView[] both = {minus, plus};
         for (TextView b : both) {
             b.setGravity(Gravity.CENTER);
@@ -1212,18 +1213,32 @@ public class MainActivity extends Activity {
         lib.addView(recLine);
 
         divider(lib);
-        final TextView kbValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 17, Fmt.TEXT, false);
-        kbValue.setPadding(0, 0, Fmt.dp(this, 12), 0);
-        LinearLayout sizeRow = row(s(R.string.min_size), kbValue, Fmt.TEXT, false);
-        LinearLayout st = stepper(kbValue, 100, 0, new Runnable() {
+        final IosSwitch minToggle = new IosSwitch(this, Prefs.minSizeOn(this));
+        minToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setMinSizeOn(MainActivity.this, on);
+                updateSizeUi();
+                load();
+            }
+        });
+        lib.addView(row(s(R.string.min_size), minToggle, Fmt.TEXT, false));
+
+        LinearLayout sizeLine = new LinearLayout(this);
+        sizeLine.setOrientation(LinearLayout.HORIZONTAL);
+        sizeLine.setGravity(Gravity.CENTER_VERTICAL);
+        sizeLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 10));
+        sizeValue = Fmt.text(this, getString(R.string.min_size_value, Prefs.minSizeKb(this)), 15, Fmt.MUTED, false);
+        sizeValue.setSingleLine(true);
+        sizeLine.addView(sizeValue, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout st = stepper(sizeValue, 100, 0, new Runnable() {
             public void run() {
                 if (minSizeHint != null) minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
                 load();
             }
         });
-        sizeRow.addView(st);
+        sizeLine.addView(st);
         sizeStepRow = st;
-        lib.addView(sizeRow);
+        lib.addView(sizeLine);
 
         minSizeHint = Fmt.text(this, "", 13, Fmt.MUTED, false);
         minSizeHint.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 6));
@@ -1627,6 +1642,7 @@ public class MainActivity extends Activity {
 
     private void updateSizeUi() {
         boolean on = Prefs.minSizeOn(this);
+        if (sizeValue != null) sizeValue.setAlpha(on ? 1f : 0.35f);
         if (sizeStepRow != null) {
             sizeStepRow.setAlpha(on ? 1f : 0.35f);
             sizeStepRow.setEnabled(on);
