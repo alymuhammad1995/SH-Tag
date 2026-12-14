@@ -165,4 +165,6 @@
     <string name="batch_hide_details">إخفاء التفاصيل</string>
     <string name="pick_cover">اختار الغلاف</string>
     <string name="min_size_off_hint">الخاصية مقفولة. كل الملفات ظاهرة.</string>
+    <string name="write_denied_status">النظام ماسمحش بالتعديل على الملف ده.</string>
+    <string name="image_read_failed">مش قادر أقرا الصورة</string>
 </resources>

@@ -1219,16 +1219,22 @@ public class MainActivity extends Activity {
     private void pickSort() {
         final String[] keys = {"title", "artist", "album", "modified"};
         String[] labels = {s(R.string.sort_title), s(R.string.sort_artist), s(R.string.sort_album), s(R.string.sort_modified)};
-        int cur = 0;
-        for (int i = 0; i < keys.length; i++) if (keys[i].equals(Prefs.sortOrder(this))) cur = i;
-        new AlertDialog.Builder(this).setTitle(s(R.string.sort_dialog))
-                .setSingleChoiceItems(labels, cur, new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int which) {
-                        Prefs.setSortOrder(MainActivity.this, keys[which]);
-                        d.dismiss();
-                        filter(search == null ? "" : search.getText().toString());
-                    }
-                }).show();
+        final Sheet.Handle h = Sheet.open(this, s(R.string.sort_dialog));
+        String cur = Prefs.sortOrder(this);
+        for (int i = 0; i < keys.length; i++) {
+            final String k = keys[i];
+            TextView mark = Fmt.text(this, keys[i].equals(cur) ? "\u2713" : "", Fmt.T_BODY, Fmt.PRIMARY, true);
+            LinearLayout row = Sheet.row(this, null, labels[i], null, mark);
+            row.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    Prefs.setSortOrder(MainActivity.this, k);
+                    h.dismiss();
+                    filter(search == null ? "" : search.getText().toString());
+                }
+            });
+            h.body.addView(row);
+        }
+        h.dialog.show();
     }
 
     private boolean hasRead() {

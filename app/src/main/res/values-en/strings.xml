@@ -165,4 +165,6 @@
     <string name="batch_hide_details">Hide details</string>
     <string name="pick_cover">Choose a cover</string>
     <string name="min_size_off_hint">Turned off. Every file is shown.</string>
+    <string name="write_denied_status">The system did not allow editing this file.</string>
+    <string name="image_read_failed">Could not read the image</string>
 </resources>

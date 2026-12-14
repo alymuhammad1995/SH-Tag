@@ -454,11 +454,8 @@ public class EditorActivity extends Activity {
             if (res == RESULT_OK) {
                 runAction(pendingAction, pendingAction == 1 ? s(R.string.saving_in_file) : s(R.string.restoring));
             } else {
-                status.setText("النظام ماسمحش بالتعديل على الملف ده.");
-                new AlertDialog.Builder(this)
-                        .setTitle(s(R.string.write_denied_title))
-                        .setMessage(s(R.string.write_denied_body))
-                        .setPositiveButton(s(R.string.done), null).show();
+                status.setText(s(R.string.write_denied_status));
+                Sheet.message(this, s(R.string.write_denied_title), s(R.string.write_denied_body));
             }
             return;
         }
@@ -466,7 +463,7 @@ public class EditorActivity extends Activity {
             try {
                 byte[] b = shrink(readAll(data.getData()));
                 if (b == null || b.length == 0) {
-                    Toast.makeText(this, "مش قادر أقرا الصورة", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, s(R.string.image_read_failed), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 newCover = b;
@@ -623,10 +620,7 @@ public class EditorActivity extends Activity {
                         setBusy(false, "");
                         if (ferr != null) {
                             status.setText(getString(R.string.save_stopped, ferr));
-                            new AlertDialog.Builder(EditorActivity.this)
-                                    .setTitle(s(R.string.save_failed_title))
-                                    .setMessage(getString(R.string.save_failed_body, ferr))
-                                    .setPositiveButton(s(R.string.done), null).show();
+                            Sheet.message(EditorActivity.this, s(R.string.save_failed_title), getString(R.string.save_failed_body, ferr));
                             return;
                         }
                         if (fact == 2) {
@@ -747,35 +741,58 @@ public class EditorActivity extends Activity {
     }
 
     private void pickCandidate(final java.util.List<CoverFetch.Candidate> found) {
-        String[] labels = new String[found.size()];
-        for (int i = 0; i < labels.length; i++) {
-            CoverFetch.Candidate c = found.get(i);
-            labels[i] = c.title + (c.artist.length() > 0 ? " • " + c.artist : "") + "\n" + c.source + " • " + c.size;
+        final Sheet.Handle h = Sheet.open(this, s(R.string.pick_cover));
+        for (int i = 0; i < found.size(); i++) {
+            final CoverFetch.Candidate c = found.get(i);
+            final ImageView th = new ImageView(this);
+            th.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            th.setBackground(Fmt.round(Fmt.SOFT, 8, this));
+            th.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(this, 56), Fmt.dp(this, 56)));
+            String sub = (c.artist.length() > 0 ? c.artist + " \u2022 " : "") + c.source + " \u2022 " + c.size;
+            LinearLayout row = Sheet.row(this, th, c.title, sub, null);
+            row.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) {
+                    h.dismiss();
+                    chooseCover(c);
+                }
+            });
+            h.body.addView(row);
+            io.execute(new Runnable() {
+                public void run() {
+                    final byte[] img = CoverFetch.download(EditorActivity.this, c.url);
+                    if (img == null) return;
+                    BitmapFactory.Options o = new BitmapFactory.Options();
+                    o.inSampleSize = 4;
+                    final Bitmap bmp = BitmapFactory.decodeByteArray(img, 0, img.length, o);
+                    runOnUiThread(new Runnable() { public void run() { if (bmp != null) th.setImageBitmap(bmp); } });
+                }
+            });
         }
-        new AlertDialog.Builder(this).setTitle(s(R.string.pick_cover))
-                .setItems(labels, new android.content.DialogInterface.OnClickListener() {
-                    public void onClick(android.content.DialogInterface d, int which) {
-                        final CoverFetch.Candidate c = found.get(which);
-                        status.setText(s(R.string.fetching_cover));
-                        io.execute(new Runnable() {
-                            public void run() {
-                                final byte[] img = CoverFetch.download(EditorActivity.this, c.url);
-                                runOnUiThread(new Runnable() {
-                                    public void run() {
-                                        if (img == null) { status.setText(s(R.string.cover_not_found)); return; }
-                                        newCover = img;
-                                        newCoverMime = CoverFetch.mimeOf(img);
-                                        removeCover = false;
-                                        shownCover = img;
-                                        cover.setImageBitmap(BitmapFactory.decodeByteArray(img, 0, img.length));
-                                        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, img.length / 1024)));
-                                        status.setText(getString(R.string.cover_found) + " • " + c.source);
-                                    }
-                                });
-                            }
-                        });
+        h.body.addView(Sheet.action(this, s(R.string.cancel), false, new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); }
+        }));
+        h.dialog.show();
+    }
+
+    private void chooseCover(final CoverFetch.Candidate c) {
+        status.setText(s(R.string.fetching_cover));
+        io.execute(new Runnable() {
+            public void run() {
+                final byte[] img = CoverFetch.download(EditorActivity.this, c.url);
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (img == null) { status.setText(s(R.string.cover_not_found)); return; }
+                        newCover = img;
+                        newCoverMime = CoverFetch.mimeOf(img);
+                        removeCover = false;
+                        shownCover = img;
+                        cover.setImageBitmap(BitmapFactory.decodeByteArray(img, 0, img.length));
+                        coverHint.setText(getString(R.string.cover_will_save, Math.max(1, img.length / 1024)));
+                        status.setText(getString(R.string.cover_found) + " \u2022 " + c.source);
                     }
-                }).setNegativeButton(s(R.string.cancel), null).show();
+                });
+            }
+        });
     }
 
     private void renameFromTags() {
