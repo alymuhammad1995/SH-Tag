@@ -202,7 +202,7 @@
         <item quantity="other">اتحدد %1$d ملف</item>
     </plurals>
     <string name="sec_appearance">المظهر</string>
-    <string name="sec_behaviour">السلوك</string>
+    <string name="sec_library">المكتبة</string>
     <string name="sec_editor">المحرر</string>
     <string name="sec_about">عن التطبيق</string>
     <string name="row_theme">المظهر</string>
