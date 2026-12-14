@@ -1918,6 +1918,23 @@ public class MainActivity extends Activity {
                                 });
                     }
                 }));
+
+        // The dark style is a second axis: it only matters while the mode resolves to dark.
+        final int style = Prefs.darkStyle(this);
+        body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_dark_style),
+                style == 1 ? s(R.string.dark_style_pure) : s(R.string.dark_style_soft), null, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) {
+                        choiceDialog(R.string.row_dark_style,
+                                new String[]{s(R.string.dark_style_soft), s(R.string.dark_style_pure)},
+                                Prefs.darkStyle(MainActivity.this), new Choice() {
+                                    public void pick(int i) {
+                                        Prefs.setDarkStyle(MainActivity.this, i);
+                                        recreate();
+                                    }
+                                });
+                    }
+                }));
         final int acc = Prefs.accent(this);
         body.addView(flatRow(R.drawable.ic_droplet, s(R.string.row_accent), accentName(acc), null, true,
                 new View.OnClickListener() {

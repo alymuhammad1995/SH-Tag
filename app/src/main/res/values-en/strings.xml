@@ -298,4 +298,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="pair_2">Inter + Noto Sans Arabic</string>
     <string name="pair_3">Inter + Almarai</string>
     <string name="pair_4">Public Sans + Almarai</string>
+    <string name="row_dark_style">Dark style</string>
+    <string name="dark_style_soft">Soft dark</string>
+    <string name="dark_style_pure">Pure black (OLED)</string>
 </resources>

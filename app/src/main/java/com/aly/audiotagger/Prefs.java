@@ -52,11 +52,19 @@ final class Prefs {
     }
 
     /** Applies the window theme before the activity builds its views. */
+    static int darkStyle(Context c) {
+        return sp(c).getInt("dark_style", 0);   // 0 soft charcoal, 1 pure black
+    }
+
+    static void setDarkStyle(Context c, int v) {
+        sp(c).edit().putInt("dark_style", v).apply();
+    }
+
     static void applyTheme(Activity a) {
         boolean dark = dark(a);
         a.setTheme(dark ? R.style.AppThemeDark : R.style.AppTheme);
         Fonts.setPair(fontPair(a));
-        Fmt.apply(dark);
+        Fmt.apply(dark, darkStyle(a) == 1);
         Fmt.PRIMARY = accentColor(a, dark);
         Fmt.CHIP = chipTint(Fmt.PRIMARY, dark);
     }
@@ -65,10 +73,11 @@ final class Prefs {
     static int chipTint(int accent, boolean dark) {
         int r = (accent >> 16) & 255, g = (accent >> 8) & 255, b = accent & 255;
         float mix = dark ? 0.30f : 0.10f;
-        float base = dark ? 0f : 255f;
-        int rr = (int) (r * mix + base * (1 - mix));
-        int gg = (int) (g * mix + base * (1 - mix));
-        int bb = (int) (b * mix + base * (1 - mix));
+        // Dark tints mix toward the card colour, so a chip sits on a card instead of in a hole.
+        int br = dark ? 28 : 255, bg2 = dark ? 28 : 255, bb2 = dark ? 32 : 255;
+        int rr = (int) (r * mix + br * (1 - mix));
+        int gg = (int) (g * mix + bg2 * (1 - mix));
+        int bb = (int) (b * mix + bb2 * (1 - mix));
         return 0xFF000000 | (rr << 16) | (gg << 8) | bb;
     }
 

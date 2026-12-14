@@ -22,20 +22,39 @@ final class Fmt {
     static int SOFT = Color.parseColor("#E5E5EA");
     static boolean DARK = false;
 
-    /** Switches the palette; called once per activity before its views are built. */
+    /**
+     * Switches the palette; called once per activity before its views are built.
+     * Dark comes in two styles: a soft charcoal one with visible steps between the page and
+     * the cards, and a pure black one for OLED screens. Neither uses the accent for surfaces.
+     */
     static void apply(boolean dark) {
+        apply(dark, false);
+    }
+
+    static void apply(boolean dark, boolean pureDark) {
         DARK = dark;
-        if (dark) {
+        if (dark && pureDark) {
             BG = Color.parseColor("#000000");
-            CARD = Color.parseColor("#1C1C1E");
+            CARD = Color.parseColor("#101012");
             PRIMARY = Color.parseColor("#0A84FF");
             PRIMARY_DARK = Color.parseColor("#000000");
             TEXT = Color.parseColor("#FFFFFF");
-            MUTED = Color.parseColor("#8E8E93");
-            LINE = Color.parseColor("#38383A");
+            MUTED = Color.parseColor("#9A9AA2");
+            LINE = Color.parseColor("#2A2A2D");
             CHIP = Color.parseColor("#0A2A4A");
-            FIELD = Color.parseColor("#2C2C2E");
-            SOFT = Color.parseColor("#2C2C2E");
+            FIELD = Color.parseColor("#17171A");
+            SOFT = Color.parseColor("#1C1C1F");
+        } else if (dark) {
+            BG = Color.parseColor("#121214");
+            CARD = Color.parseColor("#1C1C20");
+            PRIMARY = Color.parseColor("#0A84FF");
+            PRIMARY_DARK = Color.parseColor("#121214");
+            TEXT = Color.parseColor("#F2F2F7");
+            MUTED = Color.parseColor("#9A9AA2");
+            LINE = Color.parseColor("#313138");
+            CHIP = Color.parseColor("#12263C");
+            FIELD = Color.parseColor("#242429");
+            SOFT = Color.parseColor("#2A2A30");
         } else {
             BG = Color.parseColor("#F2F2F7");
             CARD = Color.WHITE;

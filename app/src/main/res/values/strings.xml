@@ -334,4 +334,7 @@ Almarai — Almarai Project Authors
     <string name="pair_2">Inter + Noto Sans Arabic</string>
     <string name="pair_3">Inter + Almarai</string>
     <string name="pair_4">Public Sans + Almarai</string>
+    <string name="row_dark_style">نمط الوضع الداكن</string>
+    <string name="dark_style_soft">داكن هادي</string>
+    <string name="dark_style_pure">أسود تمامًا (OLED)</string>
 </resources>
