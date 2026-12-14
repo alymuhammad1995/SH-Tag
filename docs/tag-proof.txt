@@ -1,0 +1,15 @@
+Independent reads of the files pulled off the emulator (mutagen, not the app)
+=============================================================================
+MP3 /sdcard/Music/track01.mp3
+  before the app touched it : TIT2=track01, TPE1=Unknown Artist, no APIC, 25,635 bytes
+  after save (title edited) : TIT2=Qasidav, TPE1=Unknown Artist, 25,635 bytes
+  after save (cover added)  : TIT2=Qasidav, APIC image/jpeg 35,307 bytes type 3 (front), 60,011 bytes
+  MediaStore row (system)   : _id=10 title=Qasidav
+
+FLAC /sdcard/Music/track02.flac
+  before                    : title=track01, no pictures, 44,388 bytes
+  after save (title+cover)  : title=TestFlac, picture image/jpeg 35,307 bytes 1000x1000 type 3,
+                              myfield=custom-keep and comment=comment-keep preserved, 75,593 bytes
+  MediaStore row (system)   : _id=11 title=TestFlac
+  after undo                : title=track01, 0 pictures, 44,388 bytes (byte-identical to the original)
+  MediaStore row (system)   : _id=11 title=track01

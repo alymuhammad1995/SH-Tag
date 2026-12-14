@@ -1,0 +1,5 @@
+build/
+libs/*.jar
+*.keystore
+*.jks
+local.properties

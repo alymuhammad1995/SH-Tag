@@ -1,0 +1,86 @@
+package com.aly.audiotagger;
+
+import android.content.Context;
+import android.database.Cursor;
+import android.provider.MediaStore;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** Lists the audio files the system knows about, with their real file paths. */
+final class AudioRepo {
+
+    static final class Item {
+        long id;
+        String path;
+        String title;
+        String artist;
+        String album;
+        String mime;
+        long size;
+        long duration;
+
+        String ext() {
+            int i = path == null ? -1 : path.lastIndexOf('.');
+            return i < 0 ? "" : path.substring(i + 1).toLowerCase(Locale.ROOT);
+        }
+    }
+
+    private static final String[] SUPPORTED = {"mp3", "flac", "m4a", "mp4", "ogg", "opus", "wav", "aac"};
+
+    private AudioRepo() {}
+
+    static boolean isSupported(String ext) {
+        for (String s : SUPPORTED) if (s.equals(ext)) return true;
+        return false;
+    }
+
+    static List<Item> load(Context ctx) {
+        List<Item> out = new ArrayList<Item>();
+        String[] proj = {
+                MediaStore.Audio.Media._ID,
+                MediaStore.Audio.Media.DATA,
+                MediaStore.Audio.Media.TITLE,
+                MediaStore.Audio.Media.ARTIST,
+                MediaStore.Audio.Media.ALBUM,
+                MediaStore.Audio.Media.MIME_TYPE,
+                MediaStore.Audio.Media.SIZE,
+                MediaStore.Audio.Media.DURATION
+        };
+        Cursor c = null;
+        try {
+            c = ctx.getContentResolver().query(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, proj, null, null,
+                    MediaStore.Audio.Media.TITLE + " COLLATE NOCASE ASC");
+            if (c == null) return out;
+            int iId = c.getColumnIndex(MediaStore.Audio.Media._ID);
+            int iData = c.getColumnIndex(MediaStore.Audio.Media.DATA);
+            int iTitle = c.getColumnIndex(MediaStore.Audio.Media.TITLE);
+            int iArtist = c.getColumnIndex(MediaStore.Audio.Media.ARTIST);
+            int iAlbum = c.getColumnIndex(MediaStore.Audio.Media.ALBUM);
+            int iMime = c.getColumnIndex(MediaStore.Audio.Media.MIME_TYPE);
+            int iSize = c.getColumnIndex(MediaStore.Audio.Media.SIZE);
+            int iDur = c.getColumnIndex(MediaStore.Audio.Media.DURATION);
+            while (c.moveToNext()) {
+                Item it = new Item();
+                it.id = c.getLong(iId);
+                it.path = c.getString(iData);
+                it.title = c.getString(iTitle);
+                it.artist = c.getString(iArtist);
+                it.album = c.getString(iAlbum);
+                it.mime = c.getString(iMime);
+                it.size = c.getLong(iSize);
+                it.duration = c.getLong(iDur);
+                if (it.path == null || !isSupported(it.ext())) continue;
+                if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
+                if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";
+                if (it.album == null || it.album.equals("<unknown>")) it.album = "";
+                out.add(it);
+            }
+        } catch (Throwable ignored) {
+        } finally {
+            if (c != null) c.close();
+        }
+        return out;
+    }
+}

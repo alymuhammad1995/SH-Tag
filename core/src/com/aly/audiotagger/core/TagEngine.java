@@ -1,0 +1,266 @@
+package com.aly.audiotagger.core;
+
+import org.jaudiotagger.audio.AudioFile;
+import org.jaudiotagger.audio.AudioFileIO;
+import org.jaudiotagger.audio.AudioHeader;
+import org.jaudiotagger.tag.FieldKey;
+import org.jaudiotagger.tag.Tag;
+import org.jaudiotagger.tag.TagOptionSingleton;
+import org.jaudiotagger.tag.images.Artwork;
+import org.jaudiotagger.tag.images.ArtworkFactory;
+
+import java.io.File;
+import java.lang.reflect.Field;
+import java.security.MessageDigest;
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Reads and writes audio tags straight into the file. Pure Java: the same code runs
+ * on the JVM (tests) and on Android.
+ */
+public final class TagEngine {
+
+    public static final String KEY_TITLE = "title";
+    public static final String KEY_ARTIST = "artist";
+    public static final String KEY_ALBUM = "album";
+    public static final String KEY_ALBUM_ARTIST = "albumArtist";
+    public static final String KEY_YEAR = "year";
+    public static final String KEY_GENRE = "genre";
+    public static final String KEY_TRACK = "track";
+    public static final String KEY_COVER = "cover";
+
+    private static final FieldKey[] KEYS = {
+            FieldKey.TITLE, FieldKey.ARTIST, FieldKey.ALBUM, FieldKey.ALBUM_ARTIST,
+            FieldKey.YEAR, FieldKey.GENRE, FieldKey.TRACK
+    };
+    private static final String[] NAMES = {
+            KEY_TITLE, KEY_ARTIST, KEY_ALBUM, KEY_ALBUM_ARTIST, KEY_YEAR, KEY_GENRE, KEY_TRACK
+    };
+
+    static {
+        try {
+            // Never load AWT/ImageIO code paths; we handle images as raw bytes.
+            TagOptionSingleton.getInstance().setAndroid(false);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private TagEngine() {
+    }
+
+    /**
+     * On Android the picture helpers must use BitmapFactory, not javax.imageio,
+     * which does not exist there.
+     */
+    public static void useAndroidImages(boolean on) {
+        try {
+            TagOptionSingleton.getInstance().setAndroid(on);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    public static final class Result {
+        public final List<Change> changes = new ArrayList<Change>();
+        /** Values re-read from the file after it was written. */
+        public TagData after;
+        public String tagType = "";
+    }
+
+    /** Reads the tags currently stored inside the file. */
+    public static TagData read(File file) throws Exception {
+        AudioFile af = AudioFileIO.read(file);
+        TagData d = new TagData();
+        AudioHeader h = af.getAudioHeader();
+        if (h != null) {
+            d.format = h.getFormat() == null ? "" : h.getFormat();
+            try {
+                d.durationMs = h.getTrackLength() * 1000L;
+            } catch (Throwable ignored) {
+            }
+        }
+        Tag tag = af.getTag();
+        if (tag != null) {
+            String[] vals = new String[KEYS.length];
+            for (int i = 0; i < KEYS.length; i++) {
+                vals[i] = first(tag, KEYS[i]);
+            }
+            d.title = vals[0];
+            d.artist = vals[1];
+            d.album = vals[2];
+            d.albumArtist = vals[3];
+            d.year = vals[4];
+            d.genre = vals[5];
+            d.track = vals[6];
+            Artwork art = firstArtwork(tag);
+            if (art != null && art.getBinaryData() != null && art.getBinaryData().length > 0) {
+                d.hasCover = true;
+                d.coverMime = art.getMimeType();
+                d.coverWidth = art.getWidth();
+                d.coverHeight = art.getHeight();
+            }
+        }
+        return d;
+    }
+
+    /** Returns the embedded cover bytes, or null. */
+    public static byte[] readCover(File file) throws Exception {
+        AudioFile af = AudioFileIO.read(file);
+        Tag tag = af.getTag();
+        if (tag == null) return null;
+        Artwork art = firstArtwork(tag);
+        if (art == null) return null;
+        byte[] b = art.getBinaryData();
+        return (b == null || b.length == 0) ? null : b;
+    }
+
+    /**
+     * Writes the given values into the file itself. Only the fields that differ are
+     * touched, so every other tag in the file is left exactly as it was.
+     */
+    public static Result write(File file, TagData want) throws Exception {
+        AudioFile af = AudioFileIO.read(file);
+        Tag tag = af.getTagOrCreateAndSetDefault();
+        Result r = new Result();
+        r.tagType = tag.getClass().getSimpleName();
+
+        String[] wanted = {
+                nz(want.title), nz(want.artist), nz(want.album), nz(want.albumArtist),
+                nz(want.year), nz(want.genre), nz(want.track)
+        };
+        for (int i = 0; i < KEYS.length; i++) {
+            String old = first(tag, KEYS[i]);
+            String neu = wanted[i];
+            if (old.equals(neu)) continue;
+            try {
+                if (neu.length() == 0) {
+                    tag.deleteField(KEYS[i]);
+                } else {
+                    tag.setField(KEYS[i], neu);
+                }
+            } catch (Throwable t) {
+                // Field not supported by this container: skip instead of failing the save.
+                continue;
+            }
+            r.changes.add(new Change(NAMES[i], old, neu));
+        }
+
+        // Cover art
+        Artwork existing = firstArtwork(tag);
+        byte[] oldBytes = existing == null ? null : existing.getBinaryData();
+        if (want.removeCover) {
+            if (oldBytes != null && oldBytes.length > 0) {
+                tag.deleteArtworkField();
+                r.changes.add(new Change(KEY_COVER, "old", "removed"));
+            }
+        } else if (want.cover != null && want.cover.length > 0) {
+            if (oldBytes == null || !sha(oldBytes).equals(sha(want.cover))) {
+                Artwork art = ArtworkFactory.getNew();
+                art.setBinaryData(want.cover);
+                art.setMimeType(want.coverMime == null ? "image/jpeg" : want.coverMime);
+                art.setDescription("");
+                art.setPictureType(3); // front cover
+                int[] dims = imageSize(want.cover);
+                setIntField(art, "width", dims[0]);
+                setIntField(art, "height", dims[1]);
+                tag.deleteArtworkField();
+                tag.setField(art);
+                r.changes.add(new Change(KEY_COVER, oldBytes == null ? "none" : "old", "new"));
+            }
+        }
+
+        AudioFileIO.write(af);
+        r.after = read(file);
+        return r;
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private static String first(Tag tag, FieldKey key) {
+        try {
+            String v = tag.getFirst(key);
+            return v == null ? "" : v.trim();
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static Artwork firstArtwork(Tag tag) {
+        try {
+            return tag.getFirstArtwork();
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static String nz(String s) {
+        return s == null ? "" : s.trim();
+    }
+
+    private static String sha(byte[] b) throws Exception {
+        MessageDigest md = MessageDigest.getInstance("SHA-256");
+        byte[] d = md.digest(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : d) sb.append(String.format("%02x", x));
+        return sb.toString();
+    }
+
+    private static void setIntField(Object o, String name, int value) {
+        if (value <= 0) return;
+        try {
+            Field f = o.getClass().getDeclaredField(name);
+            f.setAccessible(true);
+            f.setInt(o, value);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Width/height from the image header itself (JPEG, PNG, WebP). */
+    public static int[] imageSize(byte[] b) {
+        try {
+            if (b.length > 24 && (b[0] & 0xFF) == 0x89 && b[1] == 'P') { // PNG
+                int w = ((b[16] & 0xFF) << 24) | ((b[17] & 0xFF) << 16) | ((b[18] & 0xFF) << 8) | (b[19] & 0xFF);
+                int h = ((b[20] & 0xFF) << 24) | ((b[21] & 0xFF) << 16) | ((b[22] & 0xFF) << 8) | (b[23] & 0xFF);
+                return new int[]{w, h};
+            }
+            if (b.length > 30 && b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') { // WebP
+                if (b[12] == 'V' && b[13] == 'P' && b[14] == '8') {
+                    if (b[15] == ' ') {
+                        int w = ((b[26] & 0xFF) | ((b[27] & 0xFF) << 8)) & 0x3FFF;
+                        int h = ((b[28] & 0xFF) | ((b[29] & 0xFF) << 8)) & 0x3FFF;
+                        return new int[]{w, h};
+                    } else if (b[15] == 'L') {
+                        int w = (b[21] & 0xFF) | ((b[22] & 0xFF) << 8) | ((b[23] & 0xFF) << 16);
+                        int h = (b[24] & 0xFF) | ((b[25] & 0xFF) << 8) | ((b[26] & 0xFF) << 16);
+                        return new int[]{w & 0x3FFF, h & 0x3FFF};
+                    }
+                }
+            }
+            if (b.length > 4 && (b[0] & 0xFF) == 0xFF && (b[1] & 0xFF) == 0xD8) { // JPEG
+                int i = 2;
+                while (i + 9 < b.length) {
+                    if ((b[i] & 0xFF) != 0xFF) { i++; continue; }
+                    int marker = b[i + 1] & 0xFF;
+                    int len = ((b[i + 2] & 0xFF) << 8) | (b[i + 3] & 0xFF);
+                    if (marker >= 0xC0 && marker <= 0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
+                        int h = ((b[i + 5] & 0xFF) << 8) | (b[i + 6] & 0xFF);
+                        int w = ((b[i + 7] & 0xFF) << 8) | (b[i + 8] & 0xFF);
+                        return new int[]{w, h};
+                    }
+                    if (len <= 0) break;
+                    i += 2 + len;
+                }
+            }
+        } catch (Throwable ignored) {
+        }
+        return new int[]{0, 0};
+    }
+
+    /** Guesses the mime type from the file signature. */
+    public static String mimeOf(byte[] b) {
+        if (b == null || b.length < 4) return "image/jpeg";
+        if ((b[0] & 0xFF) == 0x89 && b[1] == 'P') return "image/png";
+        if (b[0] == 'R' && b[1] == 'I' && b[2] == 'F' && b[3] == 'F') return "image/webp";
+        return "image/jpeg";
+    }
+}
