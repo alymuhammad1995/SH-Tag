@@ -1948,7 +1948,7 @@ public class MainActivity extends Activity {
                 }));
 
         // ---- behaviour
-        body.addView(sectionHeader(R.string.sec_library));
+        body.addView(sectionHeader(R.string.sec_customization));
         IosSwitch searchToggle = new IosSwitch(this, Prefs.showSearch(this));
         searchToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) { Prefs.setShowSearch(MainActivity.this, on); }
