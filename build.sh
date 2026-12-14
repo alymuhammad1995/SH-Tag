@@ -14,7 +14,11 @@ VERSION_NAME=$(grep -m1 'android:versionName' app/src/main/AndroidManifest.xml |
 VERSION_CODE=$(grep -m1 'android:versionCode' app/src/main/AndroidManifest.xml | sed 's/.*versionCode="\([^"]*\)".*/\1/')
 echo "== build id"
 BUILD_ID=$(git -C "$(dirname "$0")" rev-parse --short HEAD 2>/dev/null || true)
-if [ -z "$BUILD_ID" ]; then BUILD_ID=$(date +%y%m%d%H%M); fi
+if [ -z "$BUILD_ID" ]; then
+  # No commit to read: use a hash of the sources themselves, so the id still names this exact tree.
+  BUILD_ID=$(find app/src/main core/src -type f \( -name '*.java' -o -name '*.xml' -o -name '*.ttf' \) -print0 \
+    | sort -z | xargs -0 cat | sha256sum | cut -c1-7)
+fi
 cat > app/src/main/res/values/build_info.xml <<XMLEOF
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
@@ -54,8 +58,7 @@ echo "== align + sign"
 # The artifact carries the app's own name, the version from the manifest and the commit it came from.
 APP_NAME="SH-Tag"
 VERSION_NAME=$(grep -m1 'android:versionName' app/src/main/AndroidManifest.xml | sed 's/.*versionName="\([^"]*\)".*/\1/')
-HASH=$(git -C "$(dirname "$0")" rev-parse --short HEAD 2>/dev/null || true)
-if [ -z "$HASH" ]; then HASH=$(sha256sum build/out/unsigned.apk | cut -c1-7); fi
+HASH="$BUILD_ID"
 OUT="build/out/${APP_NAME}-${VERSION_NAME}-${HASH}.apk"
 $BT/zipalign -f 4 build/out/unsigned.apk build/out/aligned.apk
 if [ ! -f release.keystore ]; then
