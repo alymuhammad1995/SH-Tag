@@ -423,4 +423,14 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="covers_cleared">Cache cleared, covers are read again</string>
     <string name="row_min_size">Smallest file size</string>
     <string name="rec_hint">Voice and call recordings stay out of the library.</string>
+    <string name="legacy_text_note">This file stores its tags in an old Windows encoding. It is shown here as Arabic, and saving writes it as proper Unicode.</string>
+    <string name="save_unverified">Warning: these fields were written but did not read back the same: %1$s. The file may be locked, or the format may not accept that field.</string>
+    <string name="batch_unverified">%1$d fields did not read back as written</string>
+    <string name="row_battery">Keep running in the background</string>
+    <string name="battery_on">Allowed</string>
+    <string name="battery_off">Restricted by the system</string>
+    <string name="battery_note">Funtouch OS stops apps from working in the background. While this is restricted, playback can stop when the screen locks. Choosing Allowed takes you to the system setting.</string>
+    <string name="battery_manual">Open the battery settings, choose this app, then pick "No restrictions".</string>
+    <string name="cannot_play">Cannot play %1$s. Android has no decoder for this format, but its tags can still be edited.</string>
+    <string name="format_read_only">%1$s files are read-only here: the tag library cannot write this container. Saving is off so it never claims a write that did not happen.</string>
 </resources>

@@ -72,6 +72,61 @@ final class Fmt {
     }
 
     /** Status bar follows the page colour; dark icons on the light theme. */
+    /**
+     * Android 15 and 16 draw every app edge to edge whether it asks or not, so each screen
+     * pads itself by the real insets: status bar, navigation bar, gesture bar and any cutout.
+     */
+    static int[] bars(View v, android.view.WindowInsets in) {
+        int l, t, r, b;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            android.graphics.Insets s = in.getInsets(android.view.WindowInsets.Type.systemBars()
+                    | android.view.WindowInsets.Type.displayCutout());
+            l = s.left;
+            t = s.top;
+            r = s.right;
+            b = s.bottom;
+        } else {
+            l = in.getSystemWindowInsetLeft();
+            t = in.getSystemWindowInsetTop();
+            r = in.getSystemWindowInsetRight();
+            b = in.getSystemWindowInsetBottom();
+        }
+        return new int[]{l, t, r, b};
+    }
+
+    static void goEdgeToEdge(android.app.Activity a) {
+        android.view.Window w = a.getWindow();
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            w.setDecorFitsSystemWindows(false);
+            android.view.WindowInsetsController c = w.getInsetsController();
+            if (c != null) {
+                int mask = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                        | android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS;
+                c.setSystemBarsAppearance(DARK ? 0 : mask, mask);
+            }
+        } else {
+            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                    | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                    | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
+                    | (DARK ? 0 : View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
+        }
+    }
+
+    /** Pads the whole screen by the system insets, keeping whatever padding it already had. */
+    static void edgeToEdge(final android.app.Activity a, final View root) {
+        final int bl = root.getPaddingLeft(), bt = root.getPaddingTop(),
+                br = root.getPaddingRight(), bb = root.getPaddingBottom();
+        goEdgeToEdge(a);
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+                int[] s = bars(v, in);
+                v.setPadding(bl + s[0], bt + s[1], br + s[2], bb + s[3]);
+                return in;
+            }
+        });
+        root.requestApplyInsets();
+    }
+
     static void statusBar(android.app.Activity a) {
         a.getWindow().setStatusBarColor(BG);
         View d = a.getWindow().getDecorView();

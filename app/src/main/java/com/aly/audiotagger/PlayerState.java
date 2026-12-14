@@ -30,6 +30,8 @@ final class PlayerState {
     static int eqPreset = -1;
     static int bassBoost;
     static int queueIndex;
+    /** Set when a file could not be opened for playback; said plainly, never persisted. */
+    static String lastError = "";
 
     private PlayerState() {}
 

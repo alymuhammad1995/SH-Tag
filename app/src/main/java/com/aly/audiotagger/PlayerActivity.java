@@ -78,7 +78,9 @@ public class PlayerActivity extends Activity {
         Fmt.SCALE = Prefs.textScale(this);
         Fmt.statusBar(this);
         PlayerState.load(this);
-        setContentView(buildUi());
+        View shellRoot = buildUi();
+        setContentView(shellRoot);
+        Fmt.edgeToEdge(this, shellRoot);
         refresh();
     }
 
@@ -466,7 +468,14 @@ public class PlayerActivity extends Activity {
     private void refresh() {
         boolean has = PlayerState.hasTrack();
         title.setText(has ? PlayerState.title : s(R.string.nothing_playing));
-        artist.setText(has ? PlayerState.artist : "");
+        if (PlayerState.lastError.length() > 0) {
+            // A file Android cannot decode says so here, in place of the artist.
+            artist.setText(PlayerState.lastError);
+            artist.setTextColor(Fmt.ACCENT_RED);
+        } else {
+            artist.setText(has ? PlayerState.artist : "");
+            artist.setTextColor(0xB3FFFFFF);
+        }
         playBtn.setImageResource(PlayerState.playing ? R.drawable.ic_pause_solid : R.drawable.ic_play_solid);
         playBtn.setColorFilter(0xFF0A0A0B);
 

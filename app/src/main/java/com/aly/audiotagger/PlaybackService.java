@@ -311,6 +311,7 @@ public class PlaybackService extends Service {
                 public void onCompletion(MediaPlayer player) { onTrackEnded(); }
             });
             mp = p;
+            PlayerState.lastError = "";
             PlayerState.durationMs = p.getDuration();
             readTags(path);
             PlayerState.hasCover = com.aly.audiotagger.core.TagEngine.readCover(new File(path)) != null;
@@ -324,9 +325,29 @@ public class PlaybackService extends Service {
             return true;
         } catch (Throwable t) {
             mp = null;
+            // Android has no decoder for this container: say which format it was, by name.
+            final String why = getString(R.string.cannot_play, formatOf(path));
+            PlayerState.lastError = why;
+            // Whatever started it - the list, a widget, the notification - he hears the reason.
+            handler.post(new Runnable() {
+                public void run() {
+                    try {
+                        android.widget.Toast.makeText(getApplicationContext(), why, android.widget.Toast.LENGTH_LONG).show();
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
             ErrorLog.add(this, getString(R.string.screen_player), String.valueOf(t.getMessage()));
             return false;
         }
+    }
+
+    /** The file's own extension, in capitals, so the message names what it met. */
+    static String formatOf(String path) {
+        if (path == null) return "";
+        int dot = path.lastIndexOf('.');
+        if (dot < 0 || dot == path.length() - 1) return "";
+        return path.substring(dot + 1).toUpperCase(java.util.Locale.ROOT);
     }
 
     /** One read for everything the player and the widgets show about this file. */

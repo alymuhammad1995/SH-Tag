@@ -27,6 +27,8 @@ public class CoreTest {
         noTags();
         backNavigation();
         batchPrefill();
+        replayGain();
+        legacyText();
         System.out.println(fails == 0 ? "ALL PASS" : (fails + " FAILED"));
         if (fails != 0) System.exit(1);
     }
@@ -104,6 +106,71 @@ public class CoreTest {
         TagData d = TagEngine.read(f);
         check("untagged file reads as empty", !d.hasAnyValue(), "");
         check("untagged file is not a read error", d.readError.isEmpty(), d.readError);
+    }
+
+    /**
+     * Loudness levelling: the tag text is read the way the files write it, and the gain can
+     * only turn the volume down. A file with no tag is untouched, never guessed at.
+     */
+    static void replayGain() {
+        check("+2.35 dB parses", Double.valueOf(2.35).equals(TagEngine.parseDb("+2.35 dB")), "");
+        check("-7.25 dB parses", Double.valueOf(-7.25).equals(TagEngine.parseDb("-7.25 dB")), "");
+        check("a bare number parses", Double.valueOf(-11.0).equals(TagEngine.parseDb("-11.00")), "");
+        check("no number means no value", TagEngine.parseDb("") == null && TagEngine.parseDb(null) == null, "");
+        check("no tag leaves the file at full scale", TagEngine.gainScale(null) == 1f, "");
+        check("a boost is not applied", TagEngine.gainScale(3.0) == 1f, "");
+        float half = TagEngine.gainScale(-6.0206);
+        check("minus six dB is about half", Math.abs(half - 0.5f) < 0.01f, String.valueOf(half));
+        File mp3 = new File("/tmp/tt/t.mp3");
+        if (mp3.exists()) {
+            check("a file without the tag reports no gain", TagEngine.gainDb(mp3, false) == null, "");
+        }
+        // A real file carrying real ReplayGain values, written by ffmpeg, read back as numbers.
+        File tagged = new File("/tmp/tt/rg.flac");
+        if (tagged.exists()) {
+            Double track = TagEngine.gainDb(tagged, false);
+            Double album = TagEngine.gainDb(tagged, true);
+            check("the track gain is read from the file", Double.valueOf(-7.25).equals(track), String.valueOf(track));
+            check("the album gain is read from the file", Double.valueOf(-3.0).equals(album), String.valueOf(album));
+            check("the track gain becomes an attenuation",
+                    Math.abs(TagEngine.gainScale(track) - 0.434f) < 0.01f, String.valueOf(TagEngine.gainScale(track)));
+        }
+    }
+
+    /**
+     * Old Windows tools wrote Arabic into a frame that claims ISO-8859-1. Read as Latin-1 that
+     * is noise; it has to come out as Arabic, be flagged, and be repaired by one save.
+     */
+    static void legacyText() throws Exception {
+        // A pristine copy each run: the test repairs the file, so it cannot be its own input.
+        File src = new File("/tmp/tt/legacy_ar_src.mp3");
+        File ar = new File("/tmp/tt/legacy_ar.mp3");
+        if (src.exists()) copy(src, ar);
+        if (ar.exists()) {
+            TagData d = TagEngine.read(ar);
+            check("legacy windows-1256 Arabic reads as Arabic", d.title.equals("أغنية عربية"), d.title);
+            check("the legacy encoding is flagged", d.legacyText, "");
+            TagEngine.Result r = TagEngine.write(ar, d);
+            TagData after = TagEngine.read(ar);
+            check("saving writes it as Unicode and proves it", r.verified() && after.title.equals("أغنية عربية"),
+                    "unverified=" + r.unverified);
+            check("the file is no longer legacy after a save", !after.legacyText, "");
+        }
+        File lat = new File("/tmp/tt/latin1_ok.mp3");
+        if (lat.exists()) {
+            TagData d = TagEngine.read(lat);
+            check("real Latin-1 text is left as Latin-1", d.title.equals("Café Música") && !d.legacyText, d.title);
+        }
+    }
+
+    static void copy(File a, File b) throws Exception {
+        java.io.InputStream in = new java.io.FileInputStream(a);
+        java.io.OutputStream out = new java.io.FileOutputStream(b);
+        byte[] buf = new byte[8192];
+        int n;
+        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+        in.close();
+        out.close();
     }
 
     /** The batch form must show what the files agree on, and say mixed only when they differ. */

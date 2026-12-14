@@ -29,6 +29,13 @@ public final class TagData {
                 || comment.length() > 0 || bpm.length() > 0 || disc.length() > 0;
     }
 
+    /**
+     * True when the text in this file is stored in a legacy single-byte encoding that the tag
+     * declares as Latin-1. It was read as windows-1256 so the Arabic is shown, and a save
+     * writes the same text as Unicode.
+     */
+    public boolean legacyText;
+
     /** What the tag reader threw while filling this, if anything. Empty when the read was clean. */
     public String readError = "";
 

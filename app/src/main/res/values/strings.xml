@@ -471,4 +471,14 @@ Almarai — Almarai Project Authors
     <string name="covers_cleared">الكاش اتمسح، والأغلفة هتتقري تاني</string>
     <string name="row_min_size">أصغر حجم للملف</string>
     <string name="rec_hint">تسجيلات الصوت والمكالمات مش هتظهر في المكتبة.</string>
+    <string name="legacy_text_note">الوسوم في الملف ده محفوظة بترميز ويندوز القديم. عرضتها بالعربي، والحفظ هيكتبها Unicode سليم.</string>
+    <string name="save_unverified">تحذير: الحقول دي اتبعتت للملف بس مرجعتش زي ما هي: %1$s. الملف ممكن يكون مقفول أو الصيغة مش بتقبل الحقل ده.</string>
+    <string name="batch_unverified">%1$d حقل مرجعش زي ما اتكتب</string>
+    <string name="row_battery">شغال في الخلفية</string>
+    <string name="battery_on">مسموح</string>
+    <string name="battery_off">مقيّد من النظام</string>
+    <string name="battery_note">فونوش بيفصل التطبيقات عن الشغل في الخلفية. لو ده مقفول، الصوت ممكن يقف لما الشاشة تتقفل. اختار "مسموح" وده بيوديك لإعدادات النظام.</string>
+    <string name="battery_manual">افتح إعدادات البطارية واختار التطبيق، وبعدين "بلا قيود".</string>
+    <string name="cannot_play">مش قادر أشغّل %1$s. أندرويد مفيهوش decoder للصيغة دي، بس تقدر تعدّل وسومها من المحرر.</string>
+    <string name="format_read_only">الملفات من نوع %1$s بتتقري بس: المكتبة اللي بنستخدمها مش بتكتب وسوم فيها. الحفظ مقفول عشان ميقولش إنه نجح وهو مش بيكتب.</string>
 </resources>

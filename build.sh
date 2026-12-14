@@ -32,7 +32,7 @@ echo "== aapt2 link"
 $BT/aapt2 link -o build/out/base.apk -I "$JAR" \
   --manifest app/src/main/AndroidManifest.xml --java build/gen \
   -A app/src/main/assets \
-  --min-sdk-version 24 --target-sdk-version 34 \
+  --min-sdk-version 24 --target-sdk-version 36 \
   --version-code "$VERSION_CODE" --version-name "$VERSION_NAME" \
   build/res/resources.zip
 

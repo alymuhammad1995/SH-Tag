@@ -29,6 +29,7 @@ import com.aly.audiotagger.core.TagEngine;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.CountDownLatch;
@@ -86,7 +87,9 @@ public class EditorActivity extends Activity {
         if (path == null && getIntent().getData() != null) path = pathFromUri(getIntent().getData());
         TagEngine.useAndroidImages(true);
         Fmt.statusBar(this);
-        setContentView(buildUi());
+        View shellRoot = buildUi();
+        setContentView(shellRoot);
+        Fmt.edgeToEdge(this, shellRoot);
         load();
     }
 
@@ -524,6 +527,11 @@ public class EditorActivity extends Activity {
                         for (EditText f : bound) if (f != null) Fonts.apply(f, f.getText(), 0);
                         shownCover = fcov;
                         showCover(fcov);
+                        if (!TagEngine.canWriteTags(new File(path))) {
+                            status.setText(getString(R.string.format_read_only, fd.format));
+                            status.setTextColor(Fmt.ACCENT_RED);
+                            saveBtn.setEnabled(false);
+                        }
                         long kb = new File(path).length() / 1024;
                         meta.setText(getString(R.string.meta_line, fd.format, fd.durationMs / 1000, kb));
                         Fonts.apply(meta);
@@ -536,6 +544,11 @@ public class EditorActivity extends Activity {
                             ErrorLog.add(EditorActivity.this, s(R.string.screen_editor), fd.readError);
                         } else if (!fd.hasAnyValue()) {
                             status.setText(s(R.string.file_has_no_tags));
+                        } else if (fd.legacyText) {
+                            // The file stores Arabic in an old single-byte encoding; it is shown
+                            // as Arabic and a save writes it as Unicode.
+                            status.setText(s(R.string.legacy_text_note));
+                            status.setTextColor(Fmt.PRIMARY);
                         } else {
                             status.setText(s(R.string.save_hint));
                         }
@@ -755,6 +768,7 @@ public class EditorActivity extends Activity {
                 MediaRefresh.Verdict verdict = null;
                 File backup = null;
                 boolean wrote = false;
+                final List<String> unverified = new ArrayList<String>();
                 TagData restored = null;
                 try {
                     if (!target.exists() && row == null) throw new Exception(s(R.string.file_missing));
@@ -765,6 +779,8 @@ public class EditorActivity extends Activity {
                         backup = BackupStore.save(EditorActivity.this, target);
                         TagEngine.Result r = TagEngine.write(work, want);
                         changes = r.changes;
+                        unverified.clear();
+                        unverified.addAll(r.unverified);
                         if (!direct) FileIo.copyBack(EditorActivity.this, work, path, row);
                         if (!changes.isEmpty() && row != null) FileIo.updateRow(EditorActivity.this, row, want);
                         wrote = !changes.isEmpty();
@@ -789,6 +805,7 @@ public class EditorActivity extends Activity {
                     ErrorLog.add(EditorActivity.this, s(R.string.screen_editor), err);
                 }
                 final String ferr = err;
+                final List<String> funverified = unverified;
                 final List<Change> fch = changes;
                 final MediaRefresh.Verdict fv = verdict;
                 final boolean fbackup = backup != null;
@@ -811,7 +828,7 @@ public class EditorActivity extends Activity {
                             return;
                         }
                         load();
-                        showResult(fch, fv, fbackup);
+                        showResult(fch, fv, fbackup, funverified);
                     }
                 });
             }
@@ -835,7 +852,8 @@ public class EditorActivity extends Activity {
         return box[0];
     }
 
-    private void showResult(List<Change> changes, MediaRefresh.Verdict v, boolean backup) {
+    private void showResult(List<Change> changes, MediaRefresh.Verdict v, boolean backup,
+                            List<String> unverified) {
         StringBuilder sb = new StringBuilder();
         sb.append(getString(R.string.saved_body)).append("\n");
         for (Change c : changes) {
@@ -850,6 +868,15 @@ public class EditorActivity extends Activity {
             sb.append(getString(R.string.db_stale, v.title));
         } else {
             sb.append(s(R.string.db_missing));
+        }
+        // What was written and then did not read back: said plainly, never hidden.
+        if (unverified != null && !unverified.isEmpty()) {
+            StringBuilder names = new StringBuilder();
+            for (String n : unverified) {
+                if (names.length() > 0) names.append("\u060c ");
+                names.append(n);
+            }
+            sb.append("\n\n").append(getString(R.string.save_unverified, names.toString()));
         }
         if (backup) sb.append("\n\n").append(getString(R.string.backup_note));
         resultText.setText(sb.toString());

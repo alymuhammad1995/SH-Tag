@@ -294,10 +294,28 @@ public class MainActivity extends Activity {
         }
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 64));
         blp.gravity = Gravity.BOTTOM;
-        blp.setMargins(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12) + navBarHeight());
+        blp.setMargins(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12));
         root.addView(bar, blp);
-        barInset = Fmt.dp(this, 64) + Fmt.dp(this, 12) + navBarHeight();
+        barInset = Fmt.dp(this, 64) + Fmt.dp(this, 12);
         content.setPadding(0, 0, 0, barInset);
+        // The bar clears the gesture bar and the list starts under the status bar, by the real
+        // insets rather than a guess at the navigation bar height.
+        final LinearLayout theBar = bar;
+        Fmt.goEdgeToEdge(this);
+        root.setOnApplyWindowInsetsListener(new View.OnApplyWindowInsetsListener() {
+            public android.view.WindowInsets onApplyWindowInsets(View v, android.view.WindowInsets in) {
+                int[] ins = Fmt.bars(v, in);
+                v.setPadding(ins[0], ins[1], ins[2], 0);
+                FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) theBar.getLayoutParams();
+                lp.setMargins(Fmt.dp(MainActivity.this, 16), 0, Fmt.dp(MainActivity.this, 16),
+                        Fmt.dp(MainActivity.this, 12) + ins[3]);
+                theBar.setLayoutParams(lp);
+                barInset = Fmt.dp(MainActivity.this, 64) + Fmt.dp(MainActivity.this, 12) + ins[3];
+                content.setPadding(0, 0, 0, barInset);
+                return in;
+            }
+        });
+        root.requestApplyInsets();
 
         // Now playing, floating just above the tab bar so it follows the song across the tabs.
         miniBar = new LinearLayout(this);
@@ -2368,6 +2386,13 @@ public class MainActivity extends Activity {
         }
         for (BatchRunner.ItemResult r : s.results) {
             if (!r.ok) detail.append("✕ ").append(r.name).append(" — ").append(r.error).append("\n");
+        }
+        // A file whose tags did not read back after the write is named, not counted as done.
+        for (BatchRunner.ItemResult r : s.results) {
+            if (r.ok && !r.unverified.isEmpty()) {
+                detail.append("! ").append(r.name).append(" — ")
+                        .append(getString(R.string.batch_unverified, r.unverified.size())).append("\n");
+            }
         }
         bResultDetail.setText(detail.toString().trim());
         bResultCard.setVisibility(View.VISIBLE);

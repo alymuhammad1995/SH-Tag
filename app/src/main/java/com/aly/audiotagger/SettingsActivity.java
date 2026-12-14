@@ -51,11 +51,19 @@ public class SettingsActivity extends Activity {
         content = new FrameLayout(this);
         shell.addView(content, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setContentView(shell);
+        Fmt.edgeToEdge(this, shell);
         // A theme, accent, font or text-size change rebuilds the screen; it comes back on the
         // page he was on, not at the top of the list.
         int want = b == null ? -1 : b.getInt("section", -1);
         if (want >= 0) open(want);
         else showSections();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        // The battery exemption is granted in a system screen, so the row is re-read on return.
+        if (section == SEC_PLAYBACK) refresh();
     }
 
     @Override
@@ -178,7 +186,12 @@ public class SettingsActivity extends Activity {
                         PlaybackService.applyHeadsetSetting(SettingsActivity.this);
                     }
                 }));
+        toggles.addView(row(R.drawable.ic_bell, s(R.string.row_battery), batteryState(), 0, true,
+                new View.OnClickListener() {
+                    public void onClick(View v) { askBattery(); }
+                }));
         bodyHolder.addView(toggles);
+        bodyHolder.addView(caption(s(R.string.battery_note)));
         return page;
     }
 
@@ -497,6 +510,46 @@ public class SettingsActivity extends Activity {
             h.add(t);
         }
         h.dialog.show();
+    }
+
+    /** Whether Android has been told not to freeze this app when the screen goes off. */
+    private boolean batteryExempt() {
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private String batteryState() {
+        return s(batteryExempt() ? R.string.battery_on : R.string.battery_off);
+    }
+
+    /**
+     * The system dialog that takes this app off the battery-optimisation list. If the ROM does
+     * not offer it, the list itself is opened rather than pretending something happened.
+     */
+    private void askBattery() {
+        if (batteryExempt()) {
+            try {
+                startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+            } catch (Throwable ignored) {
+            }
+            return;
+        }
+        try {
+            Intent i = new Intent(android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            i.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(i);
+            return;
+        } catch (Throwable ignored) {
+        }
+        try {
+            startActivity(new Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+        } catch (Throwable t) {
+            android.widget.Toast.makeText(this, s(R.string.battery_manual), android.widget.Toast.LENGTH_LONG).show();
+        }
     }
 
     private void showSleep() {

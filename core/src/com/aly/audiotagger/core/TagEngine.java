@@ -71,6 +71,15 @@ public final class TagEngine {
         /** Values re-read from the file after it was written. */
         public TagData after;
         public String tagType = "";
+        /**
+         * Fields that were written and then did not read back from the file. Empty means the
+         * save was proved by reading it again; anything here is said to the user plainly.
+         */
+        public final List<String> unverified = new ArrayList<String>();
+
+        public boolean verified() {
+            return unverified.isEmpty();
+        }
     }
 
     /** Reads the tags currently stored inside the file. */
@@ -129,14 +138,14 @@ public final class TagEngine {
     }
 
     private static void fillFields(TagData d, Tag tag, StringBuilder errs) {
-        d.title = first(tag, FieldKey.TITLE, errs);
-        d.artist = first(tag, FieldKey.ARTIST, errs);
-        d.album = first(tag, FieldKey.ALBUM, errs);
-        d.albumArtist = first(tag, FieldKey.ALBUM_ARTIST, errs);
+        d.title = text(tag, FieldKey.TITLE, d, errs);
+        d.artist = text(tag, FieldKey.ARTIST, d, errs);
+        d.album = text(tag, FieldKey.ALBUM, d, errs);
+        d.albumArtist = text(tag, FieldKey.ALBUM_ARTIST, d, errs);
         d.year = first(tag, FieldKey.YEAR, errs);
-        d.genre = first(tag, FieldKey.GENRE, errs);
+        d.genre = text(tag, FieldKey.GENRE, d, errs);
         d.track = first(tag, FieldKey.TRACK, errs);
-        d.comment = first(tag, FieldKey.COMMENT, errs);
+        d.comment = text(tag, FieldKey.COMMENT, d, errs);
         d.bpm = first(tag, FieldKey.BPM, errs);
         d.disc = first(tag, FieldKey.DISC_NO, errs);
         Artwork art = firstArtwork(tag);
@@ -185,6 +194,16 @@ public final class TagEngine {
         String n = f.getName();
         int i = n.lastIndexOf('.');
         return i < 0 ? "" : n.substring(i + 1);
+    }
+
+    /**
+     * Whether a tag written into this file actually stays there. WAV is the case that matters:
+     * the library reads WAV tags but its writer cannot add one, so a save would report success
+     * and change nothing. That is said to the user instead of attempted.
+     */
+    public static boolean canWriteTags(File file) {
+        String n = file.getName().toLowerCase(java.util.Locale.ROOT);
+        return !(n.endsWith(".wav") || n.endsWith(".ra") || n.endsWith(".rm"));
     }
 
     /** The embedded lyrics, or null when the file carries none. */
@@ -346,11 +365,80 @@ public final class TagEngine {
 
         AudioFileIO.write(af);
         if (mp4 && extras != null && !extras.isEmpty()) Mp4Extra.restore(file, extras);
+
+        // Prove the save: read the file again and compare it with what was asked for. A tag
+        // editor that writes nothing and says nothing is the one failure worth guarding.
         r.after = read(file);
+        String[] got = {r.after.title, r.after.artist, r.after.album, r.after.albumArtist,
+                r.after.year, r.after.genre, r.after.track, r.after.comment, r.after.bpm, r.after.disc};
+        for (int i = 0; i < KEYS.length; i++) {
+            if (want.partial && wanted[i].length() == 0) continue;
+            if (!same(wanted[i], got[i])) r.unverified.add(NAMES[i]);
+        }
+        if (want.cover != null && want.cover.length > 0 && !r.after.hasCover) {
+            r.unverified.add(KEY_COVER);
+        }
+        if (want.removeCover && r.after.hasCover) {
+            r.unverified.add(KEY_COVER);
+        }
         return r;
     }
 
     // ---------------------------------------------------------------- helpers
+
+    /**
+     * A text field, with the one case the tag standard cannot describe: an old Windows tool
+     * stored Arabic in a frame that declares ISO-8859-1. Read as Latin-1 that is noise, so the
+     * bytes are tried as windows-1256 and used when the result is actually Arabic. The file is
+     * flagged, and saving it writes the same text as Unicode.
+     */
+    private static String text(Tag tag, FieldKey key, TagData d, StringBuilder errs) {
+        String legacy = legacyArabic(tag, key);
+        if (legacy != null) {
+            d.legacyText = true;
+            return legacy;
+        }
+        return first(tag, key, errs);
+    }
+
+    /** The windows-1256 reading of a single-byte frame, or null when it is not Arabic. */
+    private static String legacyArabic(Tag tag, FieldKey key) {
+        try {
+            List<org.jaudiotagger.tag.TagField> fs = tag.getFields(key);
+            if (fs == null || fs.isEmpty()) return null;
+            org.jaudiotagger.tag.TagField f = fs.get(0);
+            byte[] raw = f.getRawContent();
+            if (raw == null || raw.length < 4) return null;
+            // An ID3 frame hands back its own ten-byte header before the payload; a Vorbis
+            // comment hands back NAME=value. Only the ID3 shape can be a single-byte frame.
+            int off = 0;
+            String id = f.getId();
+            if (id != null && id.length() == 4 && raw.length > 10) {
+                byte[] idb = id.getBytes("ISO-8859-1");
+                if (raw[0] == idb[0] && raw[1] == idb[1] && raw[2] == idb[2] && raw[3] == idb[3]) off = 10;
+            }
+            if (raw.length <= off + 2) return null;
+            if ((raw[off] & 0xff) != 0) return null;        // not a single-byte frame
+            boolean high = false;
+            for (int i = off + 1; i < raw.length; i++) {
+                if ((raw[i] & 0xff) >= 0x80) { high = true; break; }
+            }
+            if (!high) return null;
+            String cp = new String(raw, off + 1, raw.length - off - 1, "windows-1256").trim();
+            int letters = 0, arabic = 0;
+            for (int i = 0; i < cp.length(); i++) {
+                char c = cp.charAt(i);
+                if (!Character.isLetter(c)) continue;
+                letters++;
+                if (c >= 0x0600 && c <= 0x06FF) arabic++;
+            }
+            // Mostly Arabic letters, or it is not an Arabic string and the Latin-1 reading stands.
+            if (letters == 0 || arabic * 100 / letters < 60) return null;
+            return cp;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
 
     private static String first(Tag tag, FieldKey key) {
         return first(tag, key, null);
@@ -368,6 +456,22 @@ public final class TagEngine {
             if (errs != null) errs.append(key).append(": ").append(t.toString()).append("; ");
             return "";
         }
+    }
+
+    /** What counts as the value having stuck: same text, or the same number written differently. */
+    private static boolean same(String want, String got) {
+        String a = want == null ? "" : want.trim();
+        String b = got == null ? "" : got.trim();
+        if (a.equals(b)) return true;
+        try {
+            return Integer.parseInt(a) == Integer.parseInt(b);
+        } catch (Throwable ignored) {
+        }
+        try {
+            return Double.parseDouble(a) == Double.parseDouble(b);
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static Artwork firstArtwork(Tag tag) {

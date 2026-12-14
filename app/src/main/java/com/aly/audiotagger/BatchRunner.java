@@ -20,6 +20,8 @@ final class BatchRunner {
         boolean ok;
         String error;
         List<Change> changes = new ArrayList<Change>();
+        /** Fields that were written and did not read back from the file. */
+        List<String> unverified = new ArrayList<String>();
     }
 
     static final class Summary {
@@ -28,6 +30,8 @@ final class BatchRunner {
         int failed;
         int unchanged;
         int skipped;
+        /** Files whose save could not be proved by reading the tag back. */
+        int unverified;
         boolean stopped;
     }
 
@@ -69,7 +73,9 @@ final class BatchRunner {
                 if (row != null && !res.changes.isEmpty()) FileIo.updateRow(ctx, row, res.after);
                 if (!res.changes.isEmpty()) MediaRefresh.scan(ctx, path);
                 r.changes = res.changes;
+                r.unverified = res.unverified;
                 r.ok = true;
+                if (!res.unverified.isEmpty()) sum.unverified++;
                 if (res.changes.isEmpty()) sum.unchanged++; else sum.ok++;
             } catch (Throwable t) {
                 r.ok = false;
