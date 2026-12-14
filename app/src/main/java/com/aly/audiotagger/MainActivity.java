@@ -54,7 +54,6 @@ public class MainActivity extends Activity {
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
     private LinearLayout lastCheckedRow;
-    private TextView updateStatus;
     private int updateDialogTries;
     // Where to land after a rebuild: the same tab, and the same place down the page.
     private static int pendingTab = -1;
@@ -2206,18 +2205,15 @@ public class MainActivity extends Activity {
                                 checkNow.setEnabled(true);
                                 refreshLastChecked();
                                 if (tag == null) {
-                                    updateStatus.setText(s(R.string.update_check_failed));
-                                    updateStatus.setVisibility(View.VISIBLE);
+                                    showCheckResultDialog(s(R.string.update_check_failed));
                                     return;
                                 }
                                 String installed = installedVersion();
                                 if (Updates.isNewer(tag, installed)) {
-                                    updateStatus.setVisibility(View.GONE);
                                     updateDialogTries = 0;
                                     showUpdateDialog(tag);
                                 } else {
-                                    updateStatus.setText(getString(R.string.update_latest, installed));
-                                    updateStatus.setVisibility(View.VISIBLE);
+                                    showCheckResultDialog(getString(R.string.update_latest, installed));
                                 }
                             }
                         });
@@ -2227,10 +2223,6 @@ public class MainActivity extends Activity {
         });
         body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_look_for_update), (String) null, checkNow, false, null));
 
-        updateStatus = Fmt.text(this, "", Fmt.T_FOOT, Fmt.MUTED, false);
-        updateStatus.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 2), Fmt.dp(this, 16), Fmt.dp(this, 6));
-        updateStatus.setVisibility(View.GONE);
-        body.addView(updateStatus);
 
         IosSwitch updatesToggle = new IosSwitch(this, Prefs.updatesOn(this));
         updatesToggle.setListener(new IosSwitch.Listener() {
@@ -2271,6 +2263,18 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ about screen
+
+    /** The answer to "check now" when there is nothing to do about it, in the same shape as the update dialog. */
+    private void showCheckResultDialog(String message) {
+        if (isFinishing()) return;
+        android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
+                .setTitle(s(R.string.sec_updates))
+                .setMessage(message)
+                .setPositiveButton(s(R.string.ok), null)
+                .create();
+        dlg.show();
+        tintDialog(dlg);
+    }
 
     /** Android 13 and up needs this at runtime. A refusal costs the notification, nothing else. */
     private void askNotificationPermission() {
