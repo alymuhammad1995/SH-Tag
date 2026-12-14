@@ -32,22 +32,16 @@
     <string name="excluded_toast">%1$d files hidden from the list. You can restore them in Settings.</string>
 
     <string name="settings_sub">Appearance, language, and what the library shows.</string>
-    <string name="appearance">Appearance</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="language">Language</string>
     <string name="lang_ar">العربية</string>
     <string name="lang_en">English</string>
     <string name="lang_system">System</string>
-    <string name="library">Library</string>
-    <string name="show_search">Show the search field in the song list</string>
-    <string name="exclude_folder">Hide a folder</string>
     <string name="nothing_excluded">Nothing is hidden.</string>
     <string name="restore">Restore</string>
     <string name="dir_label">Folder: %1$s</string>
     <string name="file_label">File: %1$s</string>
-    <string name="exclusions_note">Hidden files and folders do not appear in the list. They can still be edited if you reach them from outside the app. You can restore anything here at any time.</string>
     <string name="folder_excluded">Folder hidden from the list</string>
     <string name="folder_path_failed">Could not resolve that folder path</string>
     <string name="no_file_picker">Could not open a folder browser</string>
@@ -107,7 +101,6 @@
     <string name="remove_image">Remove</string>
     <string name="batch_working">Editing...</string>
     <string name="batch_done_status">%1$d of %2$d updated</string>
-    <string name="min_size">Skip small files</string>
     <string name="min_size_hint">Files smaller than %1$d KB stay out of the list.</string>
     <string name="min_size_hidden">Hidden now: %1$d files</string>
     <string name="filter_all">All</string>
@@ -144,9 +137,7 @@
     <string name="mode_artist">Artists</string>
     <string name="mode_folder">Folders</string>
     <string name="unknown_album">Unknown album</string>
-    <string name="skip_rec">Skip recordings</string>
     <string name="skip_rec_hint">Voice recordings and recorder calls stay out of the list.</string>
-    <string name="skip_rec_view">View</string>
     <string name="skip_rec_none">No recordings are hidden.</string>
     <string name="skip_rec_title">Hidden recordings</string>
     <string name="min_size_value">%1$d KB</string>
@@ -203,7 +194,6 @@
     <string name="row_round_covers">Round covers</string>
     <string name="row_version">Version</string>
     <string name="row_licences">Licences</string>
-    <string name="folders_none">Nothing is excluded</string>
     <string name="ok">OK</string>
     <string name="simple_editor_hint">The editor shows title, artist, album and cover only.</string>
     <string name="round_covers_hint">Album covers in the list are drawn as circles.</string>

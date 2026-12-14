@@ -32,22 +32,16 @@
     <string name="excluded_toast">اتشال %1$d ملف من القائمة. تقدر ترجّعهم من الإعدادات.</string>
 
     <string name="settings_sub">الشكل، واللغة، والقائمة اللي بتظهرلك.</string>
-    <string name="appearance">شكل التطبيق</string>
     <string name="theme_system">زي النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">غامق</string>
-    <string name="language">اللغة</string>
     <string name="lang_ar">العربية</string>
     <string name="lang_en">English</string>
     <string name="lang_system">زي النظام</string>
-    <string name="library">المكتبة</string>
-    <string name="show_search">إظهار خانة البحث في قائمة الأغاني</string>
-    <string name="exclude_folder">استثناء مجلد</string>
     <string name="nothing_excluded">مفيش حاجة مستثناة.</string>
     <string name="restore">رجّع</string>
     <string name="dir_label">مجلد: %1$s</string>
     <string name="file_label">ملف: %1$s</string>
-    <string name="exclusions_note">الملفات والمجلدات المستثناة مش بتظهر في القائمة، والتعديل عليها لسه ممكن لو وصلتلها من بره التطبيق. تقدر ترجّع أي حاجة في أي وقت من هنا.</string>
     <string name="folder_excluded">المجلد اتشال من القائمة</string>
     <string name="folder_path_failed">مش قادر أحدد مسار المجلد ده</string>
     <string name="no_file_picker">مش قادر أفتح مستعرض المجلدات</string>
@@ -107,7 +101,6 @@
     <string name="remove_image">إزالة</string>
     <string name="batch_working">بيعدّل...</string>
     <string name="batch_done_status">اتعدّل %1$d من %2$d</string>
-    <string name="min_size">تصغير الملفات الصغيرة</string>
     <string name="min_size_hint">أي ملف أصغر من %1$d كيلوبايت مش هيظهر في القائمة.</string>
     <string name="min_size_hidden">مخفي دلوقتي: %1$d ملف</string>
     <string name="filter_all">الكل</string>
@@ -144,9 +137,7 @@
     <string name="mode_artist">فنان</string>
     <string name="mode_folder">مجلد</string>
     <string name="unknown_album">ألبوم غير معروف</string>
-    <string name="skip_rec">تخطي التسجيلات الصوتية</string>
     <string name="skip_rec_hint">تسجيلات الصوت ومكالمات المسجل متشالة من القائمة.</string>
-    <string name="skip_rec_view">عرض</string>
     <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
     <string name="skip_rec_title">التسجيلات المخفية</string>
     <string name="min_size_value">%1$d ك.ب</string>
@@ -235,7 +226,6 @@
     <string name="row_round_covers">أغلفة دائرية</string>
     <string name="row_version">الإصدار</string>
     <string name="row_licences">التراخيص</string>
-    <string name="folders_none">مفيش حاجة مستثناة</string>
     <string name="ok">موافق</string>
     <string name="simple_editor_hint">شاشة التعديل بتعرض الاسم والفنان والألبوم والغلاف بس.</string>
     <string name="round_covers_hint">أغلفة الألبومات في القائمة بتظهر دايرة.</string>

@@ -55,6 +55,18 @@ final class Prefs {
         a.setTheme(dark ? android.R.style.Theme_Material_NoActionBar : android.R.style.Theme_Material_Light_NoActionBar);
         Fmt.apply(dark);
         Fmt.PRIMARY = accentColor(a, dark);
+        Fmt.CHIP = chipTint(Fmt.PRIMARY, dark);
+    }
+
+    /** The pale tint of the accent used behind cover placeholders and result bars. */
+    static int chipTint(int accent, boolean dark) {
+        int r = (accent >> 16) & 255, g = (accent >> 8) & 255, b = accent & 255;
+        float mix = dark ? 0.30f : 0.10f;
+        float base = dark ? 0f : 255f;
+        int rr = (int) (r * mix + base * (1 - mix));
+        int gg = (int) (g * mix + base * (1 - mix));
+        int bb = (int) (b * mix + base * (1 - mix));
+        return 0xFF000000 | (rr << 16) | (gg << 8) | bb;
     }
 
     static int accent(Context c) {

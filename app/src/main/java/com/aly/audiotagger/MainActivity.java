@@ -1320,7 +1320,7 @@ public class MainActivity extends Activity {
     /** Centred dialog with radio options and Cancel/OK, the way a settings choice should open. */
     private void choiceDialog(int titleRes, String[] items, int selected, final Choice cb) {
         final int[] chosen = {selected};
-        new android.app.AlertDialog.Builder(this)
+        final android.app.AlertDialog dlg = new android.app.AlertDialog.Builder(this)
                 .setTitle(s(titleRes))
                 .setSingleChoiceItems(items, selected, new android.content.DialogInterface.OnClickListener() {
                     public void onClick(android.content.DialogInterface d, int which) { chosen[0] = which; }
@@ -1331,7 +1331,32 @@ public class MainActivity extends Activity {
                         if (chosen[0] >= 0) cb.pick(chosen[0]);
                     }
                 })
-                .show();
+                .create();
+        dlg.show();
+        tintDialog(dlg);
+    }
+
+    /** Puts the app's accent on a dialog's buttons and radio dots instead of the system theme's. */
+    private void tintDialog(final android.app.AlertDialog dlg) {
+        if (dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE) != null) {
+            dlg.getButton(android.app.AlertDialog.BUTTON_POSITIVE).setTextColor(Fmt.PRIMARY);
+        }
+        if (dlg.getButton(android.app.AlertDialog.BUTTON_NEGATIVE) != null) {
+            dlg.getButton(android.app.AlertDialog.BUTTON_NEGATIVE).setTextColor(Fmt.PRIMARY);
+        }
+        final android.widget.ListView lv = dlg.getListView();
+        if (lv == null) return;
+        lv.post(new Runnable() {
+            public void run() {
+                for (int i = 0; i < lv.getChildCount(); i++) {
+                    View ch = lv.getChildAt(i);
+                    if (ch instanceof android.widget.CheckedTextView) {
+                        ((android.widget.CheckedTextView) ch).setCheckMarkTintList(
+                                android.content.res.ColorStateList.valueOf(Fmt.PRIMARY));
+                    }
+                }
+            }
+        });
     }
 
     private String themeName(int mode) {
@@ -1371,7 +1396,8 @@ public class MainActivity extends Activity {
     private LinearLayout flatRow(int iconRes, String title, View supportView, View trailing, boolean chevron, View.OnClickListener click) {
         LinearLayout r = new LinearLayout(this);
         r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setGravity(Gravity.CENTER_VERTICAL);
+        // A trailing control sits on the headline's line, with the supporting text hanging below it.
+        r.setGravity(trailing != null ? Gravity.TOP : Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(Fmt.dp(this, 56));
         r.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 12), Fmt.dp(this, 16), Fmt.dp(this, 12));
 
@@ -1380,6 +1406,7 @@ public class MainActivity extends Activity {
         icon.setColorFilter(Fmt.MUTED);
         LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(Fmt.dp(this, 24), Fmt.dp(this, 24));
         ilp.setMarginEnd(Fmt.dp(this, 16));
+        if (trailing != null) ilp.topMargin = Fmt.dp(this, 4);
         r.addView(icon, ilp);
 
         LinearLayout col = new LinearLayout(this);
@@ -1392,7 +1419,9 @@ public class MainActivity extends Activity {
             supportView.setPadding(0, Fmt.dp(this, 2), 0, 0);
             col.addView(supportView);
         }
-        r.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        LinearLayout.LayoutParams clp2 = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+        if (trailing != null) clp2.topMargin = Fmt.dp(this, 4);
+        r.addView(col, clp2);
 
         if (trailing != null) {
             LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
