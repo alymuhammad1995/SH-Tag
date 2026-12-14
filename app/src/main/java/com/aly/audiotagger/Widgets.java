@@ -120,6 +120,29 @@ final class Widgets {
         return out;
     }
 
+    /** The artwork's average colour, which the player uses for its glow. */
+    static int dominantColor(Bitmap src) {
+        try {
+            Bitmap small = Bitmap.createScaledBitmap(src, 8, 8, true);
+            long r = 0, g = 0, b = 0;
+            int n = 0;
+            for (int y = 0; y < small.getHeight(); y++) {
+                for (int x = 0; x < small.getWidth(); x++) {
+                    int c = small.getPixel(x, y);
+                    if (((c >> 24) & 255) < 40) continue;
+                    r += (c >> 16) & 255;
+                    g += (c >> 8) & 255;
+                    b += c & 255;
+                    n++;
+                }
+            }
+            if (n == 0) return 0xFF1B3A2A;
+            return 0xFF000000 | ((int) (r / n) << 16) | ((int) (g / n) << 8) | (int) (b / n);
+        } catch (Throwable t) {
+            return 0xFF1B3A2A;
+        }
+    }
+
     private static Bitmap centreCrop(Bitmap src, int px) {
         int side = Math.min(src.getWidth(), src.getHeight());
         int x = (src.getWidth() - side) / 2;

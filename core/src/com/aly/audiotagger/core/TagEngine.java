@@ -148,6 +148,45 @@ public final class TagEngine {
         }
     }
 
+    /**
+     * What the file itself is, for the badge on the artwork: format, sample rate, bit depth.
+     * Read from the audio header, never guessed from the extension.
+     */
+    public static String quality(File file) {
+        try {
+            AudioFile af = AudioFileIO.read(file);
+            AudioHeader h = af.getAudioHeader();
+            if (h == null) return "";
+            String format = h.getFormat() == null ? "" : h.getFormat().trim();
+            if (format.length() == 0) format = extOf(file);
+            String rate = h.getSampleRate();
+            int bitsPerSample = h.getBitsPerSample();
+            StringBuilder sb = new StringBuilder();
+            if (rate != null && rate.length() > 0 && !"0".equals(rate)) {
+                try {
+                    int khz = Math.round(Integer.parseInt(rate) / 1000f);
+                    sb.append(khz).append(" kHz");
+                } catch (Throwable ignored) {
+                }
+            }
+            if (bitsPerSample > 0) {
+                if (sb.length() > 0) sb.append(" \u00b7 ");
+                sb.append(bitsPerSample).append(" bit");
+            }
+            String head = format.toUpperCase(java.util.Locale.ROOT);
+            if (head.length() == 0) return sb.toString();
+            return sb.length() == 0 ? head : head + "|" + sb;
+        } catch (Throwable t) {
+            return "";
+        }
+    }
+
+    private static String extOf(File f) {
+        String n = f.getName();
+        int i = n.lastIndexOf('.');
+        return i < 0 ? "" : n.substring(i + 1);
+    }
+
     /** The embedded lyrics, or null when the file carries none. */
     public static String readLyrics(File file) {
         try {

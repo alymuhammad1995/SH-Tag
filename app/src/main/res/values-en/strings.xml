@@ -353,4 +353,5 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
         <item quantity="one">%1$d minute</item>
         <item quantity="other">%1$d minutes</item>
     </plurals>
+    <string name="timer_short">Timer</string>
 </resources>

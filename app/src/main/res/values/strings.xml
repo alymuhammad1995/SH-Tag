@@ -393,4 +393,5 @@ Almarai — Almarai Project Authors
         <item quantity="many">%1$d دقيقة</item>
         <item quantity="other">%1$d دقيقة</item>
     </plurals>
+    <string name="timer_short">مؤقت</string>
 </resources>
