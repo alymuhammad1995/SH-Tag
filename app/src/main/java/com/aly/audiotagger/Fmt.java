@@ -55,7 +55,6 @@ final class Fmt {
         a.getWindow().setStatusBarColor(BG);
         View d = a.getWindow().getDecorView();
         int f = d.getSystemUiVisibility();
-        f = f | View.SYSTEM_UI_FLAG_LAYOUT_STABLE | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
         d.setSystemUiVisibility(DARK ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
     }
 
