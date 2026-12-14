@@ -55,6 +55,8 @@ public class MainActivity extends Activity {
     private EditText search;
     private TextView count;
     private LinearLayout emptyBox;
+    private TextView emptySoundsHint;
+    private int hiddenSounds;
     private LinearLayout permCard, selectionBar;
     private TextView permTitle, permBody, selCount;
     private Button permButton;
@@ -635,6 +637,11 @@ public class MainActivity extends Activity {
         emptyText.setGravity(Gravity.CENTER);
         emptyText.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 14));
         emptyBox.addView(emptyText);
+        emptySoundsHint = Fmt.text(this, s(R.string.empty_sounds_hint), 13, Fmt.MUTED, false);
+        emptySoundsHint.setGravity(Gravity.CENTER);
+        emptySoundsHint.setPadding(Fmt.dp(this, 24), 0, Fmt.dp(this, 24), Fmt.dp(this, 12));
+        emptySoundsHint.setVisibility(View.GONE);
+        emptyBox.addView(emptySoundsHint);
         TextView emptyBtn = Fmt.text(this, s(R.string.open_folder), 13, 0xFFFFFFFF, true);
         emptyBtn.setGravity(Gravity.CENTER);
         emptyBtn.setPadding(Fmt.dp(this, 20), Fmt.dp(this, 10), Fmt.dp(this, 20), Fmt.dp(this, 10));
@@ -1340,6 +1347,15 @@ public class MainActivity extends Activity {
         exList.setOrientation(LinearLayout.VERTICAL);
         body.addView(exList);
 
+        IosSwitch soundsToggle = new IosSwitch(this, Prefs.skipSounds(this));
+        soundsToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setSkipSounds(MainActivity.this, on);
+                load();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_skip_sounds), s(R.string.skip_sounds_hint), soundsToggle, false, null));
+
         IosSwitch sortToggle = new IosSwitch(this, Prefs.rememberSort(this));
         sortToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
@@ -1751,19 +1767,24 @@ public class MainActivity extends Activity {
                 final List<AudioRepo.Item> recs = new ArrayList<AudioRepo.Item>();
                 int minKb = Prefs.minSizeOn(MainActivity.this) ? Prefs.minSizeKb(MainActivity.this) : 0;
                 boolean skipRec = Prefs.skipRecordings(MainActivity.this);
+                boolean skipSounds = Prefs.skipSounds(MainActivity.this);
                 Set<String> recKept = Prefs.recordingKept(MainActivity.this);
                 int hidden = 0;
+                int sounds = 0;
                 for (AudioRepo.Item it : items) {
                     if (Prefs.isExcluded(MainActivity.this, it.path)) continue;
                     if (skipRec && Recordings.isRecording(it) && !recKept.contains(it.path)) { recs.add(it); continue; }
+                    if (skipSounds && Recordings.isNotificationSound(it)) { sounds++; continue; }
                     if (minKb > 0 && it.size < (long) minKb * 1024L) { hidden++; continue; }
                     kept.add(it);
                 }
                 final int fhidden = hidden;
+                final int fsounds = sounds;
                 final int frecs = recs.size();
                 runOnUiThread(new Runnable() {
                     public void run() {
                         hiddenBySize = fhidden;
+                        hiddenSounds = fsounds;
                         hiddenRecs = frecs;
                         hiddenRecList.clear();
                         hiddenRecList.addAll(recs);
@@ -1865,6 +1886,9 @@ public class MainActivity extends Activity {
                     : getResources().getQuantityString(R.plurals.file_count_filtered, all.size(), all.size(), shown.size())));
         }
         emptyBox.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
+        if (emptySoundsHint != null) {
+            emptySoundsHint.setVisibility(hiddenSounds > 0 && Prefs.skipSounds(this) ? View.VISIBLE : View.GONE);
+        }
         list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);
         if (groupBack != null) groupBack.setVisibility(openGroup == null ? View.GONE : View.VISIBLE);
         if (selBtn != null) selBtn.setVisibility(View.VISIBLE);

@@ -201,4 +201,7 @@
     <string name="batch_done_btn">Done</string>
     <string name="empty_albums">No albums yet</string>
     <string name="empty_artists">No artists yet</string>
+    <string name="row_skip_sounds">Skip notification sounds</string>
+    <string name="skip_sounds_hint">Ringtones, alarms and notification sounds, and anything under three seconds, stay out of the library.</string>
+    <string name="empty_sounds_hint">Notification and ringtone audio is skipped in Settings.</string>
 </resources>

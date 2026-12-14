@@ -37,4 +37,23 @@ final class Recordings {
         }
         return false;
     }
+
+    /**
+     * Notification, ringtone and alarm audio, plus anything shorter than three seconds.
+     * Android keeps those in known folders, so the path is the reliable signal; duration
+     * alone would not be, except for the very short clips that are never music.
+     */
+    static boolean isNotificationSound(AudioRepo.Item it) {
+        if (it == null) return false;
+        String p = it.path == null ? "" : it.path.toLowerCase(java.util.Locale.ROOT);
+        if (p.contains("/notifications/") || p.contains("/ringtones/") || p.contains("/alarms/")
+                || p.contains("/alarm/") || p.contains("/ui/")) {
+            return true;
+        }
+        if (p.startsWith("/system/media/audio/") || p.startsWith("/product/media/audio/")
+                || p.startsWith("/oem/media/") || p.startsWith("/vendor/media/audio/")) {
+            return true;
+        }
+        return it.duration > 0 && it.duration < 3000L;
+    }
 }

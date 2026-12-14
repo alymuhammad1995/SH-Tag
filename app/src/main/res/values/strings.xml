@@ -233,4 +233,7 @@
     <string name="batch_done_btn">تم</string>
     <string name="empty_albums">مفيش ألبومات</string>
     <string name="empty_artists">مفيش فنانين</string>
+    <string name="row_skip_sounds">تخطي نغمات الإشعارات</string>
+    <string name="skip_sounds_hint">نغمات الإشعارات والرنين والمنبهات، وأي حاجة أقصر من 3 ثواني، مش هتظهر في المكتبة.</string>
+    <string name="empty_sounds_hint">أصوات الإشعارات والنغمات متخطية من الإعدادات.</string>
 </resources>

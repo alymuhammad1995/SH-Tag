@@ -22,6 +22,7 @@ final class Prefs {
     private static final String K_REMEMBER_SORT = "remember_sort";
     private static final String K_SIMPLE_EDITOR = "simple_editor";
     private static final String K_ROUND_COVERS = "round_covers";
+    private static final String K_SKIP_SOUNDS = "skip_sounds";
     private static final String K_MIN_KB = "min_size_kb";
     private static final String K_BROWSE = "browse_mode";
     private static final String K_SKIP_REC = "skip_recordings";
@@ -110,6 +111,14 @@ final class Prefs {
 
     static void setSimpleEditor(Context c, boolean on) {
         sp(c).edit().putBoolean(K_SIMPLE_EDITOR, on).apply();
+    }
+
+    static boolean skipSounds(Context c) {
+        return sp(c).getBoolean(K_SKIP_SOUNDS, false);
+    }
+
+    static void setSkipSounds(Context c, boolean on) {
+        sp(c).edit().putBoolean(K_SKIP_SOUNDS, on).apply();
     }
 
     static boolean roundCovers(Context c) {
