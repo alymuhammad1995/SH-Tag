@@ -53,6 +53,8 @@ public class MainActivity extends Activity {
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
+    private LinearLayout lastCheckedRow;
+    private TextView newerLine;
     // Where to land after a rebuild: the same tab, and the same place down the page.
     private static int pendingTab = -1;
     private static int pendingScroll = -1;
@@ -124,6 +126,7 @@ public class MainActivity extends Activity {
         Prefs.applyTheme(this);
         Fmt.statusBar(this);
         setContentView(buildShell());
+        maybeCheckDaily();
         int startTab = pendingTab >= 0 ? pendingTab : TAB_SONGS;
         showTab(startTab);
         final int restoreY = pendingScroll;
@@ -2156,6 +2159,57 @@ public class MainActivity extends Activity {
         });
         body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_round_covers), s(R.string.round_covers_hint), roundToggle, false, null));
 
+        // ---- updates: version, last check, a check button, the switch, and what it means
+        body.addView(sectionHeader(R.string.sec_updates));
+        String vName = "1.0";
+        int vCode = 1;
+        try {
+            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+            if (pi.versionName != null) vName = pi.versionName;
+            vCode = pi.versionCode;
+        } catch (Throwable ignored) {
+        }
+        body.addView(flatRow(R.drawable.ic_info, s(R.string.row_installed),
+                getString(R.string.installed_value, vName, vCode), null, false, null));
+
+        lastCheckedRow = flatRow(R.drawable.ic_clock, s(R.string.row_last_checked),
+                Updates.relative(this, Prefs.lastChecked(this)), null, false, null);
+        body.addView(lastCheckedRow);
+
+        TextView checkNow = Fmt.text(this, s(R.string.check_now), Fmt.T_FOOT, Fmt.PRIMARY, true);
+        checkNow.setGravity(Gravity.CENTER);
+        checkNow.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 7), Fmt.dp(this, 12), Fmt.dp(this, 7));
+        checkNow.setBackground(Fmt.round(Fmt.CHIP, 9, this));
+        checkNow.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) {
+                Prefs.setLastChecked(MainActivity.this, System.currentTimeMillis());
+                refreshUpdateRows();
+                openReleasesPage();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_globe, s(R.string.row_look_for_update), (String) null, checkNow, false, null));
+
+        IosSwitch updatesToggle = new IosSwitch(this, Prefs.updatesOn(this));
+        updatesToggle.setListener(new IosSwitch.Listener() {
+            public void onChanged(boolean on) {
+                Prefs.setUpdatesOn(MainActivity.this, on);
+                refreshUpdateRows();
+            }
+        });
+        body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_tell_updates), (String) null, updatesToggle, false, null));
+
+        TextView updatesHint = Fmt.text(this, s(R.string.updates_hint), Fmt.T_FOOT, Fmt.MUTED, false);
+        updatesHint.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 10));
+        body.addView(updatesHint);
+
+        newerLine = Fmt.text(this, "", Fmt.T_FOOT, Fmt.PRIMARY, true);
+        newerLine.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), Fmt.dp(this, 12));
+        newerLine.setOnClickListener(new View.OnClickListener() {
+            public void onClick(View v) { openReleasesPage(); }
+        });
+        body.addView(newerLine);
+        refreshUpdateRows();
+
         // ---- about: one row that opens the About screen; version and licences live in there
         body.addView(sectionHeader(R.string.sec_about));
         body.addView(flatRow(R.drawable.ic_info, s(R.string.sec_about), s(R.string.about_subtitle), null, true,
@@ -2178,6 +2232,63 @@ public class MainActivity extends Activity {
     }
 
     // ------------------------------------------------------------ about screen
+
+    /** At most one quiet check a day, and only when he wants to hear about updates. */
+    private void maybeCheckDaily() {
+        if (!Prefs.updatesOn(this)) return;
+        long last = Prefs.lastChecked(this);
+        if (last > 0 && System.currentTimeMillis() - last < 24L * 60L * 60L * 1000L) return;
+        Updates.check(this, new Updates.Callback() {
+            public void done(String tag) {
+                if (tag == null) return;
+                String installed = "1.0";
+                try {
+                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    if (pi.versionName != null) installed = pi.versionName;
+                } catch (Throwable ignored) {
+                }
+                Prefs.setNewerTag(MainActivity.this, Updates.isNewer(tag, installed) ? tag : "");
+                refreshUpdateRows();
+            }
+        });
+    }
+
+    private void openReleasesPage() {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse(Updates.RELEASES_PAGE));
+            startActivity(i);
+        } catch (Throwable t) {
+            Toast.makeText(this, Updates.RELEASES_PAGE, Toast.LENGTH_LONG).show();
+        }
+    }
+
+    /** The last-check line and the newer-release line, both read from what is stored. */
+    private void refreshUpdateRows() {
+        if (lastCheckedRow != null) {
+            // flatRow keeps the supporting text as the second child of its text column.
+            TextView sub = findSubtitle(lastCheckedRow);
+            if (sub != null) sub.setText(Updates.relative(this, Prefs.lastChecked(this)));
+        }
+        if (newerLine != null) {
+            String tag = Prefs.newerTag(this);
+            boolean show = Prefs.updatesOn(this) && tag != null && tag.length() > 0;
+            newerLine.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) newerLine.setText(getString(R.string.newer_available, tag));
+        }
+    }
+
+    private TextView findSubtitle(LinearLayout row) {
+        for (int i = 0; i < row.getChildCount(); i++) {
+            View ch = row.getChildAt(i);
+            if (ch instanceof LinearLayout) {
+                LinearLayout col = (LinearLayout) ch;
+                for (int k = 0; k < col.getChildCount(); k++) {
+                    if (k == 1 && col.getChildAt(k) instanceof TextView) return (TextView) col.getChildAt(k);
+                }
+            }
+        }
+        return null;
+    }
 
     /** Rebuilds every screen for a new look, then puts him back on the row he just tapped. */
     private void rebuildKeepingPlace() {

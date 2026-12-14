@@ -304,4 +304,18 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="batch_reading">Reading the files…</string>
     <string name="batch_mixed">Mixed values</string>
     <string name="batch_prefilled">Fields every file agrees on are filled; the rest are marked as mixed</string>
+    <string name="sec_updates">Updates</string>
+    <string name="row_installed">Installed version</string>
+    <string name="installed_value">%1$s (%2$d)</string>
+    <string name="row_last_checked">Last checked</string>
+    <string name="row_look_for_update">Look for an update</string>
+    <string name="check_now">Check now</string>
+    <string name="row_tell_updates">Tell me about updates</string>
+    <string name="updates_hint">Checks once a day, and the download happens on the release page in your browser.</string>
+    <string name="never_checked">Never</string>
+    <string name="checked_just_now">just now</string>
+    <string name="checked_minutes">%1$d min ago</string>
+    <string name="checked_hours">%1$d h ago</string>
+    <string name="checked_days">%1$d days ago</string>
+    <string name="newer_available">A newer release is on GitHub: %1$s - tap to open the releases page</string>
 </resources>

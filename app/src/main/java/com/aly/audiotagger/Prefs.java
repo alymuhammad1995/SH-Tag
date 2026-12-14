@@ -118,6 +118,30 @@ final class Prefs {
 
     private static final String K_FONT_PAIR = "font_pair";
 
+    static boolean updatesOn(Context c) {
+        return sp(c).getBoolean("updates_on", true);
+    }
+
+    static void setUpdatesOn(Context c, boolean on) {
+        sp(c).edit().putBoolean("updates_on", on).apply();
+    }
+
+    static long lastChecked(Context c) {
+        return sp(c).getLong("last_checked", 0L);
+    }
+
+    static void setLastChecked(Context c, long t) {
+        sp(c).edit().putLong("last_checked", t).apply();
+    }
+
+    static String newerTag(Context c) {
+        return sp(c).getString("newer_tag", "");
+    }
+
+    static void setNewerTag(Context c, String tag) {
+        sp(c).edit().putString("newer_tag", tag == null ? "" : tag).apply();
+    }
+
     static int fontPair(Context c) {
         return sp(c).getInt(K_FONT_PAIR, Fonts.DEFAULT_PAIR);
     }

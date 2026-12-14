@@ -340,4 +340,18 @@ Almarai — Almarai Project Authors
     <string name="batch_reading">بقرا وسوم الملفات…</string>
     <string name="batch_mixed">قيم مختلفة</string>
     <string name="batch_prefilled">الخانات اللي كل الملفات متطابقة فيها مليانة، والباقي مكتوب جنبه قيم مختلفة</string>
+    <string name="sec_updates">التحديثات</string>
+    <string name="row_installed">الإصدار المثبّت</string>
+    <string name="installed_value">%1$s (%2$d)</string>
+    <string name="row_last_checked">آخر فحص</string>
+    <string name="row_look_for_update">دوّر على تحديث</string>
+    <string name="check_now">افحص دلوقتي</string>
+    <string name="row_tell_updates">بلّغني عن التحديثات</string>
+    <string name="updates_hint">بيفحص مرة في اليوم، والتنزيل بيحصل في صفحة الإصدارات على المتصفح.</string>
+    <string name="never_checked">لسه ما اتعملش</string>
+    <string name="checked_just_now">دلوقتي</string>
+    <string name="checked_minutes">من %1$d دقيقة</string>
+    <string name="checked_hours">من %1$d ساعة</string>
+    <string name="checked_days">من %1$d يوم</string>
+    <string name="newer_available">فيه إصدار أحدث على GitHub: %1$s — اضغط تفتح صفحة الإصدارات</string>
 </resources>
