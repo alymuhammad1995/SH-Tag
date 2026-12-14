@@ -477,20 +477,21 @@ public class EditorActivity extends Activity {
                     public void run() {
                         setBusy(false, "");
                         if (fd == null) {
-                            status.setText(ferr == null ? s(R.string.file_has_no_tags) : ferr);
+                            status.setText((path == null ? "path: null" : "path: " + path) + "\n" + (ferr == null ? s(R.string.file_has_no_tags) : ferr));
                             saveBtn.setEnabled(false);
                             return;
                         }
-                        fTitle.setText(fd.title);
-                        fArtist.setText(fd.artist);
-                        fAlbum.setText(fd.album);
-                        fAlbumArtist.setText(fd.albumArtist);
-                        fYear.setText(fd.year);
-                        fGenre.setText(fd.genre);
-                        fTrack.setText(fd.track);
-                        if (fComment != null) fComment.setText(fd.comment);
-                        if (fBpm != null) fBpm.setText(fd.bpm);
-                        if (fDisc != null) fDisc.setText(fd.disc);
+                        String[] v = EditorBind.values(fd);
+                        fTitle.setText(v[EditorBind.TITLE]);
+                        fArtist.setText(v[EditorBind.ARTIST]);
+                        fAlbum.setText(v[EditorBind.ALBUM]);
+                        fAlbumArtist.setText(v[EditorBind.ALBUM_ARTIST]);
+                        fYear.setText(v[EditorBind.YEAR]);
+                        fGenre.setText(v[EditorBind.GENRE]);
+                        fTrack.setText(v[EditorBind.TRACK]);
+                        if (fComment != null) fComment.setText(v[EditorBind.COMMENT]);
+                        if (fBpm != null) fBpm.setText(v[EditorBind.BPM]);
+                        if (fDisc != null) fDisc.setText(v[EditorBind.DISC]);
                         shownCover = fcov;
                         showCover(fcov);
                         long kb = new File(path).length() / 1024;

@@ -22,6 +22,7 @@ public class CoreTest {
 
     public static void main(String[] args) throws Exception {
         roundTrip(args);
+        editorSeam();
         readBack();
         noTags();
         backNavigation();
@@ -62,6 +63,26 @@ public class CoreTest {
             check("second write is a no-op on " + f.getName(), w2.changes.isEmpty(), "changes=" + w2.changes.size());
             check("no read error on " + f.getName(), got.readError.isEmpty(), got.readError);
         }
+    }
+
+    /**
+     * The seam the list and the editor meet at: the list hands over a path exactly as the
+     * intent carries it, the editor resolves that path, reads it, and binds the fields.
+     * If this passes on the JVM while the device shows an empty form, the difference is in
+     * the Android layer between these steps, not in the reading or the binding.
+     */
+    static void editorSeam() throws Exception {
+        String carried = "/tmp/tt/t.mp3";          // what goes into the intent extra
+        java.io.File resolved = new java.io.File(carried);   // what the editor resolves it to
+        check("the path survives the handover", resolved.exists() && resolved.canRead(), carried);
+
+        TagData d = TagEngine.read(resolved);
+        String[] bound = EditorBind.values(d);
+        check("binding the read into the editor's fields is not empty", !EditorBind.allEmpty(bound),
+                java.util.Arrays.toString(bound));
+        check("the title field specifically is filled", bound[EditorBind.TITLE].length() > 0, bound[EditorBind.TITLE]);
+        check("the artist field specifically is filled", bound[EditorBind.ARTIST].length() > 0, bound[EditorBind.ARTIST]);
+        check("an all-empty model is detected as such", EditorBind.allEmpty(new String[EditorBind.COUNT]), "");
     }
 
     /** A file that really holds tags must come back with them, never an empty form. */
