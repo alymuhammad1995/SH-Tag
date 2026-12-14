@@ -1271,17 +1271,13 @@ public class MainActivity extends Activity {
         count.setEllipsize(android.text.TextUtils.TruncateAt.END);
         count.setPadding(Fmt.dp(this, 8), 0, 0, 0);
         countRow.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        selBtn = Fmt.text(this, s(R.string.select), 13, Fmt.PRIMARY, true);
+        selBtn = Fmt.text(this, s(R.string.select_all), 13, Fmt.PRIMARY, true);
+        selBtn.setVisibility(View.GONE);
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
-                if (!selecting) {
-                    selecting = true;
-                    refreshSelection();
-                    return;
-                }
                 java.util.List<String> visible = visiblePaths();
-                if (selected.containsAll(visible) && !visible.isEmpty()) selected.removeAll(visible);
+                if (!visible.isEmpty() && selected.containsAll(visible)) selected.removeAll(visible);
                 else selected.addAll(visible);
                 refreshSelection();
             }
@@ -1351,6 +1347,7 @@ public class MainActivity extends Activity {
             public boolean onItemLongClick(AdapterView<?> parent, View view, int pos, long id) {
                 if (grouping()) return true;
                 if (playlistId != 0 && !selecting) { showPlaylistRowSheet(shown.get(pos)); return true; }
+                selecting = true;
                 toggle(shown.get(pos).path);
                 return true;
             }
@@ -1521,9 +1518,11 @@ public class MainActivity extends Activity {
         selectionBar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
         if (!selected.isEmpty()) selCount.setText(getResources().getQuantityString(R.plurals.selected_count, selected.size(), selected.size()));
         if (selBtn != null) {
+            boolean active = selecting || !selected.isEmpty();
+            selBtn.setVisibility(active ? View.VISIBLE : View.GONE);
             java.util.List<String> visible = visiblePaths();
             boolean all = !visible.isEmpty() && selected.containsAll(visible);
-            selBtn.setText(selecting ? s(all ? R.string.deselect_all : R.string.select_all) : s(R.string.select));
+            selBtn.setText(s(all ? R.string.deselect_all : R.string.select_all));
         }
         if (adapter != null) adapter.notifyDataSetChanged();
     }

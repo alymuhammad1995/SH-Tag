@@ -5,7 +5,6 @@
     <string name="tab_batch">تعديل جماعي</string>
     <string name="tab_settings">الإعدادات</string>
     <string name="search_hint">ابحث باسم الأغنية أو الفنان</string>
-    <string name="select">تحديد</string>
     <string name="exclude">استثناء</string>
     <string name="cancel">إلغاء</string>
     <string name="unknown_artist">فنان غير معروف</string>
