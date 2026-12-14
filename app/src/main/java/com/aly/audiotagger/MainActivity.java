@@ -374,7 +374,8 @@ public class MainActivity extends Activity {
         emptyBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { FolderDialog.show(MainActivity.this); }
         });
-        emptyBox.addView(emptyBtn);
+        emptyBtn.setMinWidth(Fmt.dp(this, 160));
+        emptyBox.addView(emptyBtn, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         emptyBox.setVisibility(View.GONE);
         body.addView(emptyBox);
 

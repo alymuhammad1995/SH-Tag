@@ -80,7 +80,7 @@ final class FolderDialog {
     }
 
     private void addRow(final File f, String name, final boolean isDir, boolean up) {
-        TextView chev = Fmt.text(act, isDir ? (LocaleHelper.isRtl(act) ? "\u2039" : "\u203A") : Fmt.size(f.length()), isDir ? 20 : Fmt.T_FOOT, Fmt.MUTED, false);
+        TextView chev = Fmt.text(act, up ? "\u2191" : isDir ? (LocaleHelper.isRtl(act) ? "\u2039" : "\u203A") : Fmt.size(f.length()), isDir ? 20 : Fmt.T_FOOT, Fmt.MUTED, false);
         LinearLayout row = Sheet.row(act, null, up ? ".." : name, null, chev);
         if (list.getChildCount() > 0) {
             View line = new View(act);
