@@ -175,7 +175,7 @@ public class MainActivity extends Activity {
         bar.setBackground(capsule);
         bar.setElevation(Fmt.dp(this, 8));
         String[] labels = {s(R.string.tab_songs), s(R.string.tab_album), s(R.string.tab_artist), s(R.string.tab_settings)};
-        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_artist, R.drawable.ic_tab_settings};
+        int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_album, R.drawable.ic_tab_artist, R.drawable.ic_tab_settings};
         for (int i = 0; i < 4; i++) {
             final int idx = i;
             LinearLayout item = new LinearLayout(this);
