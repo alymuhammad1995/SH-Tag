@@ -239,7 +239,7 @@ public final class TagEngine {
             String v = tag.getFirst(key);
             return v == null ? "" : v.trim();
         } catch (Throwable t) {
-            if (errs != null) errs.append(key).append(": ").append(t.getClass().getSimpleName()).append("; ");
+            if (errs != null) errs.append(key).append(": ").append(t.toString()).append("; ");
             return "";
         }
     }

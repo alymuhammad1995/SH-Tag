@@ -468,7 +468,7 @@ public class EditorActivity extends Activity {
                     d = TagEngine.read(f);
                     cov = TagEngine.readCover(f);
                 } catch (Throwable t) {
-                    err = String.valueOf(t.getMessage());
+                    err = t.toString();
                 }
                 final TagData fd = d;
                 final byte[] fcov = cov;
@@ -477,7 +477,7 @@ public class EditorActivity extends Activity {
                     public void run() {
                         setBusy(false, "");
                         if (fd == null) {
-                            status.setText(getString(R.string.read_failed, ferr));
+                            status.setText(ferr == null ? s(R.string.file_has_no_tags) : ferr);
                             saveBtn.setEnabled(false);
                             return;
                         }
@@ -498,9 +498,9 @@ public class EditorActivity extends Activity {
                         // An empty field has to mean the file holds nothing there, so say which
                         // of the two it is instead of leaving the reason on the floor.
                         if (fd.readError.length() > 0) {
-                            status.setText(getString(R.string.read_partial, fd.readError));
-                            ErrorLog.add(EditorActivity.this, s(R.string.screen_editor),
-                                    getString(R.string.read_partial, fd.readError));
+                            // The raw text, so a screenshot names the failure exactly.
+                            status.setText(fd.readError);
+                            ErrorLog.add(EditorActivity.this, s(R.string.screen_editor), fd.readError);
                         } else if (!fd.hasAnyValue()) {
                             status.setText(s(R.string.file_has_no_tags));
                         } else {

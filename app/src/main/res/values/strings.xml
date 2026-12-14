@@ -69,7 +69,6 @@
     <string name="saving">لحظة...</string>
     <string name="undo_last">فتح الحفظ السابق</string>
     <string name="reading_file">بيقرا بيانات الملف...</string>
-    <string name="read_failed">مش قادر أقرا الملف: %1$s</string>
     <string name="meta_line">%1$s • %2$d ثانية • %3$d كيلوبايت</string>
     <string name="save_hint">التعديل بيتكتب جوّه الملف، والنظام بيحدّث قاعدته بعد الحفظ.</string>
     <string name="saved_body">الملف نفسه اتعدّل. دي الحاجات اللي اتغيرت:</string>
@@ -291,7 +290,6 @@
     <string name="about_version">الإصدار %1$s (%2$d)</string>
     <string name="about_author">طُوّر بواسطة %1$s</string>
     <string name="about_author_name">Aly Shoughi</string>
-    <string name="read_partial">مقدرتش أقرأ بعض الوسوم: %1$s</string>
     <string name="file_has_no_tags">الملف مفيش فيه وسوم. اكتب اللي تحبه واحفظ.</string>
     <string name="about_row_formats">الصيغ</string>
     <string name="about_formats_value">MP3، FLAC، M4A، OGG</string>
