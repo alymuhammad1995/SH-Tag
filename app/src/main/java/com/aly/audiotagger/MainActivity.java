@@ -484,7 +484,9 @@ public class MainActivity extends Activity {
     private int listTitleRes() {
         if ("album".equals(browseMode)) return R.string.tab_album;
         if ("artist".equals(browseMode)) return R.string.tab_artist;
-        return R.string.tab_songs;
+        if ("folder".equals(browseMode)) return R.string.tab_folders;
+        // The main list carries the app's own name, as the image has it.
+        return R.string.app_name;
     }
 
 
@@ -1400,18 +1402,21 @@ public class MainActivity extends Activity {
         selectionBar.setVisibility(View.GONE);
         root.addView(selectionBar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
+        android.widget.HorizontalScrollView chipScroll = new android.widget.HorizontalScrollView(this);
+        chipScroll.setHorizontalScrollBarEnabled(false);
+        chipScroll.setClipToPadding(false);
         LinearLayout chipRow = new LinearLayout(this);
         chipRow.setOrientation(LinearLayout.HORIZONTAL);
         chipRow.setBackground(null);
         chipRow.setPadding(0, 0, 0, 0);
         // The five views of the library, exactly as the design has them.
-        String[] chipModes = {"songs", "folder", "playlists", "favourites", "top"};
+        String[] chipModes = {"songs", "folder", "playlists", "favourites", "top", "album", "artist"};
         int[] chipLabels = {R.string.tab_songs, R.string.tab_folders, R.string.tab_playlists,
-                R.string.tab_favourites, R.string.tab_top};
+                R.string.tab_favourites, R.string.tab_top, R.string.tab_album, R.string.tab_artist};
         for (int i = 0; i < chipModes.length; i++) {
             final String mode = chipModes[i];
             TextView chip = Fmt.text(this, s(chipLabels[i]), 13, Fmt.MUTED, false);
-            chip.setPadding(Fmt.dp(this, 6), Fmt.dp(this, 9), Fmt.dp(this, 6), Fmt.dp(this, 9));
+            chip.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 9), Fmt.dp(this, 14), Fmt.dp(this, 9));
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
             chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1420,13 +1425,16 @@ public class MainActivity extends Activity {
                 public void onClick(View v) { pickChip(mode); }
             });
             chips.put(mode, chip);
-            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
             clp.setMarginStart(i == 0 ? 0 : Fmt.dp(this, 6));
             chipRow.addView(chip, clp);
         }
+        chipScroll.addView(chipRow, new android.widget.FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         LinearLayout.LayoutParams csp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         csp.topMargin = Fmt.dp(this, 10);
-        body.addView(chipRow, csp);
+        body.addView(chipScroll, csp);
 
         LinearLayout countRow = new LinearLayout(this);
         countRow.setOrientation(LinearLayout.HORIZONTAL);
@@ -1921,13 +1929,11 @@ public class MainActivity extends Activity {
             return;
         }
         chipMode = mode;
-        if ("folder".equals(mode)) {
-            browseMode = "folder";
-            openGroup = null;
-        } else {
-            browseMode = "songs";
-            openGroup = null;
-        }
+        if ("folder".equals(mode)) browseMode = "folder";
+        else if ("album".equals(mode)) browseMode = "album";
+        else if ("artist".equals(mode)) browseMode = "artist";
+        else browseMode = "songs";
+        openGroup = null;
         folderMode = "folder".equals(mode);
         refreshChips();
         filter(search == null ? "" : search.getText().toString());
