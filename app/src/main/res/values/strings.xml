@@ -4,22 +4,17 @@
     <string name="tab_songs">الأغاني</string>
     <string name="tab_batch">تعديل جماعي</string>
     <string name="tab_settings">الإعدادات</string>
-    <string name="songs_sub">اختار أغنية تعدّل اسمها وصورتها، والتعديل بيتكتب في الملف نفسه.</string>
     <string name="search_hint">ابحث باسم الأغنية أو الفنان</string>
     <string name="select">تحديد</string>
     <string name="selected_count">اتحدد %1$d ملف</string>
     <string name="exclude">استثناء</string>
     <string name="cancel">إلغاء</string>
-    <string name="batch_action">تعديل جماعي</string>
     <string name="file_count">عندك %1$d ملف صوتي</string>
     <string name="file_count_filtered">عندك %1$d ملف صوتي • ظاهر %2$d</string>
-    <string name="empty_list">مفيش أغاني ظاهرة دلوقتي.</string>
-    <string name="empty_filter">مفيش نتائج للبحث ده.</string>
     <string name="unknown_artist">فنان غير معروف</string>
     <string name="perm_title">محتاج إذن يقرا الأغاني</string>
     <string name="perm_body">التطبيق بيقرا قائمة الأغاني من التليفون عشان تعرف تختار منها. مفيش حاجة بتترفع ولا بتطلع بره الجهاز. وإذن التعديل بيتاخد ملف ملف وقت الحفظ.</string>
     <string name="perm_button">اسمح بالقراءة</string>
-    <string name="perm_denied">من غير إذن القراءة مش هقدر أعرض الأغاني. تقدر تسمح من إعدادات التليفون.</string>
 
     <string name="batch_sub">قيم واحدة على كل الملفات المحددة. الخانة اللي تسيبها فاضية مش هتتغير.</string>
     <string name="batch_none">مفيش ملفات محددة. ارجع لتاب «الأغاني» واضغط «تحديد» واختار اللي تحبه.</string>
@@ -33,7 +28,6 @@
     <string name="fill_something">اكتب حاجة الأول</string>
     <string name="pick_files_first">اختار ملفات الأول</string>
     <string name="working_file">بيعدّل %1$d من %2$d • %3$s</string>
-    <string name="batch_result_title">نتيجة التعديل الجماعي</string>
     <string name="batch_result_head">اتعدّل %1$d ملف</string>
     <string name="batch_result_unchanged">، و%1$d كان فيهم نفس القيم</string>
     <string name="batch_result_failed">، وفشل %1$d</string>
@@ -53,9 +47,6 @@
     <string name="lang_system">زي النظام</string>
     <string name="library">المكتبة</string>
     <string name="show_search">إظهار خانة البحث في قائمة الأغاني</string>
-    <string name="on">مفتوح</string>
-    <string name="off">مقفول</string>
-    <string name="excluded_hint">المستثنى من القائمة</string>
     <string name="exclude_folder">استثناء مجلد</string>
     <string name="nothing_excluded">مفيش حاجة مستثناة.</string>
     <string name="restore">رجّع</string>
@@ -92,7 +83,6 @@
     <string name="read_failed">مش قادر أقرا الملف: %1$s</string>
     <string name="meta_line">%1$s • %2$d ثانية • %3$d كيلوبايت</string>
     <string name="save_hint">التعديل بيتكتب جوّه الملف، والنظام بيحدّث قاعدته بعد الحفظ.</string>
-    <string name="saved_title">تم الحفظ</string>
     <string name="saved_body">الملف نفسه اتعدّل. دي الحاجات اللي اتغيرت:</string>
     <string name="change_line">• %1$s: من «%2$s» إلى «%3$s»</string>
     <string name="db_ok">قاعدة بيانات النظام: بقت بالاسم الجديد، والمشغل هيلاقيه على طول.</string>
@@ -111,13 +101,6 @@
     <string name="restoring">بيرجّع النسخة الأصلية...</string>
     <string name="file_missing">الملف مش موجود</string>
     <string name="cover_label">الصورة</string>
-    <string name="track_label">رقم التراك</string>
-    <string name="genre_label">النوع</string>
-    <string name="year_label">السنة</string>
-    <string name="title_label">اسم الأغنية</string>
-    <string name="artist_label">الفنان</string>
-    <string name="album_label">الألبوم</string>
-    <string name="album_artist_label">فنان الألبوم</string>
     <string name="retry_open">افتح الأغنية تاني وجرّب</string>
     <string name="save_stopped">الحفظ وقف: %1$s</string>
     <string name="db_unknown">قاعدة بيانات النظام: مش قادر أتأكد دلوقتي.</string>
@@ -130,12 +113,8 @@
     <string name="batch_working">بيعدّل...</string>
     <string name="batch_done_status">اتعدّل %1$d من %2$d</string>
     <string name="min_size">تصغير الملفات الصغيرة</string>
-    <string name="min_size_on">مفعّل</string>
-    <string name="min_size_off">مقفول</string>
     <string name="min_size_hint">أي ملف أصغر من %1$d كيلوبايت مش هيظهر في القائمة.</string>
     <string name="min_size_hidden">مخفي دلوقتي: %1$d ملف</string>
-    <string name="min_size_step">الحجم الأدنى (كيلوبايت)</string>
-    <string name="show_hidden">اعرض المخفي</string>
     <string name="filter_all">الكل</string>
     <string name="filter_no_cover">بدون صورة</string>
     <string name="filter_no_title">بدون اسم</string>
@@ -145,18 +124,13 @@
     <string name="sort_album">الألبوم</string>
     <string name="sort_modified">آخر تعديل</string>
     <string name="sort_dialog">ترتيب القائمة</string>
-    <string name="empty_open_folder">افتح مجلد</string>
     <string name="empty_none">مفيش ملفات</string>
-    <string name="rescan">إعادة الفحص</string>
     <string name="batch_edit">تعديل جماعي</string>
     <string name="rename_from_tags">إعادة تسمية من الوسوم</string>
     <string name="renamed_to">الاسم الجديد: %1$s</string>
     <string name="rename_failed">مش قادر أعدّل اسم الملف</string>
-    <string name="play">تشغيل</string>
-    <string name="pause">إيقاف</string>
     <string name="undo_with_count">تراجع (%1$d)</string>
     <string name="open_folder">افتح مجلد</string>
-    <string name="browse_folder">تصفح المجلدات</string>
     <string name="fetch_cover">هات الغلاف من الإنترنت</string>
     <string name="fetching_cover">بيدوّر على الغلاف...</string>
     <string name="cover_not_found">مالقيتش غلاف لملف ده</string>
@@ -185,7 +159,6 @@
     <string name="skip_rec_view">عرض</string>
     <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
     <string name="skip_rec_title">التسجيلات المخفية</string>
-    <string name="hidden_rec_row">تسجيلات مخفية</string>
     <string name="min_size_value">%1$d ك.ب</string>
     <string name="restore_item">استعادة</string>
 </resources>

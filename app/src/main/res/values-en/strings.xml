@@ -4,22 +4,17 @@
     <string name="tab_songs">Songs</string>
     <string name="tab_batch">Batch</string>
     <string name="tab_settings">Settings</string>
-    <string name="songs_sub">Pick a song to fix its name and cover. The edit is written into the file itself.</string>
     <string name="search_hint">Search by title or artist</string>
     <string name="select">Select</string>
     <string name="selected_count">%1$d selected</string>
     <string name="exclude">Hide</string>
     <string name="cancel">Cancel</string>
-    <string name="batch_action">Batch edit</string>
     <string name="file_count">%1$d audio files</string>
     <string name="file_count_filtered">%1$d audio files • %2$d shown</string>
-    <string name="empty_list">No songs to show.</string>
-    <string name="empty_filter">Nothing matches that search.</string>
     <string name="unknown_artist">Unknown artist</string>
     <string name="perm_title">Needs permission to read your songs</string>
     <string name="perm_body">The app reads the song list from the phone so you can pick from it. Nothing is uploaded or leaves the device. Write permission is asked per file when you save.</string>
     <string name="perm_button">Allow reading</string>
-    <string name="perm_denied">Without read permission the songs cannot be listed. You can allow it in the phone settings.</string>
 
     <string name="batch_sub">One set of values for every selected file. A field you leave empty is not changed.</string>
     <string name="batch_none">No files selected. Go to the Songs tab, tap Select, and pick the ones you want.</string>
@@ -33,7 +28,6 @@
     <string name="fill_something">Fill something first</string>
     <string name="pick_files_first">Select files first</string>
     <string name="working_file">Editing %1$d of %2$d • %3$s</string>
-    <string name="batch_result_title">Batch result</string>
     <string name="batch_result_head">%1$d files updated</string>
     <string name="batch_result_unchanged">, %1$d already had those values</string>
     <string name="batch_result_failed">, %1$d failed</string>
@@ -53,9 +47,6 @@
     <string name="lang_system">System</string>
     <string name="library">Library</string>
     <string name="show_search">Show the search field in the song list</string>
-    <string name="on">On</string>
-    <string name="off">Off</string>
-    <string name="excluded_hint">Hidden from the list</string>
     <string name="exclude_folder">Hide a folder</string>
     <string name="nothing_excluded">Nothing is hidden.</string>
     <string name="restore">Restore</string>
@@ -92,7 +83,6 @@
     <string name="read_failed">Could not read the file: %1$s</string>
     <string name="meta_line">%1$s • %2$d s • %3$d KB</string>
     <string name="save_hint">The edit is written into the file, and the system database is updated after saving.</string>
-    <string name="saved_title">Saved</string>
     <string name="saved_body">The file itself was changed. What changed:</string>
     <string name="change_line">• %1$s: from “%2$s” to “%3$s”</string>
     <string name="db_ok">System database: now holds the new values, so players will find them right away.</string>
@@ -111,13 +101,6 @@
     <string name="restoring">Restoring the original...</string>
     <string name="file_missing">The file is missing</string>
     <string name="cover_label">Image</string>
-    <string name="track_label">Track number</string>
-    <string name="genre_label">Genre</string>
-    <string name="year_label">Year</string>
-    <string name="title_label">Title</string>
-    <string name="artist_label">Artist</string>
-    <string name="album_label">Album</string>
-    <string name="album_artist_label">Album artist</string>
     <string name="retry_open">Open the song again and retry</string>
     <string name="save_stopped">Save stopped: %1$s</string>
     <string name="db_unknown">System database: could not check it right now.</string>
@@ -130,12 +113,8 @@
     <string name="batch_working">Editing...</string>
     <string name="batch_done_status">%1$d of %2$d updated</string>
     <string name="min_size">Skip small files</string>
-    <string name="min_size_on">On</string>
-    <string name="min_size_off">Off</string>
     <string name="min_size_hint">Files smaller than %1$d KB stay out of the list.</string>
     <string name="min_size_hidden">Hidden now: %1$d files</string>
-    <string name="min_size_step">Minimum size (KB)</string>
-    <string name="show_hidden">Show hidden</string>
     <string name="filter_all">All</string>
     <string name="filter_no_cover">No cover</string>
     <string name="filter_no_title">No title</string>
@@ -145,18 +124,13 @@
     <string name="sort_album">Album</string>
     <string name="sort_modified">Last modified</string>
     <string name="sort_dialog">Sort list</string>
-    <string name="empty_open_folder">Open folder</string>
     <string name="empty_none">No files</string>
-    <string name="rescan">Rescan</string>
     <string name="batch_edit">Batch edit</string>
     <string name="rename_from_tags">Rename from tags</string>
     <string name="renamed_to">New name: %1$s</string>
     <string name="rename_failed">Could not rename the file</string>
-    <string name="play">Play</string>
-    <string name="pause">Pause</string>
     <string name="undo_with_count">Undo (%1$d)</string>
     <string name="open_folder">Open folder</string>
-    <string name="browse_folder">Browse folders</string>
     <string name="fetch_cover">Fetch cover online</string>
     <string name="fetching_cover">Looking for a cover...</string>
     <string name="cover_not_found">No cover found for this file</string>
@@ -185,7 +159,6 @@
     <string name="skip_rec_view">View</string>
     <string name="skip_rec_none">No recordings are hidden.</string>
     <string name="skip_rec_title">Hidden recordings</string>
-    <string name="hidden_rec_row">Hidden recordings</string>
     <string name="min_size_value">%1$d KB</string>
     <string name="restore_item">Restore</string>
 </resources>

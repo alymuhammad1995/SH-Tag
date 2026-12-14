@@ -552,6 +552,13 @@ public class MainActivity extends Activity {
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
+                if (!selecting && grouping()) {
+                    browseMode = "songs";
+                    openGroup = null;
+                    Prefs.setBrowseMode(MainActivity.this, "songs");
+                    updateBrowseUi();
+                    filter(search == null ? "" : search.getText().toString());
+                }
                 selecting = !selecting;
                 if (!selecting) selected.clear();
                 refreshSelection();
@@ -931,8 +938,10 @@ public class MainActivity extends Activity {
         if (bCount == null) return;
         if (selected.isEmpty()) {
             bCount.setText(s(R.string.batch_none));
+            bCount.setTextColor(Fmt.MUTED);
         } else {
             bCount.setText(getString(R.string.batch_count, selected.size()));
+            bCount.setTextColor(Fmt.PRIMARY);
         }
     }
 
@@ -1623,7 +1632,7 @@ public class MainActivity extends Activity {
         emptyBox.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
         list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);
         if (groupBack != null) groupBack.setVisibility(openGroup == null ? View.GONE : View.VISIBLE);
-        if (selBtn != null) selBtn.setVisibility(grouping() ? View.GONE : View.VISIBLE);
+        if (selBtn != null) selBtn.setVisibility(View.VISIBLE);
         refreshSelection();
     }
 
