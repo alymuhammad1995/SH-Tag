@@ -29,33 +29,43 @@ final class MediaRefresh {
         void onScanned(String path, Verdict v);
     }
 
+    // The scan callback arrives on the main thread, and waiting for the database there would
+    // freeze the screen. The check runs here instead, and only the answer goes back.
+    private static final java.util.concurrent.ExecutorService WORKER =
+            java.util.concurrent.Executors.newSingleThreadExecutor();
+
     private MediaRefresh() {}
 
-    /** Runs the media scan; onScanned is called after the system has finished indexing. */
+    /** Runs the media scan; onScanned is called (off the main thread) once indexing has settled. */
     static void scanAndVerify(final Context ctx, final String path, final String wantTitle,
                               final String wantArtist, final String wantAlbum, final Callback cb) {
-        MediaScannerConnection.scanFile(ctx.getApplicationContext(), new String[]{path}, null,
+        final Context app = ctx.getApplicationContext();
+        MediaScannerConnection.scanFile(app, new String[]{path}, null,
                 new MediaScannerConnection.OnScanCompletedListener() {
                     @Override
                     public void onScanCompleted(String p, Uri uri) {
-                        Verdict v = verify(ctx, path, wantTitle, wantArtist, wantAlbum);
-                        if (!v.found || !v.matches) {
-                            // The scanner sometimes reports before the row is readable.
-                            sleep(350);
-                            v = verify(ctx, path, wantTitle, wantArtist, wantAlbum);
-                        }
-                        if (!v.matches) {
-                            // Last resort: write the values into the system row ourselves,
-                            // which is what the player actually reads.
-                            v.forced = forceUpdateRow(ctx, path, wantTitle, wantArtist, wantAlbum);
-                            if (v.forced) {
-                                sleep(150);
-                                Verdict again = verify(ctx, path, wantTitle, wantArtist, wantAlbum);
-                                again.forced = true;
-                                v = again;
+                        WORKER.execute(new Runnable() {
+                            public void run() {
+                                Verdict v = verify(app, path, wantTitle, wantArtist, wantAlbum);
+                                if (!v.found || !v.matches) {
+                                    // The scanner sometimes reports before the row is readable.
+                                    sleep(350);
+                                    v = verify(app, path, wantTitle, wantArtist, wantAlbum);
+                                }
+                                if (!v.matches) {
+                                    // Last resort: write the values into the system row ourselves,
+                                    // which is what the player actually reads.
+                                    v.forced = forceUpdateRow(app, path, wantTitle, wantArtist, wantAlbum);
+                                    if (v.forced) {
+                                        sleep(150);
+                                        Verdict again = verify(app, path, wantTitle, wantArtist, wantAlbum);
+                                        again.forced = true;
+                                        v = again;
+                                    }
+                                }
+                                if (cb != null) cb.onScanned(path, v);
                             }
-                        }
-                        if (cb != null) cb.onScanned(path, v);
+                        });
                     }
                 });
     }
@@ -74,7 +84,8 @@ final class MediaRefresh {
                 v.title = nz(c.getString(0));
                 v.artist = nz(c.getString(1));
                 v.album = nz(c.getString(2));
-                v.matches = eq(v.title, wantTitle) && (wantArtist == null || eq(v.artist, wantArtist));
+                v.matches = eq(v.title, wantTitle) && (wantArtist == null || eq(v.artist, wantArtist))
+                        && (wantAlbum == null || eq(v.album, wantAlbum));
                 v.detail = v.title + " / " + v.artist;
             } else if (c != null) {
                 c.close();
@@ -83,8 +94,10 @@ final class MediaRefresh {
                 c = ctx.getContentResolver().query(base, proj,
                         MediaStore.Audio.Media.TITLE + "=?", new String[]{wantTitle}, null);
                 if (c != null && c.moveToFirst()) {
+                    // Found by title, not by path: say so instead of claiming the row matches.
                     v.found = true;
-                    v.matches = true;
+                    v.matches = eq(nz(c.getString(0)), wantTitle) && (wantArtist == null || eq(nz(c.getString(1)), wantArtist))
+                            && (wantAlbum == null || eq(nz(c.getString(2)), wantAlbum));
                     v.title = nz(c.getString(0));
                     v.artist = nz(c.getString(1));
                     v.album = nz(c.getString(2));

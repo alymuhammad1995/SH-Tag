@@ -48,9 +48,13 @@ final class IosSwitch extends View {
         a.start();
     }
 
+    /**
+     * The track is 51x31 like iOS, but the view is a finger tall: a 31dp target is a miss.
+     * The track is drawn centred inside it, so the switch looks the same and taps land.
+     */
     @Override
     protected void onMeasure(int w, int h) {
-        setMeasuredDimension(Fmt.dp(getContext(), 51), Fmt.dp(getContext(), 31));
+        setMeasuredDimension(Fmt.dp(getContext(), 51), Math.max(Fmt.dp(getContext(), 48), Fmt.dp(getContext(), 31)));
     }
 
     @Override
@@ -67,7 +71,11 @@ final class IosSwitch extends View {
 
     @Override
     protected void onDraw(Canvas c) {
-        float w = getWidth(), h = getHeight();
+        float w = getWidth();
+        float h = Fmt.dp(getContext(), 31);
+        float top = (getHeight() - h) / 2f;
+        c.save();
+        c.translate(0, top);
         int off = Fmt.DARK ? 0xFF39393D : 0xFFE9E9EA;
         int mix = blend(off, Fmt.PRIMARY, t);
         paint.setColor(mix);
@@ -83,6 +91,7 @@ final class IosSwitch extends View {
         c.drawCircle(pos + d / 2f, pad + d / 2f + Fmt.dp(getContext(), 1), d / 2f, paint);
         paint.setColor(0xFFFFFFFF);
         c.drawCircle(pos + d / 2f, pad + d / 2f, d / 2f, paint);
+        c.restore();
     }
 
     private static int blend(int a, int b, float f) {

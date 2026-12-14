@@ -50,6 +50,7 @@ public class MainActivity extends Activity {
     private TextView coverStatus;
     private volatile boolean coverRunning;
     private volatile boolean coverStop;
+    private TextView coverRunButton;
     private final java.util.List<AudioRepo.Item> playlistItems = new ArrayList<AudioRepo.Item>();
     private boolean batchOpen, folderMode;
     private boolean aboutOpen, errorsOpen;
@@ -277,6 +278,7 @@ public class MainActivity extends Activity {
             item.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { showTab(idx); }
             });
+            Fmt.pressable(item);
             bar.addView(item, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         }
         FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 64));
@@ -329,7 +331,7 @@ public class MainActivity extends Activity {
         miniToggle.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { togglePlayPause(); }
         });
-        LinearLayout.LayoutParams mtgp = new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40));
+        LinearLayout.LayoutParams mtgp = new LinearLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44));
         mtgp.setMarginStart(Fmt.dp(this, 6));
         miniBar.addView(miniToggle, mtgp);
 
@@ -489,11 +491,17 @@ public class MainActivity extends Activity {
             Toast.makeText(this, s(R.string.pick_files_first), Toast.LENGTH_SHORT).show();
             return;
         }
+        coverRunButton = button;
+        if (askWriteAll(itemsFor(new ArrayList<String>(selected)), REQ_WRITE_COVERS)) return;
+        fetchBatchCoversNow(button);
+    }
+
+    private void fetchBatchCoversNow(final TextView button) {
         final java.util.List<String> paths = new ArrayList<String>(selected);
         coverRunning = true;
         coverStop = false;
-        button.setText(s(R.string.fetch_stop));
-        coverStatus.setText(s(R.string.fetch_running));
+        if (button != null) button.setText(s(R.string.fetch_stop));
+        if (coverStatus != null) coverStatus.setText(s(R.string.fetch_running));
 
         final java.util.LinkedHashMap<String, java.util.List<AudioRepo.Item>> groups =
                 new java.util.LinkedHashMap<String, java.util.List<AudioRepo.Item>>();
@@ -506,8 +514,8 @@ public class MainActivity extends Activity {
         }
         if (groups.isEmpty()) {
             coverRunning = false;
-            button.setText(s(R.string.fetch_covers));
-            coverStatus.setText(s(R.string.fetch_covers_hint));
+            if (button != null) button.setText(s(R.string.fetch_covers));
+            if (coverStatus != null) coverStatus.setText(s(R.string.fetch_covers_hint));
             return;
         }
         final long deadline = System.currentTimeMillis() + 90000L;
@@ -515,6 +523,7 @@ public class MainActivity extends Activity {
         final java.util.concurrent.atomic.AtomicInteger covered = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicInteger missed = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.atomic.AtomicInteger pending = new java.util.concurrent.atomic.AtomicInteger(groups.size());
+        final java.util.concurrent.atomic.AtomicInteger writeFailed = new java.util.concurrent.atomic.AtomicInteger();
         final java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(3);
 
         for (final java.util.List<AudioRepo.Item> group : groups.values()) {
@@ -530,15 +539,30 @@ public class MainActivity extends Activity {
                             if (coverStop) break;
                             try {
                                 java.io.File f = new java.io.File(it.path);
-                                BackupStore.save(MainActivity.this, f);
+                                Uri row = FileIo.rowUri(MainActivity.this, it.path);
+                                boolean direct = FileIo.canWriteByPath(it.path) && row == null;
                                 com.aly.audiotagger.core.TagData want = new com.aly.audiotagger.core.TagData();
                                 want.partial = true;
                                 want.cover = hit.image;
                                 want.coverMime = CoverFetch.mimeOf(hit.image);
-                                com.aly.audiotagger.core.TagEngine.write(f, want);
+                                java.io.File work = direct ? f : FileIo.copyOut(MainActivity.this, it.path, row);
+                                BackupStore.save(MainActivity.this, f);
+                                com.aly.audiotagger.core.TagEngine.Result res =
+                                        com.aly.audiotagger.core.TagEngine.write(work, want);
+                                if (!direct) {
+                                    FileIo.copyBack(MainActivity.this, work, it.path, row);
+                                    FileIo.deleteQuiet(work);
+                                }
+                                if (row != null && !res.changes.isEmpty()) FileIo.updateRow(MainActivity.this, row, res.after);
                                 MediaRefresh.scan(MainActivity.this, it.path);
                                 covered.incrementAndGet();
-                            } catch (Throwable ignored) {
+                            } catch (Throwable t) {
+                                // A file that refused the write is not the same as an album with
+                                // no cover, so it is counted and named on its own.
+                                writeFailed.incrementAndGet();
+                                int cut = it.path.lastIndexOf('/');
+                                ErrorLog.add(MainActivity.this, s(R.string.screen_cover),
+                                        (cut < 0 ? it.path : it.path.substring(cut + 1)) + ": " + BatchRunner.shortError(t));
                             }
                         }
                     } finally {
@@ -548,7 +572,7 @@ public class MainActivity extends Activity {
                                 if (coverStatus != null && coverRunning) {
                                     coverStatus.setText(getString(R.string.fetch_progress, covered.get(), left));
                                 }
-                                if (left == 0) finishCoverRun(button, albums.get(), covered.get(), missed.get(), coverStop);
+                                if (left == 0) finishCoverRun(button, albums.get(), covered.get(), missed.get(), writeFailed.get(), coverStop);
                             }
                         });
                     }
@@ -558,19 +582,19 @@ public class MainActivity extends Activity {
         pool.shutdown();
     }
 
-    private void finishCoverRun(TextView button, int albums, int covered, int missed, boolean stopped) {
+    private void finishCoverRun(TextView button, int albums, int covered, int missed, int failed, boolean stopped) {
         coverRunning = false;
         coverStop = false;
         if (button != null) button.setText(s(R.string.fetch_covers));
+        String line = getString(R.string.fetch_done, albums, covered, missed);
+        if (failed > 0) line = line + " " + getString(R.string.fetch_write_failed, failed);
         if (coverStatus != null) {
-            coverStatus.setText(stopped
-                    ? getString(R.string.fetch_stopped) + " " + getString(R.string.fetch_done, albums, covered, missed)
-                    : getString(R.string.fetch_done, albums, covered, missed));
+            coverStatus.setText(stopped ? getString(R.string.fetch_stopped) + " " + line : line);
         }
         if (missed > 0) {
             ErrorLog.add(this, s(R.string.screen_cover), getString(R.string.log_cover_missed, missed));
         }
-        if (hasRead()) load();
+        if (hasRead()) reload();
     }
 
     // ------------------------------------------------------------ playlists
@@ -641,6 +665,7 @@ public class MainActivity extends Activity {
                 row.setOnClickListener(new View.OnClickListener() {
                     public void onClick(View v) { openPlaylist(p.id); }
                 });
+                Fmt.pressable(row);
                 body.addView(row);
                 View line = new View(this);
                 line.setBackgroundColor(Fmt.LINE);
@@ -674,7 +699,7 @@ public class MainActivity extends Activity {
         add.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showPlaylistNameDialog(0); }
         });
-        bar.addView(add, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        bar.addView(add, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
         wrap.addView(bar);
         return wrap;
     }
@@ -694,7 +719,8 @@ public class MainActivity extends Activity {
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { goBack(); }
         });
-        bar.addView(back, new LinearLayout.LayoutParams(Fmt.dp(this, 28), Fmt.dp(this, 28)));
+        back.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 14), Fmt.dp(this, 14), Fmt.dp(this, 14));
+        bar.addView(back, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
         TextView title = Fmt.text(this, playlistName, 22, Fmt.TEXT, true);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -709,9 +735,43 @@ public class MainActivity extends Activity {
         menu.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showPlaylistMenu(); }
         });
-        bar.addView(menu, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        bar.addView(menu, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
         wrap.addView(bar);
         return wrap;
+    }
+
+    /**
+     * Android 11 and up hands out write access to someone else's music file through the
+     * system's own dialog, and that dialog takes a whole collection at once. Asking for the
+     * run's files here is what makes a batch save and a cover run possible at all.
+     */
+    private boolean askWriteAll(java.util.List<AudioRepo.Item> items, int req) {
+        if (Build.VERSION.SDK_INT < 30) return false;
+        java.util.ArrayList<Uri> rows = new java.util.ArrayList<Uri>();
+        for (AudioRepo.Item it : items) {
+            if (it != null && it.id > 0) {
+                rows.add(android.content.ContentUris.withAppendedId(
+                        android.provider.MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, it.id));
+            }
+        }
+        if (rows.isEmpty()) return false;
+        try {
+            android.app.PendingIntent pi = android.provider.MediaStore.createWriteRequest(getContentResolver(), rows);
+            startIntentSenderForResult(pi.getIntentSender(), req, null, 0, 0, 0);
+            return true;
+        } catch (Throwable t) {
+            return false;
+        }
+    }
+
+    private java.util.List<AudioRepo.Item> itemsFor(java.util.List<String> paths) {
+        java.util.List<AudioRepo.Item> out = new ArrayList<AudioRepo.Item>();
+        for (String p : paths) {
+            for (AudioRepo.Item it : all) {
+                if (it.path.equals(p)) { out.add(it); break; }
+            }
+        }
+        return out;
     }
 
     private void openPlaylist(long id) {
@@ -838,13 +898,17 @@ public class MainActivity extends Activity {
     private void showPlaylistMenu() {
         final Sheet.Handle h = Sheet.open(this, playlistName);
         TextView rename = Fmt.text(this, s(R.string.playlist_rename), Fmt.T_SUB, Fmt.PRIMARY, true);
-        rename.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        rename.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        rename.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(rename);
         rename.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { h.dismiss(); showPlaylistNameDialog(playlistId); }
         });
         h.add(rename);
         TextView del = Fmt.text(this, s(R.string.playlist_delete), Fmt.T_SUB, Fmt.PRIMARY, true);
-        del.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        del.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        del.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(del);
         del.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { h.dismiss(); confirmDeletePlaylist(); }
         });
@@ -872,7 +936,9 @@ public class MainActivity extends Activity {
     private void showPlaylistRowSheet(final AudioRepo.Item it) {
         final Sheet.Handle h = Sheet.open(this, it.title);
         TextView up = Fmt.text(this, s(R.string.move_up), Fmt.T_SUB, Fmt.PRIMARY, true);
-        up.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        up.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        up.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(up);
         up.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 h.dismiss();
@@ -884,7 +950,9 @@ public class MainActivity extends Activity {
         });
         h.add(up);
         TextView down = Fmt.text(this, s(R.string.move_down), Fmt.T_SUB, Fmt.PRIMARY, true);
-        down.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        down.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        down.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(down);
         down.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 h.dismiss();
@@ -896,7 +964,9 @@ public class MainActivity extends Activity {
         });
         h.add(down);
         TextView rm = Fmt.text(this, s(R.string.playlist_remove_song), Fmt.T_SUB, Fmt.PRIMARY, true);
-        rm.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        rm.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        rm.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(rm);
         rm.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 h.dismiss();
@@ -954,7 +1024,9 @@ public class MainActivity extends Activity {
             h.add(row);
         }
         TextView make = Fmt.text(this, s(R.string.new_playlist), Fmt.T_SUB, Fmt.PRIMARY, true);
-        make.setPadding(0, Fmt.dp(this, 12), 0, Fmt.dp(this, 12));
+        make.setPadding(0, Fmt.dp(this, 14), 0, Fmt.dp(this, 14));
+        make.setMinimumHeight(Fmt.dp(this, 48));
+        Fmt.pressable(make);
         make.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 h.dismiss();
@@ -1076,7 +1148,7 @@ public class MainActivity extends Activity {
                 else search.requestFocus();
             }
         });
-        bar.addView(searchBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        bar.addView(searchBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
         android.widget.ImageButton sortBtn = new android.widget.ImageButton(this);
         sortBtn.setImageResource(R.drawable.ic_sort);
         sortBtn.setColorFilter(Fmt.PRIMARY);
@@ -1085,7 +1157,7 @@ public class MainActivity extends Activity {
         sortBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { pickSort(); }
         });
-        bar.addView(sortBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 40), Fmt.dp(this, 40)));
+        bar.addView(sortBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48)));
         wrap.addView(bar, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Fmt.dp(this, 52)));
         navTitle = Fmt.text(this, s(R.string.app_name), 17, Fmt.TEXT, true);
         navTitle.setAlpha(0f);
@@ -1394,6 +1466,7 @@ public class MainActivity extends Activity {
         emptyIcon.setImageResource(R.drawable.ic_note);
         emptyIcon.setColorFilter(Fmt.MUTED);
         LinearLayout.LayoutParams eip = new LinearLayout.LayoutParams(Fmt.dp(this, 56), Fmt.dp(this, 56));
+        emptyIcon.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
         emptyBox.addView(emptyIcon, eip);
         TextView emptyText = Fmt.text(this, s(emptyTextRes()), 15, Fmt.TEXT, true);
         emptyText.setGravity(Gravity.CENTER);
@@ -1466,93 +1539,157 @@ public class MainActivity extends Activity {
         return root;
     }
 
+    /** The views of one song row, kept on the row so scrolling rebinds instead of rebuilding. */
+    private static final class Row {
+        LinearLayout outer, box;
+        ImageView thumb;
+        TextView title, sub, tick, chip;
+        FrameLayout edit;
+        View divider;
+        AudioRepo.Item item;
+        int pad, side;
+    }
+
     private class Adapter extends BaseAdapter {
         public int getCount() { return grouping() ? groups.size() : shown.size(); }
         public Object getItem(int i) { return grouping() ? groups.get(i) : shown.get(i); }
         public long getItemId(int i) { return grouping() ? i : shown.get(i).id; }
 
+        /**
+         * The card shape for a position: rounded at the top, the bottom, both, or all of it.
+         * A fresh instance per row, because two rows sharing one drawable would fight over
+         * its bounds.
+         */
+        private android.graphics.drawable.GradientDrawable shape(int pos, int count) {
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(Fmt.CARD);
+            float r = Fmt.dp(MainActivity.this, 12);
+            if (count <= 1) g.setCornerRadius(r);
+            else if (pos == 0) g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+            else if (pos == count - 1) g.setCornerRadii(new float[]{0, 0, 0, 0, r, r, r, r});
+            return g;
+        }
+
         public View getView(int pos, View reuse, ViewGroup parent) {
             if (grouping()) return groupRow(groups.get(pos));
-            AudioRepo.Item it = shown.get(pos);
-            LinearLayout outer = new LinearLayout(MainActivity.this);
-            outer.setOrientation(LinearLayout.VERTICAL);
-            outer.setBackgroundDrawable(Fmt.rowCard(MainActivity.this, pos, shown.size()));
+            Row h;
+            if (reuse != null && reuse.getTag() instanceof Row) {
+                h = (Row) reuse.getTag();
+            } else {
+                h = buildRow();
+                h.outer.setTag(h);
+            }
+            bindRow(h, shown.get(pos), pos);
+            return h.outer;
+        }
 
-            LinearLayout row = new LinearLayout(MainActivity.this);
-            row.setOrientation(LinearLayout.HORIZONTAL);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            int pad = Fmt.dp(MainActivity.this, 14);
-            row.setPadding(pad, Fmt.dp(MainActivity.this, 10), pad, Fmt.dp(MainActivity.this, 10));
+        private Row buildRow() {
+            final Row h = new Row();
+            h.pad = Fmt.dp(MainActivity.this, 14);
+            h.side = Fmt.dp(MainActivity.this, 46);
 
-            int side = Fmt.dp(MainActivity.this, 46);
-            android.widget.ImageView thumb = new android.widget.ImageView(MainActivity.this);
-            thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            thumb.setBackground(Fmt.round(Fmt.CHIP, Prefs.roundCovers(MainActivity.this) ? 23 : 8, MainActivity.this));
-            LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(side, side);
+            h.outer = new LinearLayout(MainActivity.this);
+            h.outer.setOrientation(LinearLayout.VERTICAL);
+
+            h.box = new LinearLayout(MainActivity.this);
+            h.box.setOrientation(LinearLayout.HORIZONTAL);
+            h.box.setGravity(Gravity.CENTER_VERTICAL);
+            h.box.setPadding(h.pad, Fmt.dp(MainActivity.this, 10), h.pad, Fmt.dp(MainActivity.this, 10));
+
+            h.thumb = new ImageView(MainActivity.this);
+            h.thumb.setScaleType(ImageView.ScaleType.CENTER_CROP);
+            LinearLayout.LayoutParams thp = new LinearLayout.LayoutParams(h.side, h.side);
             thp.setMarginEnd(Fmt.dp(MainActivity.this, 12));
-            row.addView(thumb, thp);
-            if (it.hasCover) Thumbs.load(it, thumb, side);
-            else { thumb.setImageResource(R.drawable.ic_note); thumb.setColorFilter(Fmt.MUTED); thumb.setPadding(Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11)); }
+            h.box.addView(h.thumb, thp);
 
             LinearLayout col = new LinearLayout(MainActivity.this);
             col.setOrientation(LinearLayout.VERTICAL);
-            TextView t = Fmt.text(MainActivity.this, it.title, 15, it.path.equals(playingPath) ? Fmt.PRIMARY : Fmt.TEXT, true);
-            t.setMaxLines(1);
-            t.setGravity(LocaleHelper.isRtl(MainActivity.this) ? Gravity.RIGHT : Gravity.LEFT);
-            t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            col.addView(t);
-            String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
-            if (it.album.length() > 0) sub += " • " + it.album;
-            TextView s = Fmt.text(MainActivity.this, sub, 13, Fmt.MUTED, false);
-            s.setMaxLines(1);
-            s.setGravity(LocaleHelper.isRtl(MainActivity.this) ? Gravity.RIGHT : Gravity.LEFT);
-            s.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            s.setPadding(0, Fmt.dp(MainActivity.this, 2), 0, 0);
-            col.addView(s);
-            row.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            int startG = LocaleHelper.isRtl(MainActivity.this) ? Gravity.RIGHT : Gravity.LEFT;
+            h.title = Fmt.text(MainActivity.this, "", 15, Fmt.TEXT, true);
+            h.title.setMaxLines(1);
+            h.title.setGravity(startG);
+            h.title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            col.addView(h.title);
+            h.sub = Fmt.text(MainActivity.this, "", 13, Fmt.MUTED, false);
+            h.sub.setMaxLines(1);
+            h.sub.setGravity(startG);
+            h.sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            h.sub.setPadding(0, Fmt.dp(MainActivity.this, 2), 0, 0);
+            col.addView(h.sub);
+            h.box.addView(col, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-            if (selected.contains(it.path)) {
-                TextView tick = Fmt.text(MainActivity.this, "✓", 13, 0xFFFFFFFF, true);
-                tick.setGravity(Gravity.CENTER);
-                tick.setBackground(Fmt.round(Fmt.PRIMARY, 9, MainActivity.this));
-                LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 20), Fmt.dp(MainActivity.this, 20));
-                tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
-                row.addView(tick, tp);
-            }
-            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 11, Fmt.MUTED, true);
-            chip.setBackground(Fmt.round(Fmt.SOFT, 7, MainActivity.this));
-            chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
+            h.tick = Fmt.text(MainActivity.this, "\u2713", 13, 0xFFFFFFFF, true);
+            h.tick.setGravity(Gravity.CENTER);
+            h.tick.setBackground(Fmt.round(Fmt.PRIMARY, 9, MainActivity.this));
+            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 20), Fmt.dp(MainActivity.this, 20));
+            tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
+            h.box.addView(h.tick, tp);
+
+            h.chip = Fmt.text(MainActivity.this, "", 11, Fmt.MUTED, true);
+            h.chip.setBackground(Fmt.round(Fmt.SOFT, 7, MainActivity.this));
+            h.chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
                     Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
-            row.addView(chip);
+            h.box.addView(h.chip);
 
             // The row body plays, so the way into the editor is its own visible button rather
             // than the small chevron that used to sit at the end of the row.
-            FrameLayout editBtn = new FrameLayout(MainActivity.this);
-            editBtn.setBackground(Fmt.round(Fmt.SOFT, 9, MainActivity.this));
-            editBtn.setContentDescription(s(R.string.editor_title));
+            h.edit = new FrameLayout(MainActivity.this);
+            h.edit.setBackground(Fmt.round(Fmt.SOFT, 9, MainActivity.this));
+            h.edit.setContentDescription(s(R.string.editor_title));
             ImageView pencil = new ImageView(MainActivity.this);
             pencil.setImageResource(R.drawable.ic_edit);
             pencil.setColorFilter(Fmt.MUTED);
-            editBtn.addView(pencil, new FrameLayout.LayoutParams(Fmt.dp(MainActivity.this, 16), Fmt.dp(MainActivity.this, 16), Gravity.CENTER));
-            editBtn.setOnClickListener(new View.OnClickListener() {
-                public void onClick(View v) { openEditor(it); }
+            h.edit.addView(pencil, new FrameLayout.LayoutParams(Fmt.dp(MainActivity.this, 16), Fmt.dp(MainActivity.this, 16), Gravity.CENTER));
+            h.edit.setOnClickListener(new View.OnClickListener() {
+                public void onClick(View v) { openEditor(h.item); }
             });
             LinearLayout.LayoutParams ebp = new LinearLayout.LayoutParams(Fmt.dp(MainActivity.this, 36), Fmt.dp(MainActivity.this, 36));
             ebp.setMarginStart(Fmt.dp(MainActivity.this, 8));
-            // While a selection is running, the whole row selects; nothing in it opens the editor.
-            editBtn.setVisibility(Nav.tapSelects(selecting, !selected.isEmpty()) ? View.GONE : View.VISIBLE);
-            row.addView(editBtn, ebp);
+            h.box.addView(h.edit, ebp);
+            Fmt.pressable(h.edit);
 
-            outer.addView(row, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
-            if (pos < shown.size() - 1) {
-                View line = new View(MainActivity.this);
-                line.setBackgroundColor(Fmt.LINE);
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
-                lp.setMarginStart(pad + side + Fmt.dp(MainActivity.this, 12));
-                lp.setMarginEnd(0);
-                outer.addView(line, lp);
+            h.outer.addView(h.box, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
+            h.divider = new View(MainActivity.this);
+            h.divider.setBackgroundColor(Fmt.LINE);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
+            lp.setMarginStart(h.pad + h.side + Fmt.dp(MainActivity.this, 12));
+            h.outer.addView(h.divider, lp);
+            return h;
+        }
+
+        private void bindRow(Row h, AudioRepo.Item it, int pos) {
+            h.item = it;
+            h.outer.setBackgroundDrawable(shape(pos, shown.size()));
+
+            boolean playing = it.path.equals(playingPath);
+            h.title.setText(it.title);
+            h.title.setTextColor(playing ? Fmt.PRIMARY : Fmt.TEXT);
+            String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
+            if (it.album.length() > 0) sub += " \u2022 " + it.album;
+            h.sub.setText(sub);
+            h.chip.setText(it.ext().toUpperCase(Locale.ROOT));
+
+            boolean sel = Nav.tapSelects(selecting, !selected.isEmpty());
+            h.tick.setVisibility(selected.contains(it.path) ? View.VISIBLE : View.GONE);
+            // While a selection is running, the whole row selects; nothing in it opens the editor.
+            h.edit.setVisibility(sel ? View.GONE : View.VISIBLE);
+
+            h.thumb.setBackground(Fmt.round(Fmt.CHIP, Prefs.roundCovers(MainActivity.this) ? 23 : 8, MainActivity.this));
+            h.thumb.setColorFilter(null);
+            h.thumb.setPadding(0, 0, 0, 0);
+            if (it.hasCover) {
+                h.thumb.setImageDrawable(null);
+                Thumbs.load(it, h.thumb, h.side);
+            } else {
+                h.thumb.setTag(null);
+                h.thumb.setImageResource(R.drawable.ic_note);
+                h.thumb.setColorFilter(Fmt.MUTED);
+                int ip = Fmt.dp(MainActivity.this, 11);
+                h.thumb.setPadding(ip, ip, ip, ip);
             }
-            return outer;
+
+            h.divider.setVisibility(pos < shown.size() - 1 ? View.VISIBLE : View.GONE);
         }
     }
 
@@ -1566,7 +1703,7 @@ public class MainActivity extends Activity {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         int pad = Fmt.dp(this, 14);
-        row.setPadding(pad, Fmt.dp(this, 8), pad, Fmt.dp(this, 8));
+        row.setPadding(pad, Fmt.dp(this, 10), pad, Fmt.dp(this, 10));
         int side = Fmt.dp(this, 52);
         android.widget.ImageView thumb = new android.widget.ImageView(this);
         thumb.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
@@ -1782,7 +1919,7 @@ public class MainActivity extends Activity {
         Prefs.setExcludedFiles(this, ex);
         int n = selected.size();
         clearSelection();
-        load();
+        reload();
         Toast.makeText(this, getString(R.string.excluded_toast, n), Toast.LENGTH_LONG).show();
     }
 
@@ -1816,7 +1953,7 @@ public class MainActivity extends Activity {
         bCover.setBackground(Fmt.round(Fmt.SOFT, 12, this));
         bCover.setImageResource(R.drawable.ic_note);
         bCover.setColorFilter(Fmt.MUTED);
-        bCover.setPadding(Fmt.dp(this, 32), Fmt.dp(this, 32), Fmt.dp(this, 32), Fmt.dp(this, 32));
+        bCover.setPadding(Fmt.dp(this, 43), Fmt.dp(this, 43), Fmt.dp(this, 43), Fmt.dp(this, 43));
         coverCard.addView(bCover, new LinearLayout.LayoutParams(Fmt.dp(this, 110), Fmt.dp(this, 110)));
         bCoverHint = Fmt.text(this, s(R.string.cover_keep), 13, Fmt.MUTED, false);
         bCoverHint.setGravity(Gravity.CENTER);
@@ -1932,9 +2069,10 @@ public class MainActivity extends Activity {
         backIc.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { goBack(); }
         });
-        FrameLayout.LayoutParams bic = new FrameLayout.LayoutParams(Fmt.dp(this, 24), Fmt.dp(this, 24));
+        backIc.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12), Fmt.dp(this, 12));
+        FrameLayout.LayoutParams bic = new FrameLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48));
         bic.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
-        bic.setMarginStart(Fmt.dp(this, 14));
+        bic.setMarginStart(Fmt.dp(this, 6));
         bar.addView(backIc, bic);
 
         bResultCard = new LinearLayout(this);
@@ -2003,11 +2141,20 @@ public class MainActivity extends Activity {
         }
     }
 
+    private static final int REQ_WRITE_BATCH = 71;
+    private static final int REQ_WRITE_COVERS = 72;
+
     private void runBatch() {
         if (selected.isEmpty()) {
             Toast.makeText(this, s(R.string.pick_files_first), Toast.LENGTH_SHORT).show();
             return;
         }
+        // One system dialog for every file in the run; without it each write is refused.
+        if (askWriteAll(itemsFor(new ArrayList<String>(selected)), REQ_WRITE_BATCH)) return;
+        runBatchNow();
+    }
+
+    private void runBatchNow() {
         String bad = checkBatchNumbers(bTrack.getText().toString(), bDisc.getText().toString());
         if (bad != null) {
             Toast.makeText(this, bad, Toast.LENGTH_SHORT).show();
@@ -2054,7 +2201,7 @@ public class MainActivity extends Activity {
                         bStatus.setText(s.stopped ? getString(R.string.batch_stopped, s.results.size(), s.results.size() + s.skipped) : getString(R.string.batch_done_status, s.ok, s.results.size()));
                         showBatchSummary(s);
                         clearSelection();
-                        load();
+                        reload();
                     }
                 });
             }
@@ -2062,17 +2209,6 @@ public class MainActivity extends Activity {
     }
 
     private void showBatchSummary(BatchRunner.Summary s) {
-        StringBuilder sb = new StringBuilder();
-        sb.append(getResources().getQuantityString(R.plurals.batch_result_head, s.ok, s.ok));
-        if (s.unchanged > 0) sb.append(getString(R.string.batch_result_unchanged, s.unchanged));
-        if (s.failed > 0) sb.append(getString(R.string.batch_result_failed, s.failed));
-        sb.append(getString(R.string.batch_result_of, s.results.size()));
-        for (BatchRunner.ItemResult r : s.results) {
-            if (r.ok && !r.changes.isEmpty()) sb.append("\n✓ ").append(r.name).append(" — ").append(getString(R.string.batch_fields_changed, r.changes.size()));
-        }
-        for (BatchRunner.ItemResult r : s.results) {
-            if (!r.ok) sb.append("\n✕ ").append(r.name).append(" — ").append(r.error);
-        }
         if (bResultCard == null) return;
         bResultText.setText(getResources().getQuantityString(R.plurals.batch_result_head, s.ok, s.ok).replace("\n", " ").trim());
         StringBuilder detail = new StringBuilder();
@@ -2131,6 +2267,7 @@ public class MainActivity extends Activity {
         LinearLayout r = row(label, chevron(), Fmt.TEXT, false);
         r.setClickable(true);
         r.setOnClickListener(click);
+        Fmt.pressable(r);
         return r;
     }
 
@@ -2146,6 +2283,7 @@ public class MainActivity extends Activity {
             TextView b = Fmt.text(this, labels[i], 13, on ? Fmt.TEXT : Fmt.MUTED, on);
             b.setGravity(Gravity.CENTER);
             b.setPadding(0, Fmt.dp(this, 7), 0, Fmt.dp(this, 7));
+            b.setMinimumHeight(Fmt.dp(this, 44));
             b.setSingleLine(true);
             b.setEllipsize(android.text.TextUtils.TruncateAt.END);
             if (on) {
@@ -2174,7 +2312,7 @@ public class MainActivity extends Activity {
         TextView[] both = {minus, plus};
         for (TextView b : both) {
             b.setGravity(Gravity.CENTER);
-            b.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(this, 46), Fmt.dp(this, 32)));
+            b.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(this, 46), Fmt.dp(this, 48)));
         }
         View line = new View(this);
         line.setBackgroundColor(Fmt.LINE);
@@ -2306,7 +2444,7 @@ public class MainActivity extends Activity {
             public void onChanged(boolean on) {
                 Prefs.setSkipRecordings(MainActivity.this, on);
                 updateRecUi();
-                load();
+                reload();
             }
         });
         body.addView(flatRow(R.drawable.ic_mic, s(R.string.row_rec), recInfo, recToggle, false,
@@ -2319,7 +2457,7 @@ public class MainActivity extends Activity {
             public void onChanged(boolean on) {
                 Prefs.setMinSizeOn(MainActivity.this, on);
                 updateSizeUi();
-                load();
+                reload();
             }
         });
         LinearLayout sizeSupport = new LinearLayout(this);
@@ -2331,7 +2469,7 @@ public class MainActivity extends Activity {
         LinearLayout st = stepper(sizeValue, 100, 0, new Runnable() {
             public void run() {
                 if (minSizeHint != null) minSizeHint.setText(getString(R.string.min_size_hint, Prefs.minSizeKb(MainActivity.this)));
-                load();
+                reload();
             }
         });
         LinearLayout.LayoutParams stlp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -2359,7 +2497,7 @@ public class MainActivity extends Activity {
         soundsToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setSkipSounds(MainActivity.this, on);
-                load();
+                reload();
             }
         });
         body.addView(flatRow(R.drawable.ic_bell, s(R.string.row_skip_sounds), s(R.string.skip_sounds_hint), soundsToggle, false, null));
@@ -2368,7 +2506,7 @@ public class MainActivity extends Activity {
         shortToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setSkipShort(MainActivity.this, on);
-                load();
+                reload();
             }
         });
         body.addView(flatRow(R.drawable.ic_clock, s(R.string.row_skip_short), s(R.string.skip_short_hint), shortToggle, false, null));
@@ -2377,7 +2515,7 @@ public class MainActivity extends Activity {
         sortToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setRememberSort(MainActivity.this, on);
-                load();
+                reload();
             }
         });
         body.addView(flatRow(R.drawable.ic_sort, s(R.string.row_remember_sort), s(R.string.remember_sort_hint), sortToggle, false, null));
@@ -2394,7 +2532,7 @@ public class MainActivity extends Activity {
         roundToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setRoundCovers(MainActivity.this, on);
-                load();
+                reload();
             }
         });
         body.addView(flatRow(R.drawable.ic_circle, s(R.string.row_round_covers), s(R.string.round_covers_hint), roundToggle, false, null));
@@ -2418,8 +2556,11 @@ public class MainActivity extends Activity {
 
         final TextView checkNow = Fmt.text(this, s(R.string.check_now), Fmt.T_FOOT, Fmt.PRIMARY, true);
         checkNow.setGravity(Gravity.CENTER);
-        checkNow.setPadding(Fmt.dp(this, 12), Fmt.dp(this, 7), Fmt.dp(this, 12), Fmt.dp(this, 7));
+        checkNow.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 7), Fmt.dp(this, 14), Fmt.dp(this, 7));
+        checkNow.setMinimumHeight(Fmt.dp(this, 48));
+        checkNow.setGravity(Gravity.CENTER);
         checkNow.setBackground(Fmt.round(Fmt.CHIP, 9, this));
+        Fmt.pressable(checkNow);
         checkNow.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 // In place: no browser unless he taps update in the dialog.
@@ -2636,7 +2777,7 @@ public class MainActivity extends Activity {
         b.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10), Fmt.dp(this, 10));
         b.setContentDescription(s(R.string.back));
         b.setOnClickListener(back);
-        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44),
+        FrameLayout.LayoutParams bp = new FrameLayout.LayoutParams(Fmt.dp(this, 48), Fmt.dp(this, 48),
                 Gravity.CENTER_VERTICAL);
         bp.gravity = Gravity.START | Gravity.CENTER_VERTICAL;
         bp.setMarginStart(Fmt.dp(this, 6));
@@ -2795,6 +2936,8 @@ public class MainActivity extends Activity {
         }
         if (click != null) {
             r.setOnClickListener(click);
+            r.setMinimumHeight(Fmt.dp(this, 48));
+            Fmt.pressable(r);
             android.widget.ImageView ch = chevron();
             r.addView(ch, new LinearLayout.LayoutParams(Fmt.dp(this, 20), Fmt.dp(this, 20)));
         }
@@ -2828,8 +2971,10 @@ public class MainActivity extends Activity {
 
         TextView open = Fmt.text(this, s(R.string.errors_open), Fmt.T_SUB, Fmt.PRIMARY, true);
         open.setGravity(Gravity.CENTER);
-        open.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 7), Fmt.dp(this, 14), Fmt.dp(this, 7));
+        open.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 7), Fmt.dp(this, 16), Fmt.dp(this, 7));
+        open.setMinimumHeight(Fmt.dp(this, 48));
         open.setBackground(Fmt.round(Fmt.CHIP, 10, this));
+        Fmt.pressable(open);
         open.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { openErrors(); }
         });
@@ -3023,7 +3168,10 @@ public class MainActivity extends Activity {
             clp.setMarginStart(Fmt.dp(this, 12));
             r.addView(c, clp);
         }
-        if (click != null) r.setOnClickListener(click);
+        if (click != null) {
+            r.setOnClickListener(click);
+            Fmt.pressable(r);
+        }
         return r;
     }
 
@@ -3115,7 +3263,7 @@ public class MainActivity extends Activity {
                     Prefs.setExcludedFiles(MainActivity.this, s);
                 }
                 refreshExclusions();
-                load();
+                reload();
             }
         });
         LinearLayout row = row(label, back, Fmt.TEXT, false);
@@ -3137,6 +3285,7 @@ public class MainActivity extends Activity {
         b.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), 0);
         b.setClickable(true);
         b.setBackground(primary ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
+        Fmt.pressable(b);
         return b;
     }
 
@@ -3161,22 +3310,53 @@ public class MainActivity extends Activity {
     protected void onActivityResult(int req, int res, Intent data) {
         super.onActivityResult(req, res, data);
         if (req == 51 && res == RESULT_OK && data != null && data.getData() != null) {
-            try {
-                byte[] b = shrink(readAll(data.getData()));
-                bCoverBytes = b;
-                bCoverMime = com.aly.audiotagger.core.TagEngine.mimeOf(b);
-                bRemoveCover = false;
-                Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
-                if (bm != null) {
-                    bCover.setBackground(null);
-                    bCover.clearColorFilter();
-                    bCover.setPadding(0, 0, 0, 0);
-                    bCover.setImageBitmap(bm);
+            // A full photo is megabytes: reading, scaling and re-encoding it belongs off the
+            // thread that draws the screen.
+            final Uri picked = data.getData();
+            if (bCoverHint != null) bCoverHint.setText(s(R.string.reading_file));
+            new Thread(new Runnable() {
+                public void run() {
+                    byte[] b = null;
+                    String err = null;
+                    try {
+                        b = shrink(readAll(picked));
+                    } catch (Throwable t) {
+                        err = String.valueOf(t.getMessage());
+                    }
+                    final byte[] fb = b;
+                    final String fe = err;
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            if (fb == null || fb.length == 0) {
+                                if (bCoverHint != null) bCoverHint.setText(s(R.string.cover_keep));
+                                Toast.makeText(MainActivity.this, getString(R.string.image_error, String.valueOf(fe)), Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            bCoverBytes = fb;
+                            bCoverMime = com.aly.audiotagger.core.TagEngine.mimeOf(fb);
+                            bRemoveCover = false;
+                            Bitmap bm = BitmapFactory.decodeByteArray(fb, 0, fb.length);
+                            if (bm != null) {
+                                bCover.setBackground(null);
+                                bCover.clearColorFilter();
+                                bCover.setPadding(0, 0, 0, 0);
+                                bCover.setImageBitmap(bm);
+                            }
+                            bCoverHint.setText(getString(R.string.cover_all_hint, fb.length / 1024));
+                        }
+                    });
                 }
-                bCoverHint.setText(getString(R.string.cover_all_hint, b.length / 1024));
-            } catch (Throwable t) {
-                Toast.makeText(this, getString(R.string.image_error, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show();
+            }).start();
+        }
+        if (req == REQ_WRITE_BATCH || req == REQ_WRITE_COVERS) {
+            if (res != RESULT_OK) {
+                Toast.makeText(this, s(R.string.write_denied_status), Toast.LENGTH_LONG).show();
+                ErrorLog.add(this, s(R.string.screen_permissions), s(R.string.write_denied_status));
+                return;
             }
+            if (req == REQ_WRITE_BATCH) runBatchNow();
+            else fetchBatchCoversNow(coverRunButton);
+            return;
         }
         if (req == 61 && res == RESULT_OK && data != null && data.getData() != null) {
             String path = pathFromTreeUri(data.getData());
@@ -3188,7 +3368,7 @@ public class MainActivity extends Activity {
             s.add(path);
             Prefs.setExcludedDirs(this, s);
             refreshExclusions();
-            load();
+            reload();
             Toast.makeText(this, s(R.string.folder_excluded), Toast.LENGTH_SHORT).show();
         }
     }
@@ -3251,8 +3431,30 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ data
 
+    private volatile boolean loading;
+    private boolean loadPending;
+    private long lastLoadDoneAt;
+
+    /**
+     * Reading the library twice for one action was the rule before: a tab switch and the
+     * resume that follows it both asked, and each started its own MediaStore query. One runs
+     * at a time now, a repeat inside a quarter second is skipped, and a refresh asked for
+     * while a query is in flight runs as soon as it lands instead of being lost.
+     */
     private void load() {
+        load(false);
+    }
+
+    /** A refresh that has to happen even if one just did: the tags may have changed. */
+    private void reload() {
+        load(true);
+    }
+
+    private void load(final boolean force) {
         if (!hasRead()) return;
+        if (loading) { loadPending = true; return; }
+        if (!force && System.currentTimeMillis() - lastLoadDoneAt < 400L) return;
+        loading = true;
         new Thread(new Runnable() {
             public void run() {
                 List<AudioRepo.Item> items = AudioRepo.load(MainActivity.this);
@@ -3280,6 +3482,12 @@ public class MainActivity extends Activity {
                 final int frecs = recs.size();
                 runOnUiThread(new Runnable() {
                     public void run() {
+                        loading = false;
+                        lastLoadDoneAt = System.currentTimeMillis();
+                        if (loadPending) {
+                            loadPending = false;
+                            load(true);
+                        }
                         hiddenBySize = fhidden;
                         hiddenSounds = fsounds;
                         hiddenShort = fshorts;

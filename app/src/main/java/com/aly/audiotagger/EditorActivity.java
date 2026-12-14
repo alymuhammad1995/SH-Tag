@@ -195,7 +195,7 @@ public class EditorActivity extends Activity {
                 coverHint.setText(s(R.string.cover_will_remove));
             }
         });
-        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Fmt.dp(this, 40));
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, Fmt.dp(this, 44));
         bp.setMarginStart(Fmt.dp(this, 6));
         bp.setMarginEnd(Fmt.dp(this, 6));
         coverRow.setPadding(0, Fmt.dp(this, 12), 0, 0);
@@ -213,6 +213,7 @@ public class EditorActivity extends Activity {
         fetchBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { fetchCover(); }
         });
+        Fmt.pressable(fetchBtn);
         LinearLayout.LayoutParams fbp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         fbp.topMargin = Fmt.dp(this, 10);
         coverCard.addView(fetchBtn, fbp);
@@ -298,6 +299,7 @@ public class EditorActivity extends Activity {
         undoBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { showUndoList(); }
         });
+        Fmt.pressable(undoBtn);
         LinearLayout.LayoutParams up = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         up.topMargin = Fmt.dp(this, 10);
         fileCard.addView(undoBtn, up);
@@ -311,6 +313,7 @@ public class EditorActivity extends Activity {
         renameBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { renameFromTags(); }
         });
+        Fmt.pressable(renameBtn);
         LinearLayout.LayoutParams rnp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rnp.topMargin = Fmt.dp(this, 8);
         fileCard.addView(renameBtn, rnp);
@@ -333,7 +336,7 @@ public class EditorActivity extends Activity {
         playBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { togglePlay(); }
         });
-        playerBar.addView(playBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 36), Fmt.dp(this, 36)));
+        playerBar.addView(playBtn, new LinearLayout.LayoutParams(Fmt.dp(this, 44), Fmt.dp(this, 44)));
 
         posText = Fmt.text(this, "0:00", 11, Fmt.MUTED, false);
         posText.setPadding(Fmt.dp(this, 6), 0, Fmt.dp(this, 4), 0);
@@ -416,6 +419,7 @@ public class EditorActivity extends Activity {
         saveBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) { save(); }
         });
+        Fmt.pressable(saveBtn);
         footer.addView(saveBtn);
         root.addView(footer);
 
@@ -434,8 +438,10 @@ public class EditorActivity extends Activity {
         TextView b = Fmt.text(this, label, Fmt.T_FOOT, primary ? 0xFFFFFFFF : Fmt.MUTED, true);
         b.setGravity(Gravity.CENTER);
         b.setPadding(Fmt.dp(this, 16), 0, Fmt.dp(this, 16), 0);
+        b.setMinimumHeight(Fmt.dp(this, 44));
         b.setClickable(true);
         b.setBackground(primary ? Fmt.round(Fmt.PRIMARY, 10, this) : Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
+        Fmt.pressable(b);
         return b;
     }
 
@@ -563,21 +569,40 @@ public class EditorActivity extends Activity {
             return;
         }
         if (req == 21 && res == RESULT_OK && data != null && data.getData() != null) {
-            try {
-                byte[] b = shrink(readAll(data.getData()));
-                if (b == null || b.length == 0) {
-                    Toast.makeText(this, s(R.string.image_read_failed), Toast.LENGTH_SHORT).show();
-                    return;
+            // Reading, scaling and re-encoding a picked photo is megabytes of work: it runs on
+            // the io thread so the screen keeps drawing while it happens.
+            final Uri picked = data.getData();
+            coverHint.setText(s(R.string.reading_file));
+            io.execute(new Runnable() {
+                public void run() {
+                    byte[] b = null;
+                    String err = null;
+                    try {
+                        b = shrink(readAll(picked));
+                    } catch (Throwable t) {
+                        err = String.valueOf(t.getMessage());
+                    }
+                    final byte[] fb = b;
+                    final String fe = err;
+                    runOnUiThread(new Runnable() {
+                        public void run() {
+                            if (fb == null || fb.length == 0) {
+                                coverHint.setText(shownCover == null ? s(R.string.no_image_yet) : s(R.string.cover_unreadable));
+                                Toast.makeText(EditorActivity.this,
+                                        fe == null ? s(R.string.image_read_failed) : getString(R.string.image_error, fe),
+                                        Toast.LENGTH_SHORT).show();
+                                return;
+                            }
+                            newCover = fb;
+                            newCoverMime = TagEngine.mimeOf(fb);
+                            removeCover = false;
+                            shownCover = fb;
+                            showCover(fb);
+                            coverHint.setText(getString(R.string.cover_will_save, fb.length / 1024));
+                        }
+                    });
                 }
-                newCover = b;
-                newCoverMime = TagEngine.mimeOf(b);
-                removeCover = false;
-                shownCover = b;
-                showCover(b);
-                coverHint.setText(getString(R.string.cover_will_save, b.length / 1024));
-            } catch (Throwable t) {
-                Toast.makeText(this, getString(R.string.image_error, String.valueOf(t.getMessage())), Toast.LENGTH_LONG).show();
-            }
+            });
         }
     }
 
@@ -1148,10 +1173,10 @@ public class EditorActivity extends Activity {
 
     private void setBusy(boolean b, String msg) {
         busy = b;
-        saveBtn.setEnabled(!b);
-        undoBtn.setEnabled(!b);
-        coverBtn.setEnabled(!b);
-        removeCoverBtn.setEnabled(!b);
+        Fmt.setEnabled(saveBtn, !b);
+        Fmt.setEnabled(undoBtn, !b);
+        Fmt.setEnabled(coverBtn, !b);
+        Fmt.setEnabled(removeCoverBtn, !b);
         if (msg.length() > 0) status.setText(msg);
         saveBtn.setText(b ? s(R.string.saving) : s(R.string.save_to_file));
     }

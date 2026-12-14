@@ -14,14 +14,17 @@ public class UpdateJobService extends JobService {
         }
         Updates.check(this, new Updates.Callback() {
             public void done(String tag) {
-                if (tag != null) {
-                    String installed = "1.0.1";
-                    try {
-                        android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                        if (pi.versionName != null) installed = pi.versionName;
-                    } catch (Throwable ignored) {
-                    }
-                    if (Updates.isNewer(tag, installed)) UpdateNotify.show(UpdateJobService.this, tag);
+                // No guessed fallback here: without the installed version there is no honest
+                // comparison, and a wrong one is a notification about an update he already has.
+                String installed = null;
+                try {
+                    android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
+                    installed = pi.versionName;
+                } catch (Throwable ignored) {
+                }
+                if (tag != null && installed != null && installed.length() > 0
+                        && Updates.isNewer(tag, installed)) {
+                    UpdateNotify.show(UpdateJobService.this, tag);
                 }
                 jobFinished(params, false);
             }

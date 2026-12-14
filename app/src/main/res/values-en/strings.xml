@@ -23,9 +23,6 @@
     <string name="fill_something">Fill something first</string>
     <string name="pick_files_first">Select files first</string>
     <string name="working_file">Editing %1$d of %2$d • %3$s</string>
-    <string name="batch_result_unchanged">, %1$d already had those values</string>
-    <string name="batch_result_failed">, %1$d failed</string>
-    <string name="batch_result_of"> out of %1$d.</string>
     <string name="batch_fields_changed">%1$d fields</string>
     <string name="done">Done</string>
     <string name="excluded_toast">%1$d files hidden from the list. You can restore them in Settings.</string>
@@ -257,6 +254,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="fetch_running">Fetching album covers…</string>
     <string name="fetch_stopped">Stopped. Files already written are done.</string>
     <string name="fetch_done">Done: %1$d albums, %2$d files covered, %3$d albums with no match.</string>
+    <string name="fetch_write_failed">and %1$d files could not be written.</string>
     <string name="fetch_stop">Stop</string>
     <string name="fetch_progress">%1$d files covered, %2$d albums to go</string>
     <string name="select_all">Select all</string>

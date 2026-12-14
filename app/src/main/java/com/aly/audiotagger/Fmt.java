@@ -130,6 +130,32 @@ final class Fmt {
         return t;
     }
 
+    /**
+     * Pressed feedback for anything that answers a tap. iOS dims the content under the finger
+     * instead of painting a ripple, and the row keeps whatever background it already has.
+     */
+    static void pressable(View... views) {
+        for (final View v : views) {
+            if (v == null) continue;
+            v.setOnTouchListener(new View.OnTouchListener() {
+                public boolean onTouch(View view, android.view.MotionEvent e) {
+                    int a = e.getActionMasked();
+                    if (a == android.view.MotionEvent.ACTION_DOWN) view.setAlpha(view.isEnabled() ? 0.55f : 1f);
+                    else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL
+                            || a == android.view.MotionEvent.ACTION_OUTSIDE) view.setAlpha(1f);
+                    return false;
+                }
+            });
+        }
+    }
+
+    /** Enabled state that is also visible: a disabled button must not look tappable. */
+    static void setEnabled(View v, boolean on) {
+        if (v == null) return;
+        v.setEnabled(on);
+        v.setAlpha(on ? 1f : 0.4f);
+    }
+
     static View spacer(Context c, int heightDp) {
         View v = new View(c);
         v.setLayoutParams(new android.widget.LinearLayout.LayoutParams(1, dp(c, heightDp)));

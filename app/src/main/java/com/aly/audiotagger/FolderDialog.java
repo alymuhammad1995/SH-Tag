@@ -80,8 +80,20 @@ final class FolderDialog {
     }
 
     private void addRow(final File f, String name, final boolean isDir, boolean up) {
-        TextView chev = Fmt.text(act, up ? "\u2191" : isDir ? (LocaleHelper.isRtl(act) ? "\u2039" : "\u203A") : Fmt.size(f.length()), isDir ? 20 : Fmt.T_FOOT, Fmt.MUTED, false);
-        LinearLayout row = Sheet.row(act, null, up ? ".." : name, null, chev);
+        // A vector chevron, not a typed glyph: the text ones mirrored at the wrong moment and
+        // sat on a different optical weight than every other chevron in the app.
+        View trail;
+        if (isDir) {
+            android.widget.ImageView chev = new android.widget.ImageView(act);
+            chev.setImageResource(up ? R.drawable.ic_arrow_up
+                    : LocaleHelper.isRtl(act) ? R.drawable.ic_chevron_left : R.drawable.ic_chevron_right);
+            chev.setColorFilter(Fmt.MUTED);
+            chev.setLayoutParams(new LinearLayout.LayoutParams(Fmt.dp(act, 20), Fmt.dp(act, 20)));
+            trail = chev;
+        } else {
+            trail = Fmt.text(act, Fmt.size(f.length()), Fmt.T_FOOT, Fmt.MUTED, false);
+        }
+        LinearLayout row = Sheet.row(act, null, up ? ".." : name, null, trail);
         if (list.getChildCount() > 0) {
             View line = new View(act);
             line.setBackgroundColor(Fmt.LINE);

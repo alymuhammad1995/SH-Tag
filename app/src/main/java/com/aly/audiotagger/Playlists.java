@@ -37,8 +37,16 @@ final class Playlists {
         }
     }
 
-    private static SQLiteDatabase db(Context c) {
-        return new Helper(c).getWritableDatabase();
+    // One open handle for the process: a fresh helper per call reopened the database file for
+    // every single query, and opening a playlist runs a dozen of them.
+    private static Helper helper;
+    private static SQLiteDatabase open;
+
+    private static synchronized SQLiteDatabase db(Context c) {
+        if (open != null && open.isOpen()) return open;
+        if (helper == null) helper = new Helper(c.getApplicationContext());
+        open = helper.getWritableDatabase();
+        return open;
     }
 
     static List<P> all(Context c) {
@@ -163,12 +171,15 @@ final class Playlists {
     static int prune(Context c, long id) {
         List<String> paths = items(c, id);
         int gone = 0;
+        SQLiteDatabase d = db(c);
         for (String p : paths) {
             if (!new java.io.File(p).exists()) {
-                remove(c, id, p);
+                d.delete("item", "playlist_id=? AND path=?", new String[]{String.valueOf(id), p});
                 gone++;
             }
         }
+        // One rewrite of the positions, not one per removed song.
+        if (gone > 0) compact(c, id);
         return gone;
     }
 

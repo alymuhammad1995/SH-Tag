@@ -86,8 +86,11 @@ final class Sheet {
         TextView b = Fmt.text(c, label, Fmt.T_BODY, primary ? 0xFFFFFFFF : Fmt.PRIMARY, primary);
         b.setGravity(Gravity.CENTER);
         b.setPadding(0, Fmt.dp(c, 14), 0, Fmt.dp(c, 14));
+        b.setMinimumHeight(Fmt.dp(c, 48));
+        b.setGravity(Gravity.CENTER);
         b.setBackground(primary ? Fmt.round(Fmt.PRIMARY, 12, c) : Fmt.round(Fmt.SOFT, 12, c));
         b.setOnClickListener(l);
+        Fmt.pressable(b);
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         p.topMargin = Fmt.dp(c, 10);
         b.setLayoutParams(p);
@@ -112,6 +115,8 @@ final class Sheet {
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, Fmt.dp(c, 8), 0, Fmt.dp(c, 8));
+        row.setMinimumHeight(Fmt.dp(c, 48));
+        Fmt.pressable(row);
         if (left != null) row.addView(left);
         LinearLayout col = new LinearLayout(c);
         col.setOrientation(LinearLayout.VERTICAL);

@@ -20,7 +20,9 @@ final class Fonts {
     static final int PAIRS = 4;
     static final int DEFAULT_PAIR = PAIR_INTER_NOTO;
 
-    private static final Typeface[] CACHE = new Typeface[32];
+    // Keyed by the font resource id itself: an index into a fixed array can hand back the
+    // wrong face as soon as the resource ids shift.
+    private static final java.util.HashMap<Integer, Typeface> CACHE = new java.util.HashMap<Integer, Typeface>();
     private static int pair = DEFAULT_PAIR;
 
     private Fonts() {}
@@ -113,12 +115,12 @@ final class Fonts {
     }
 
     private static Typeface load(Context c, int fontRes) {
-        int slot = fontRes % CACHE.length;
-        if (CACHE[slot] != null) return CACHE[slot];
+        Typeface hit = CACHE.get(Integer.valueOf(fontRes));
+        if (hit != null) return hit;
         try {
             if (Build.VERSION.SDK_INT >= 26) {
                 Typeface t = c.getResources().getFont(fontRes);
-                CACHE[slot] = t;
+                if (t != null) CACHE.put(Integer.valueOf(fontRes), t);
                 return t;
             }
         } catch (Throwable ignored) {

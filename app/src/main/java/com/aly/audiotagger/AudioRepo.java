@@ -139,10 +139,16 @@ final class AudioRepo {
                 if (it.title == null || it.title.length() == 0) it.title = it.path.substring(it.path.lastIndexOf('/') + 1);
                 if (it.artist == null || it.artist.equals("<unknown>")) it.artist = "";
                 if (it.album == null || it.album.equals("<unknown>")) it.album = "";
-                if (!new java.io.File(it.path).exists()) {
-                    // the file is gone; drop the stale media-database row so it stops showing up
-                    try { ctx.getContentResolver().delete(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                            MediaStore.Audio.Media._ID + "=?", new String[]{String.valueOf(it.id)}); } catch (Throwable ignored) {}
+                java.io.File file = new java.io.File(it.path);
+                if (!file.exists()) {
+                    // The file is gone, so the row is stale. Only drop it when its folder is
+                    // really there: an unmounted card or an unreadable volume makes every file
+                    // look missing, and deleting the rows then would empty his media database.
+                    java.io.File parent = file.getParentFile();
+                    if (parent != null && parent.exists() && parent.canRead()) {
+                        try { ctx.getContentResolver().delete(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                MediaStore.Audio.Media._ID + "=?", new String[]{String.valueOf(it.id)}); } catch (Throwable ignored) {}
+                    }
                     continue;
                 }
                 Boolean known = COVER_CACHE.get(it.path + ":" + it.size);
