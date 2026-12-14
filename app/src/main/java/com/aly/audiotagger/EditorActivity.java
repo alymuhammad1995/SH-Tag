@@ -151,7 +151,7 @@ public class EditorActivity extends Activity {
         LinearLayout coverCard = new LinearLayout(this);
         coverCard.setOrientation(LinearLayout.VERTICAL);
         coverCard.setGravity(Gravity.CENTER_HORIZONTAL);
-        coverCard.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        coverCard.setBackground(Fmt.round(Fmt.CARD, 12, this));
         coverCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
 
         cover = new ImageView(this);
@@ -160,7 +160,7 @@ public class EditorActivity extends Activity {
         LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(Fmt.dp(this, 150), Fmt.dp(this, 150));
         coverCard.addView(cover, cp);
 
-        coverHint = Fmt.text(this, s(R.string.no_image_yet), 12, Fmt.MUTED, false);
+        coverHint = Fmt.text(this, s(R.string.no_image_yet), 13, Fmt.MUTED, false);
         coverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(coverHint);
 
@@ -208,7 +208,7 @@ public class EditorActivity extends Activity {
         body.addView(sectionLabel(R.string.block_data));
         LinearLayout fields = new LinearLayout(this);
         fields.setOrientation(LinearLayout.VERTICAL);
-        fields.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        fields.setBackground(Fmt.round(Fmt.CARD, 12, this));
         fields.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
         fTitle = addField(fields, s(R.string.field_title));
         fArtist = addField(fields, s(R.string.field_artist));
@@ -238,7 +238,7 @@ public class EditorActivity extends Activity {
         body.addView(sectionLabel(R.string.block_file));
         LinearLayout fileCard = new LinearLayout(this);
         fileCard.setOrientation(LinearLayout.VERTICAL);
-        fileCard.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        fileCard.setBackground(Fmt.round(Fmt.CARD, 12, this));
         fileCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 14), Fmt.dp(this, 16), Fmt.dp(this, 14));
         meta = Fmt.text(this, "", 13, Fmt.TEXT, false);
         fileCard.addView(meta);
@@ -313,7 +313,7 @@ public class EditorActivity extends Activity {
         resultBar.setVisibility(View.GONE);
         footer.addView(resultBar);
 
-        status = Fmt.text(this, "", 12, Fmt.MUTED, false);
+        status = Fmt.text(this, "", 13, Fmt.MUTED, false);
         status.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 8), Fmt.dp(this, 2), Fmt.dp(this, 8));
         footer.addView(status);
 
@@ -358,7 +358,7 @@ public class EditorActivity extends Activity {
     }
 
     private EditText addField(LinearLayout parent, String label) {
-        TextView l = Fmt.text(this, label, 12, Fmt.MUTED, false);
+        TextView l = Fmt.text(this, label, 13, Fmt.MUTED, false);
         l.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2), 0);
         parent.addView(l);
         EditText e = new EditText(this);

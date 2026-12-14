@@ -122,7 +122,7 @@ public class MainActivity extends Activity {
         String[] labels = {s(R.string.tab_songs), s(R.string.tab_batch), s(R.string.tab_settings)};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
-            TextView t = Fmt.text(this, labels[i], 10.5f, Fmt.MUTED, false);
+            TextView t = Fmt.text(this, labels[i], 11, Fmt.MUTED, false);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 4));
             int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
@@ -175,10 +175,10 @@ public class MainActivity extends Activity {
         h.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 20);
         h.setPadding(p, Fmt.dp(this, 18), p, Fmt.dp(this, 16));
-        TextView t = Fmt.text(this, title, 32, Fmt.TEXT, true);
+        TextView t = Fmt.text(this, title, 34, Fmt.TEXT, true);
         t.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
         h.addView(t);
-        TextView s = Fmt.text(this, sub, 14, Fmt.MUTED, false);
+        TextView s = Fmt.text(this, sub, 15, Fmt.MUTED, false);
         s.setGravity(LocaleHelper.isRtl(this) ? Gravity.RIGHT : Gravity.LEFT);
         s.setPadding(0, Fmt.dp(this, 6), 0, 0);
         s.setMaxLines(2);
@@ -195,7 +195,7 @@ public class MainActivity extends Activity {
         bar.setBackgroundColor(Fmt.BG);
         int p = Fmt.dp(this, 16);
         bar.setPadding(p, Fmt.dp(this, 14), p, Fmt.dp(this, 14));
-        TextView title = Fmt.text(this, s(R.string.app_name), 30, Fmt.TEXT, true);
+        TextView title = Fmt.text(this, s(R.string.app_name), 34, Fmt.TEXT, true);
         title.setMaxLines(1);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(title, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -243,9 +243,9 @@ public class MainActivity extends Activity {
 
         permCard = new LinearLayout(this);
         permCard.setOrientation(LinearLayout.VERTICAL);
-        permCard.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        permCard.setBackground(Fmt.round(Fmt.CARD, 12, this));
         permCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
-        permTitle = Fmt.text(this, "", 16, Fmt.TEXT, true);
+        permTitle = Fmt.text(this, "", 17, Fmt.TEXT, true);
         permCard.addView(permTitle);
         permBody = Fmt.text(this, "", 13, Fmt.MUTED, false);
         permBody.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 12));
@@ -317,7 +317,7 @@ public class MainActivity extends Activity {
         chipRow.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2), Fmt.dp(this, 2));
         String[][] chipDefs = {{"all", "filter_all"}, {"cover", "filter_no_cover"}, {"title", "filter_no_title"}, {"artist", "filter_no_artist"}};
         for (final String[] cd : chipDefs) {
-            TextView chip = Fmt.text(this, "", 12, Fmt.MUTED, false);
+            TextView chip = Fmt.text(this, "", 13, Fmt.MUTED, false);
             chip.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 7), Fmt.dp(this, 4), Fmt.dp(this, 7));
             chip.setGravity(Gravity.CENTER);
             chip.setSingleLine(true);
@@ -336,9 +336,9 @@ public class MainActivity extends Activity {
         LinearLayout countRow = new LinearLayout(this);
         countRow.setOrientation(LinearLayout.HORIZONTAL);
         countRow.setGravity(Gravity.CENTER_VERTICAL);
-        count = Fmt.text(this, "", 12, Fmt.MUTED, false);
+        count = Fmt.text(this, "", 13, Fmt.MUTED, false);
         countRow.addView(count, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView selBtn = Fmt.text(this, s(R.string.select), 12, Fmt.PRIMARY, true);
+        TextView selBtn = Fmt.text(this, s(R.string.select), 13, Fmt.PRIMARY, true);
         selBtn.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 6), Fmt.dp(this, 4), Fmt.dp(this, 6));
         selBtn.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -358,6 +358,7 @@ public class MainActivity extends Activity {
         emptyBox.setPadding(0, Fmt.dp(this, 48), 0, 0);
         android.widget.ImageView emptyIcon = new android.widget.ImageView(this);
         emptyIcon.setImageResource(R.drawable.ic_note);
+        emptyIcon.setColorFilter(Fmt.MUTED);
         LinearLayout.LayoutParams eip = new LinearLayout.LayoutParams(Fmt.dp(this, 56), Fmt.dp(this, 56));
         emptyBox.addView(emptyIcon, eip);
         TextView emptyText = Fmt.text(this, s(R.string.empty_none), 15, Fmt.TEXT, true);
@@ -430,7 +431,7 @@ public class MainActivity extends Activity {
             thp.setMarginEnd(Fmt.dp(MainActivity.this, 12));
             row.addView(thumb, thp);
             if (it.hasCover) Thumbs.load(it, thumb, side);
-            else { thumb.setImageResource(R.drawable.ic_note); thumb.setAlpha(0.45f); }
+            else { thumb.setImageResource(R.drawable.ic_note); thumb.setColorFilter(Fmt.MUTED); thumb.setPadding(Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11), Fmt.dp(MainActivity.this, 11)); }
 
             LinearLayout col = new LinearLayout(MainActivity.this);
             col.setOrientation(LinearLayout.VERTICAL);
@@ -440,7 +441,7 @@ public class MainActivity extends Activity {
             col.addView(t);
             String sub = it.artist.length() > 0 ? it.artist : s(R.string.unknown_artist);
             if (it.album.length() > 0) sub += " • " + it.album;
-            TextView s = Fmt.text(MainActivity.this, sub, 12, Fmt.MUTED, false);
+            TextView s = Fmt.text(MainActivity.this, sub, 13, Fmt.MUTED, false);
             s.setMaxLines(1);
             s.setEllipsize(android.text.TextUtils.TruncateAt.END);
             s.setPadding(0, Fmt.dp(MainActivity.this, 2), 0, 0);
@@ -455,12 +456,12 @@ public class MainActivity extends Activity {
                 tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
                 row.addView(tick, tp);
             }
-            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 10, Fmt.MUTED, true);
+            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 11, Fmt.MUTED, true);
             chip.setBackground(Fmt.round(Fmt.SOFT, 7, MainActivity.this));
             chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
                     Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
             row.addView(chip);
-            TextView chev = Fmt.text(MainActivity.this, LocaleHelper.isRtl(MainActivity.this) ? "‹" : "›", 20, Fmt.MUTED, false);
+            TextView chev = Fmt.text(MainActivity.this, LocaleHelper.isRtl(MainActivity.this) ? "‹" : "›", 22, Fmt.MUTED, false);
             chev.setPadding(Fmt.dp(MainActivity.this, 8), 0, 0, 0);
             row.addView(chev);
 
@@ -531,13 +532,13 @@ public class MainActivity extends Activity {
         LinearLayout coverCard = new LinearLayout(this);
         coverCard.setOrientation(LinearLayout.VERTICAL);
         coverCard.setGravity(Gravity.CENTER_HORIZONTAL);
-        coverCard.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        coverCard.setBackground(Fmt.round(Fmt.CARD, 12, this));
         coverCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
         bCover = new ImageView(this);
         bCover.setScaleType(ImageView.ScaleType.CENTER_CROP);
         bCover.setBackground(Fmt.round(Fmt.SOFT, 12, this));
         coverCard.addView(bCover, new LinearLayout.LayoutParams(Fmt.dp(this, 110), Fmt.dp(this, 110)));
-        bCoverHint = Fmt.text(this, s(R.string.cover_keep), 12, Fmt.MUTED, false);
+        bCoverHint = Fmt.text(this, s(R.string.cover_keep), 13, Fmt.MUTED, false);
         bCoverHint.setPadding(0, Fmt.dp(this, 8), 0, 0);
         coverCard.addView(bCoverHint);
         LinearLayout row = new LinearLayout(this);
@@ -568,7 +569,7 @@ public class MainActivity extends Activity {
 
         LinearLayout fields = new LinearLayout(this);
         fields.setOrientation(LinearLayout.VERTICAL);
-        fields.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        fields.setBackground(Fmt.round(Fmt.CARD, 12, this));
         fields.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 8), Fmt.dp(this, 16), Fmt.dp(this, 12));
         bArtist = addField(fields, s(R.string.field_artist));
         bAlbum = addField(fields, s(R.string.field_album));
@@ -606,11 +607,11 @@ public class MainActivity extends Activity {
         bResultCard.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 12), Fmt.dp(this, 16), Fmt.dp(this, 12));
         bResultText = Fmt.text(this, "", 13, Fmt.TEXT, true);
         bResultCard.addView(bResultText);
-        bResultDetail = Fmt.text(this, "", 12, Fmt.MUTED, false);
+        bResultDetail = Fmt.text(this, "", 13, Fmt.MUTED, false);
         bResultDetail.setPadding(0, Fmt.dp(this, 6), 0, 0);
         bResultDetail.setVisibility(View.GONE);
         bResultCard.addView(bResultDetail);
-        final TextView detailsToggle = Fmt.text(this, s(R.string.batch_details), 12, Fmt.PRIMARY, true);
+        final TextView detailsToggle = Fmt.text(this, s(R.string.batch_details), 13, Fmt.PRIMARY, true);
         detailsToggle.setPadding(0, Fmt.dp(this, 8), 0, 0);
         detailsToggle.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -796,7 +797,7 @@ public class MainActivity extends Activity {
         searchRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams srp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         srp.topMargin = Fmt.dp(this, 8);
-        TextView searchLabel = Fmt.text(this, s(R.string.show_search), 14, Fmt.TEXT, false);
+        TextView searchLabel = Fmt.text(this, s(R.string.show_search), 15, Fmt.TEXT, false);
         searchRow.addView(searchLabel, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView toggle = Fmt.text(this, Prefs.showSearch(this) ? s(R.string.on) : s(R.string.off), 13, 0xFFFFFFFF, true);
         toggle.setGravity(Gravity.CENTER);
@@ -819,7 +820,7 @@ public class MainActivity extends Activity {
         sizeRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams szp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         szp.topMargin = Fmt.dp(this, 14);
-        sizeRow.addView(Fmt.text(this, s(R.string.min_size), 14, Fmt.TEXT, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        sizeRow.addView(Fmt.text(this, s(R.string.min_size), 15, Fmt.TEXT, false), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         final TextView sizeToggle = Fmt.text(this, Prefs.minSizeOn(this) ? s(R.string.min_size_on) : s(R.string.min_size_off), 13, 0xFFFFFFFF, true);
         sizeToggle.setGravity(Gravity.CENTER);
         sizeToggle.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 8), Fmt.dp(this, 14), Fmt.dp(this, 8));
@@ -841,13 +842,13 @@ public class MainActivity extends Activity {
         stepRow.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout.LayoutParams stp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         stp.topMargin = Fmt.dp(this, 8);
-        TextView minus = Fmt.text(this, "−", 20, Fmt.PRIMARY, true);
+        TextView minus = Fmt.text(this, "−", 22, Fmt.PRIMARY, true);
         minus.setGravity(Gravity.CENTER);
         minus.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 2), Fmt.dp(this, 14), Fmt.dp(this, 4));
         minus.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
-        final TextView kbValue = Fmt.text(this, "", 14, Fmt.TEXT, true);
+        final TextView kbValue = Fmt.text(this, "", 15, Fmt.TEXT, true);
         kbValue.setGravity(Gravity.CENTER);
-        TextView plus = Fmt.text(this, "+", 20, Fmt.PRIMARY, true);
+        TextView plus = Fmt.text(this, "+", 22, Fmt.PRIMARY, true);
         plus.setGravity(Gravity.CENTER);
         plus.setPadding(Fmt.dp(this, 14), Fmt.dp(this, 2), Fmt.dp(this, 14), Fmt.dp(this, 4));
         plus.setBackground(Fmt.roundStroke(Fmt.FIELD, 10, Fmt.LINE, 1, this));
@@ -873,10 +874,10 @@ public class MainActivity extends Activity {
         stepRow.addView(plus);
         lib.addView(stepRow, stp);
 
-        minSizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 12, Fmt.MUTED, false);
+        minSizeHint = Fmt.text(this, getString(R.string.min_size_hint, Prefs.minSizeKb(this)), 13, Fmt.MUTED, false);
         minSizeHint.setPadding(0, Fmt.dp(this, 6), 0, 0);
         lib.addView(minSizeHint);
-        minSizeInfo = Fmt.text(this, getString(R.string.min_size_hidden, hiddenBySize), 12, Fmt.PRIMARY, true);
+        minSizeInfo = Fmt.text(this, getString(R.string.min_size_hidden, hiddenBySize), 13, Fmt.PRIMARY, true);
         minSizeInfo.setPadding(0, Fmt.dp(this, 4), 0, 0);
         lib.addView(minSizeInfo);
 
@@ -897,7 +898,7 @@ public class MainActivity extends Activity {
         lib.addView(exList);
         body.addView(lib);
 
-        TextView note = Fmt.text(this, s(R.string.exclusions_note), 12, Fmt.MUTED, false);
+        TextView note = Fmt.text(this, s(R.string.exclusions_note), 13, Fmt.MUTED, false);
         note.setPadding(Fmt.dp(this, 4), Fmt.dp(this, 12), Fmt.dp(this, 4), 0);
         body.addView(note);
 
@@ -910,7 +911,7 @@ public class MainActivity extends Activity {
     private LinearLayout card() {
         LinearLayout c = new LinearLayout(this);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setBackground(Fmt.round(Fmt.CARD, 16, this));
+        c.setBackground(Fmt.round(Fmt.CARD, 12, this));
         c.setPadding(Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16), Fmt.dp(this, 16));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.bottomMargin = Fmt.dp(this, 12);
@@ -942,7 +943,7 @@ public class MainActivity extends Activity {
         t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
         row.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
-        TextView back = Fmt.text(this, s(R.string.restore), 12, Fmt.PRIMARY, true);
+        TextView back = Fmt.text(this, s(R.string.restore), 13, Fmt.PRIMARY, true);
         back.setPadding(Fmt.dp(this, 10), Fmt.dp(this, 4), Fmt.dp(this, 4), Fmt.dp(this, 4));
         back.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
@@ -989,7 +990,7 @@ public class MainActivity extends Activity {
     }
 
     private EditText addField(LinearLayout parent, String label) {
-        TextView l = Fmt.text(this, label, 12, Fmt.MUTED, false);
+        TextView l = Fmt.text(this, label, 13, Fmt.MUTED, false);
         l.setPadding(Fmt.dp(this, 2), Fmt.dp(this, 10), Fmt.dp(this, 2), 0);
         parent.addView(l);
         EditText e = new EditText(this);

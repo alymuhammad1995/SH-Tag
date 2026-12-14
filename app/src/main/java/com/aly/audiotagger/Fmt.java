@@ -58,6 +58,9 @@ final class Fmt {
         d.setSystemUiVisibility(DARK ? (f & ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR) : (f | View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR));
     }
 
+    /** Fixed type scale (sp): large title, title, body, subhead, footnote, caption. */
+    static final int T_LARGE = 34, T_TITLE = 22, T_BODY = 17, T_SUB = 15, T_FOOT = 13, T_CAP = 11;
+
     private Fmt() {}
 
     static int dp(Context c, float v) {
@@ -87,6 +90,7 @@ final class Fmt {
         TextView t = new TextView(c);
         t.setText(s);
         t.setTextSize(sp);
+        t.setLineSpacing(0, 1.25f);
         t.setTextColor(color);
         if (bold) t.setTypeface(t.getTypeface(), android.graphics.Typeface.BOLD);
         return t;
