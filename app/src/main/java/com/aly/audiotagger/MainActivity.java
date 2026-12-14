@@ -371,11 +371,11 @@ public class MainActivity extends Activity {
     }
 
     private String trackCount(int n) {
-        return n == 1 ? s(R.string.group_track_one) : getString(R.string.group_tracks, n);
+        return getResources().getQuantityString(R.plurals.group_tracks, n, n);
     }
 
     private String albumCount(int n) {
-        return n == 1 ? s(R.string.group_album_one) : getString(R.string.group_albums, n);
+        return getResources().getQuantityString(R.plurals.group_albums, n, n);
     }
 
     private void buildGroups() {
@@ -785,7 +785,7 @@ public class MainActivity extends Activity {
     private void refreshSelection() {
         if (selectionBar == null) return;
         selectionBar.setVisibility(selected.isEmpty() ? View.GONE : View.VISIBLE);
-        if (!selected.isEmpty()) selCount.setText(getString(R.string.selected_count, selected.size()));
+        if (!selected.isEmpty()) selCount.setText(getResources().getQuantityString(R.plurals.selected_count, selected.size(), selected.size()));
         if (adapter != null) adapter.notifyDataSetChanged();
     }
 
@@ -814,7 +814,7 @@ public class MainActivity extends Activity {
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int p = Fmt.dp(this, 18);
-        body.setPadding(p, Fmt.dp(this, 12), p, Fmt.dp(this, 20));
+        body.setPadding(p, Fmt.dp(this, 12), p, Fmt.dp(this, 28));
 
         bCount = Fmt.text(this, "", 13, Fmt.PRIMARY, true);
         bCount.setPadding(0, 0, 0, Fmt.dp(this, 8));
@@ -940,7 +940,7 @@ public class MainActivity extends Activity {
             bCount.setText(s(R.string.batch_none));
             bCount.setTextColor(Fmt.MUTED);
         } else {
-            bCount.setText(getString(R.string.batch_count, selected.size()));
+            bCount.setText(getResources().getQuantityString(R.plurals.batch_count, selected.size(), selected.size()));
             bCount.setTextColor(Fmt.PRIMARY);
         }
     }
@@ -1007,7 +1007,7 @@ public class MainActivity extends Activity {
 
     private void showBatchSummary(BatchRunner.Summary s) {
         StringBuilder sb = new StringBuilder();
-        sb.append(getString(R.string.batch_result_head, s.ok));
+        sb.append(getResources().getQuantityString(R.plurals.batch_result_head, s.ok, s.ok));
         if (s.unchanged > 0) sb.append(getString(R.string.batch_result_unchanged, s.unchanged));
         if (s.failed > 0) sb.append(getString(R.string.batch_result_failed, s.failed));
         sb.append(getString(R.string.batch_result_of, s.results.size()));
@@ -1018,7 +1018,7 @@ public class MainActivity extends Activity {
             if (!r.ok) sb.append("\n✕ ").append(r.name).append(" — ").append(r.error);
         }
         if (bResultCard == null) return;
-        bResultText.setText(getString(R.string.batch_result_head, s.ok).replace("\n", " ").trim());
+        bResultText.setText(getResources().getQuantityString(R.plurals.batch_result_head, s.ok, s.ok).replace("\n", " ").trim());
         StringBuilder detail = new StringBuilder();
         for (BatchRunner.ItemResult r : s.results) {
             if (r.ok && !r.changes.isEmpty()) detail.append("✓ ").append(r.name).append(" — ").append(getString(R.string.batch_fields_changed, r.changes.size())).append("\n");
@@ -1028,6 +1028,10 @@ public class MainActivity extends Activity {
         }
         bResultDetail.setText(detail.toString().trim());
         bResultCard.setVisibility(View.VISIBLE);
+        if (s.ok > 0) {
+            EditText[] fields = {bArtist, bAlbum, bAlbumArtist, bGenre, bYear};
+            for (EditText f : fields) if (f != null) f.setText("");
+        }
     }
 
     // ------------------------------------------------------------ settings tab
@@ -1287,7 +1291,7 @@ public class MainActivity extends Activity {
     private void updateRecUi() {
         if (recInfo == null) return;
         boolean on = Prefs.skipRecordings(this);
-        recInfo.setText(on ? getString(R.string.skip_rec_count, hiddenRecs) : s(R.string.skip_rec_hint));
+        recInfo.setText(on ? getResources().getQuantityString(R.plurals.skip_rec_count, hiddenRecs, hiddenRecs) : s(R.string.skip_rec_hint));
     }
 
     /** The list of recordings the switch is hiding, each with a way back. */
@@ -1626,8 +1630,8 @@ public class MainActivity extends Activity {
             count.setText(groupTitle(openGroup, null));
         } else {
             count.setText(all.isEmpty() ? "" : (shown.size() == all.size()
-                    ? getString(R.string.file_count, all.size())
-                    : getString(R.string.file_count_filtered, all.size(), shown.size())));
+                    ? getResources().getQuantityString(R.plurals.file_count, all.size(), all.size())
+                    : getResources().getQuantityString(R.plurals.file_count_filtered, all.size(), all.size(), shown.size())));
         }
         emptyBox.setVisibility(visible == 0 ? View.VISIBLE : View.GONE);
         list.setVisibility(visible == 0 ? View.GONE : View.VISIBLE);

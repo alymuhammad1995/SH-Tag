@@ -6,11 +6,8 @@
     <string name="tab_settings">الإعدادات</string>
     <string name="search_hint">ابحث باسم الأغنية أو الفنان</string>
     <string name="select">تحديد</string>
-    <string name="selected_count">اتحدد %1$d ملف</string>
     <string name="exclude">استثناء</string>
     <string name="cancel">إلغاء</string>
-    <string name="file_count">عندك %1$d ملف صوتي</string>
-    <string name="file_count_filtered">عندك %1$d ملف صوتي • ظاهر %2$d</string>
     <string name="unknown_artist">فنان غير معروف</string>
     <string name="perm_title">محتاج إذن يقرا الأغاني</string>
     <string name="perm_body">التطبيق بيقرا قائمة الأغاني من التليفون عشان تعرف تختار منها. مفيش حاجة بتترفع ولا بتطلع بره الجهاز. وإذن التعديل بيتاخد ملف ملف وقت الحفظ.</string>
@@ -18,7 +15,6 @@
 
     <string name="batch_sub">قيم واحدة على كل الملفات المحددة. الخانة اللي تسيبها فاضية مش هتتغير.</string>
     <string name="batch_none">مفيش ملفات محددة. ارجع لتاب «الأغاني» واضغط «تحديد» واختار اللي تحبه.</string>
-    <string name="batch_count">هتتطبّق على %1$d ملف محدد</string>
     <string name="cover_keep">الكوفر زي ما هو</string>
     <string name="cover_all">صورة للكل</string>
     <string name="cover_none">من غير صورة</string>
@@ -28,7 +24,6 @@
     <string name="fill_something">اكتب حاجة الأول</string>
     <string name="pick_files_first">اختار ملفات الأول</string>
     <string name="working_file">بيعدّل %1$d من %2$d • %3$s</string>
-    <string name="batch_result_head">اتعدّل %1$d ملف</string>
     <string name="batch_result_unchanged">، و%1$d كان فيهم نفس القيم</string>
     <string name="batch_result_failed">، وفشل %1$d</string>
     <string name="batch_result_of"> من أصل %1$d.</string>
@@ -149,16 +144,75 @@
     <string name="mode_artist">فنان</string>
     <string name="mode_folder">مجلد</string>
     <string name="unknown_album">ألبوم غير معروف</string>
-    <string name="group_tracks">%1$d أغنية</string>
-    <string name="group_albums">%1$d ألبوم</string>
-    <string name="group_track_one">أغنية واحدة</string>
-    <string name="group_album_one">ألبوم واحد</string>
     <string name="skip_rec">تخطي التسجيلات الصوتية</string>
     <string name="skip_rec_hint">تسجيلات الصوت ومكالمات المسجل متشالة من القائمة.</string>
-    <string name="skip_rec_count">مخفي %1$d تسجيل</string>
     <string name="skip_rec_view">عرض</string>
     <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
     <string name="skip_rec_title">التسجيلات المخفية</string>
     <string name="min_size_value">%1$d ك.ب</string>
     <string name="restore_item">استعادة</string>
+    <plurals name="file_count">
+        <item quantity="zero">مفيش ملفات صوتية</item>
+        <item quantity="one">عندك ملف صوتي واحد</item>
+        <item quantity="two">عندك ملفين صوتيين</item>
+        <item quantity="few">عندك %1$d ملفات صوتية</item>
+        <item quantity="many">عندك %1$d ملف صوتي</item>
+        <item quantity="other">عندك %1$d ملف صوتي</item>
+    </plurals>
+    <plurals name="file_count_filtered">
+        <item quantity="zero">مفيش ملفات صوتية • ظاهر %2$d</item>
+        <item quantity="one">عندك ملف صوتي واحد • ظاهر %2$d</item>
+        <item quantity="two">عندك ملفين صوتيين • ظاهر %2$d</item>
+        <item quantity="few">عندك %1$d ملفات صوتية • ظاهر %2$d</item>
+        <item quantity="many">عندك %1$d ملف صوتي • ظاهر %2$d</item>
+        <item quantity="other">عندك %1$d ملف صوتي • ظاهر %2$d</item>
+    </plurals>
+    <plurals name="batch_count">
+        <item quantity="zero">مفيش ملفات محددة</item>
+        <item quantity="one">هتتطبّق على ملف واحد محدد</item>
+        <item quantity="two">هتتطبّق على ملفين محددين</item>
+        <item quantity="few">هتتطبّق على %1$d ملفات محددة</item>
+        <item quantity="many">هتتطبّق على %1$d ملف محدد</item>
+        <item quantity="other">هتتطبّق على %1$d ملف محدد</item>
+    </plurals>
+    <plurals name="skip_rec_count">
+        <item quantity="zero">مفيش تسجيلات مخفية</item>
+        <item quantity="one">مخفي تسجيل واحد</item>
+        <item quantity="two">مخفي تسجيلين</item>
+        <item quantity="few">مخفي %1$d تسجيلات</item>
+        <item quantity="many">مخفي %1$d تسجيل</item>
+        <item quantity="other">مخفي %1$d تسجيل</item>
+    </plurals>
+    <plurals name="batch_result_head">
+        <item quantity="zero">مفيش حاجة اتعدّلت</item>
+        <item quantity="one">اتعدّل ملف واحد</item>
+        <item quantity="two">اتعدّل ملفين</item>
+        <item quantity="few">اتعدّل %1$d ملفات</item>
+        <item quantity="many">اتعدّل %1$d ملف</item>
+        <item quantity="other">اتعدّل %1$d ملف</item>
+    </plurals>
+    <plurals name="group_tracks">
+        <item quantity="zero">مفيش أغاني</item>
+        <item quantity="one">أغنية واحدة</item>
+        <item quantity="two">أغنيتين</item>
+        <item quantity="few">%1$d أغاني</item>
+        <item quantity="many">%1$d أغنية</item>
+        <item quantity="other">%1$d أغنية</item>
+    </plurals>
+    <plurals name="group_albums">
+        <item quantity="zero">مفيش ألبومات</item>
+        <item quantity="one">ألبوم واحد</item>
+        <item quantity="two">ألبومين</item>
+        <item quantity="few">%1$d ألبومات</item>
+        <item quantity="many">%1$d ألبوم</item>
+        <item quantity="other">%1$d ألبوم</item>
+    </plurals>
+    <plurals name="selected_count">
+        <item quantity="zero">مفيش حاجة محددة</item>
+        <item quantity="one">اتحدد ملف واحد</item>
+        <item quantity="two">اتحدد ملفين</item>
+        <item quantity="few">اتحدد %1$d ملفات</item>
+        <item quantity="many">اتحدد %1$d ملف</item>
+        <item quantity="other">اتحدد %1$d ملف</item>
+    </plurals>
 </resources>
