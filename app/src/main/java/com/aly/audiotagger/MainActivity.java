@@ -122,15 +122,22 @@ public class MainActivity extends Activity {
         String[] labels = {s(R.string.tab_songs), s(R.string.tab_batch), s(R.string.tab_settings)};
         for (int i = 0; i < 3; i++) {
             final int idx = i;
-            TextView t = Fmt.text(this, labels[i], 13, Fmt.MUTED, true);
+            TextView t = Fmt.text(this, labels[i], 10.5f, Fmt.MUTED, false);
             t.setGravity(Gravity.CENTER);
-            t.setPadding(0, Fmt.dp(this, 10), 0, Fmt.dp(this, 10));
+            t.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 4));
+            int[] icons = {R.drawable.ic_tab_songs, R.drawable.ic_tab_batch, R.drawable.ic_tab_settings};
+            android.graphics.drawable.Drawable ic = getResources().getDrawable(icons[i]).mutate();
+            t.setCompoundDrawablesWithIntrinsicBounds(null, ic, null, null);
+            t.setCompoundDrawablePadding(Fmt.dp(this, 2));
             t.setOnClickListener(new View.OnClickListener() {
                 public void onClick(View v) { showTab(idx); }
             });
             bar.addView(t, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             tabButtons[i] = t;
         }
+        View hair = new View(this);
+        hair.setBackgroundColor(Fmt.LINE);
+        root.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
         root.addView(bar);
         root.setFocusableInTouchMode(true);
         root.requestFocus();
@@ -141,8 +148,12 @@ public class MainActivity extends Activity {
         tab = idx;
         for (int i = 0; i < 3; i++) {
             boolean on = i == idx;
-            tabButtons[i].setTextColor(on ? Fmt.PRIMARY : Fmt.MUTED);
-            tabButtons[i].setBackground(on ? Fmt.round(Fmt.CHIP, 10, this) : null);
+            int col = on ? Fmt.PRIMARY : Fmt.MUTED;
+            tabButtons[i].setTextColor(col);
+            tabButtons[i].setBackground(null);
+            for (android.graphics.drawable.Drawable d : tabButtons[i].getCompoundDrawables()) {
+                if (d != null) d.setTint(col);
+            }
         }
         content.removeAllViews();
         View v;
@@ -389,7 +400,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        body.addView(list, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         refreshSelection();
         return root;
     }
@@ -444,8 +455,8 @@ public class MainActivity extends Activity {
                 tp.setMarginEnd(Fmt.dp(MainActivity.this, 8));
                 row.addView(tick, tp);
             }
-            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 10, Fmt.PRIMARY, true);
-            chip.setBackground(Fmt.round(Fmt.CHIP, 7, MainActivity.this));
+            TextView chip = Fmt.text(MainActivity.this, it.ext().toUpperCase(Locale.ROOT), 10, Fmt.MUTED, true);
+            chip.setBackground(Fmt.round(Fmt.SOFT, 7, MainActivity.this));
             chip.setPadding(Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3),
                     Fmt.dp(MainActivity.this, 7), Fmt.dp(MainActivity.this, 3));
             row.addView(chip);
