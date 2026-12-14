@@ -305,12 +305,11 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="batch_prefilled">Fields every file agrees on are filled; the rest are marked as mixed</string>
     <string name="sec_updates">Updates</string>
     <string name="row_installed">Installed version</string>
-    <string name="installed_value">%1$s (%2$d)</string>
     <string name="row_last_checked">Last checked</string>
     <string name="row_look_for_update">Look for an update</string>
     <string name="check_now">Check now</string>
     <string name="row_tell_updates">Tell me about updates</string>
-    <string name="updates_hint">Checks once a day, and the download happens on the release page in your browser.</string>
+    <string name="updates_hint">Checks every time you open the app, and the download happens on the release page in your browser.</string>
     <string name="never_checked">Never</string>
     <string name="checked_just_now">just now</string>
     <string name="checked_minutes">%1$d min ago</string>
@@ -323,4 +322,9 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="update_checking">Checking…</string>
     <string name="update_latest">You are on the latest version (%1$s).</string>
     <string name="update_check_failed">Could not check just now. Check the connection and try again.</string>
+    <string name="update_channel">SH-Tag updates</string>
+    <string name="update_channel_desc">A notification when a newer SH-Tag is out.</string>
+    <string name="update_notification_title">A new SH-Tag version is out</string>
+    <string name="update_notification_body">Version %1$s is on GitHub. Tap for details.</string>
+    <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
 </resources>

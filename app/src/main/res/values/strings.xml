@@ -341,12 +341,11 @@ Almarai — Almarai Project Authors
     <string name="batch_prefilled">الخانات اللي كل الملفات متطابقة فيها مليانة، والباقي مكتوب جنبه قيم مختلفة</string>
     <string name="sec_updates">التحديثات</string>
     <string name="row_installed">الإصدار المثبّت</string>
-    <string name="installed_value">%1$s (%2$d)</string>
     <string name="row_last_checked">آخر فحص</string>
     <string name="row_look_for_update">دوّر على تحديث</string>
     <string name="check_now">افحص دلوقتي</string>
     <string name="row_tell_updates">بلّغني عن التحديثات</string>
-    <string name="updates_hint">بيفحص مرة في اليوم، والتنزيل بيحصل في صفحة الإصدارات على المتصفح.</string>
+    <string name="updates_hint">بيفحص كل مرة تفتح التطبيق، والتنزيل بيحصل في صفحة الإصدارات على المتصفح.</string>
     <string name="never_checked">لسه ما اتعملش</string>
     <string name="checked_just_now">دلوقتي</string>
     <string name="checked_minutes">من %1$d دقيقة</string>
@@ -359,4 +358,9 @@ Almarai — Almarai Project Authors
     <string name="update_checking">بيفحص…</string>
     <string name="update_latest">إنت على آخر إصدار (%1$s).</string>
     <string name="update_check_failed">مقدرتش أفحص دلوقتي. اتأكد من الاتصال وجرب تاني.</string>
+    <string name="update_channel">تحديثات SH-Tag</string>
+    <string name="update_channel_desc">إشعار لما ينزل إصدار أحدث من SH-Tag.</string>
+    <string name="update_notification_title">فيه إصدار جديد من SH-Tag</string>
+    <string name="update_notification_body">الإصدار %1$s نزل على GitHub. اضغط تشوف التفاصيل.</string>
+    <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
 </resources>

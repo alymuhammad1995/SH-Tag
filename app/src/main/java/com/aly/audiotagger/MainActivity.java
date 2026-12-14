@@ -127,12 +127,22 @@ public class MainActivity extends Activity {
         Prefs.applyTheme(this);
         Fmt.statusBar(this);
         setContentView(buildShell());
-        maybeCheckDaily();
+        UpdateScheduler.sync(this);
+        checkOnOpen();
         int startTab = pendingTab >= 0 ? pendingTab : TAB_SONGS;
         showTab(startTab);
         final int restoreY = pendingScroll;
         pendingTab = -1;
         pendingScroll = -1;
+        final String fromNotification = getIntent() == null ? null : getIntent().getStringExtra("update_tag");
+        if (fromNotification != null && fromNotification.length() > 0) {
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                public void run() {
+                    updateDialogTries = 0;
+                    showUpdateDialog(fromNotification);
+                }
+            }, 400);
+        }
         if (restoreY > 0 && settingsScroll != null) {
             settingsScroll.post(new Runnable() {
                 public void run() { settingsScroll.scrollTo(0, restoreY); }
@@ -2173,7 +2183,7 @@ public class MainActivity extends Activity {
         } catch (Throwable ignored) {
         }
         body.addView(flatRow(R.drawable.ic_info, s(R.string.row_installed),
-                getString(R.string.installed_value, vName, vCode), null, false, null));
+                getString(R.string.installed_build_value, vName, vCode, s(R.string.build_id)), null, false, null));
 
         lastCheckedRow = flatRow(R.drawable.ic_clock, s(R.string.row_last_checked),
                 Updates.relative(this, Prefs.lastChecked(this)), null, false, null);
@@ -2226,6 +2236,8 @@ public class MainActivity extends Activity {
         updatesToggle.setListener(new IosSwitch.Listener() {
             public void onChanged(boolean on) {
                 Prefs.setUpdatesOn(MainActivity.this, on);
+                UpdateScheduler.sync(MainActivity.this);
+                if (on) askNotificationPermission();
                 refreshLastChecked();
             }
         });
@@ -2260,24 +2272,26 @@ public class MainActivity extends Activity {
 
     // ------------------------------------------------------------ about screen
 
-    /** At most one check a day, and only when he wants to hear about updates. */
-    private void maybeCheckDaily() {
+    /** Android 13 and up needs this at runtime. A refusal costs the notification, nothing else. */
+    private void askNotificationPermission() {
+        if (Build.VERSION.SDK_INT < 33) return;
+        if (checkSelfPermission("android.permission.POST_NOTIFICATIONS") == PackageManager.PERMISSION_GRANTED) return;
+        try {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 20);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    /** Every time the app opens, and only when he wants to hear about updates. No gate. */
+    private void checkOnOpen() {
         if (!Prefs.updatesOn(this)) return;
-        long last = Prefs.lastChecked(this);
-        if (last > 0 && System.currentTimeMillis() - last < 24L * 60L * 60L * 1000L) return;
         Updates.check(this, new Updates.Callback() {
             public void done(final String tag) {
                 if (tag == null) return;
                 runOnUiThread(new Runnable() {
                     public void run() {
                         refreshLastChecked();
-                        String installed = "1.0";
-                        try {
-                            android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(getPackageName(), 0);
-                            if (pi.versionName != null) installed = pi.versionName;
-                        } catch (Throwable ignored) {
-                        }
-                        if (Updates.isNewer(tag, installed)) {
+                        if (Updates.isNewer(tag, installedVersion())) {
                             updateDialogTries = 0;
                             showUpdateDialog(tag);
                         }
@@ -3232,6 +3246,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         super.onRequestPermissionsResult(code, perms, res);
+        if (code == 20) return;   // notifications refused or allowed: nothing else changes
         updatePermCard();
         if (hasRead()) load();
         else ErrorLog.add(this, s(R.string.screen_permissions), s(R.string.log_perm_refused));

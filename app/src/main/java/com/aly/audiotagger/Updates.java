@@ -27,7 +27,10 @@ final class Updates {
                     tag = latestTag();
                 } catch (Throwable ignored) {
                 }
-                if (tag != null) Prefs.setLastChecked(c, System.currentTimeMillis());
+                if (tag != null) {
+                    Prefs.setLastChecked(c, System.currentTimeMillis());
+                    Prefs.setLatestTag(c, tag);
+                }
                 final String found = tag;
                 if (cb != null) cb.done(found);
             }

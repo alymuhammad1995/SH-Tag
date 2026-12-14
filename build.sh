@@ -12,7 +12,16 @@ mkdir -p build/res build/gen build/classes build/dex build/out
 
 VERSION_NAME=$(grep -m1 'android:versionName' app/src/main/AndroidManifest.xml | sed 's/.*versionName="\([^"]*\)".*/\1/')
 VERSION_CODE=$(grep -m1 'android:versionCode' app/src/main/AndroidManifest.xml | sed 's/.*versionCode="\([^"]*\)".*/\1/')
-echo "== aapt2 compile (version $VERSION_NAME, code $VERSION_CODE)"
+echo "== build id"
+BUILD_ID=$(git -C "$(dirname "$0")" rev-parse --short HEAD 2>/dev/null || true)
+if [ -z "$BUILD_ID" ]; then BUILD_ID=$(date +%y%m%d%H%M); fi
+cat > app/src/main/res/values/build_info.xml <<XMLEOF
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="build_id">$BUILD_ID</string>
+</resources>
+XMLEOF
+echo "== aapt2 compile (version $VERSION_NAME, code $VERSION_CODE, build $BUILD_ID)"
 $BT/aapt2 compile --dir app/src/main/res -o build/res/resources.zip
 
 echo "== aapt2 link"

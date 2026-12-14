@@ -126,6 +126,27 @@ final class Prefs {
         sp(c).edit().putBoolean("updates_on", on).apply();
     }
 
+    static String latestTag(Context c) {
+        return sp(c).getString("latest_tag", "");
+    }
+
+    static long latestTagAt(Context c) {
+        return sp(c).getLong("latest_tag_at", 0L);
+    }
+
+    static void setLatestTag(Context c, String tag) {
+        sp(c).edit().putString("latest_tag", tag == null ? "" : tag)
+                .putLong("latest_tag_at", System.currentTimeMillis()).apply();
+    }
+
+    static String notifiedTag(Context c) {
+        return sp(c).getString("notified_tag", "");
+    }
+
+    static void setNotifiedTag(Context c, String tag) {
+        sp(c).edit().putString("notified_tag", tag == null ? "" : tag).apply();
+    }
+
     static long lastChecked(Context c) {
         return sp(c).getLong("last_checked", 0L);
     }
