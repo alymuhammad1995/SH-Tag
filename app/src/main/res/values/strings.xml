@@ -12,7 +12,6 @@
     <string name="perm_body">التطبيق بيقرا قائمة الأغاني من التليفون عشان تعرف تختار منها. مفيش حاجة بتترفع ولا بتطلع بره الجهاز. وإذن التعديل بيتاخد ملف ملف وقت الحفظ.</string>
     <string name="perm_button">اسمح بالقراءة</string>
 
-    <string name="batch_sub">قيم واحدة على كل الملفات المحددة. الخانة اللي تسيبها فاضية مش هتتغير.</string>
     <string name="batch_none">مفيش ملفات محددة.</string>
     <string name="cover_keep">الكوفر زي ما هو</string>
     <string name="cover_all">صورة للكل</string>
@@ -27,20 +26,15 @@
     <string name="done">تمام</string>
     <string name="excluded_toast">اتشال %1$d ملف من القائمة.</string>
 
-    <string name="settings_sub">الشكل، واللغة، والقائمة اللي بتظهرلك.</string>
     <string name="theme_system">زي النظام</string>
     <string name="theme_light">فاتح</string>
     <string name="theme_dark">غامق</string>
-    <string name="lang_ar">العربية</string>
-    <string name="lang_en">English</string>
-    <string name="lang_system">زي النظام</string>
     <string name="nothing_excluded">مفيش حاجة مستثناة.</string>
     <string name="restore">رجّع</string>
     <string name="dir_label">مجلد: %1$s</string>
     <string name="file_label">ملف: %1$s</string>
     <string name="folder_excluded">المجلد اتشال من القائمة</string>
     <string name="folder_path_failed">مش قادر أحدد مسار المجلد ده</string>
-    <string name="no_file_picker">مش قادر أفتح مستعرض المجلدات</string>
     <string name="no_image_picker">مفيش تطبيق صور متاح</string>
     <string name="image_error">مشكلة في الصورة: %1$s</string>
 
@@ -120,7 +114,6 @@
     <string name="batch_details">التفاصيل</string>
     <string name="batch_hide_details">إخفاء التفاصيل</string>
     <string name="pick_cover">اختار الغلاف</string>
-    <string name="min_size_off_hint">الخاصية مقفولة. كل الملفات ظاهرة.</string>
     <string name="write_denied_status">النظام ماسمحش بالتعديل على الملف ده.</string>
     <string name="image_read_failed">مش قادر أقرا الصورة</string>
     <string name="cover_not_found_body">مالقيناش غلاف مناسب. اتأكد إن الفنان والألبوم مكتوبين صح وإن النت شغال، وجرّب تاني.</string>
@@ -128,10 +121,7 @@
     <string name="batch_stopped">اتوقف بعد %1$d من %2$d. الباقي ماتلمسش.</string>
     <string name="unknown_album">ألبوم غير معروف</string>
     <string name="skip_rec_hint">تسجيلات الصوت ومكالمات المسجل متشالة من القائمة.</string>
-    <string name="skip_rec_none">مفيش تسجيلات مخفية.</string>
-    <string name="skip_rec_title">التسجيلات المخفية</string>
     <string name="min_size_value">%1$d ك.ب</string>
-    <string name="restore_item">استعادة</string>
     <plurals name="file_count">
         <item quantity="zero">مفيش ملفات صوتية</item>
         <item quantity="one">عندك ملف صوتي واحد</item>
@@ -196,13 +186,9 @@
         <item quantity="many">اتحدد %1$d ملف</item>
         <item quantity="other">اتحدد %1$d ملف</item>
     </plurals>
-    <string name="sec_appearance">المظهر</string>
-    <string name="sec_customization">التخصيص</string>
-    <string name="sec_editor">المحرر</string>
     <string name="sec_about">عن التطبيق</string>
     <string name="row_theme">المظهر</string>
     <string name="row_accent">لون التمييز</string>
-    <string name="row_language">اللغة</string>
     <string name="accent_blue">أزرق</string>
     <string name="accent_green">أخضر</string>
     <string name="accent_orange">برتقالي</string>
@@ -212,13 +198,8 @@
     <string name="row_min">تصغير الملفات الصغيرة</string>
     <string name="row_folders">استبعاد مجلد</string>
     <string name="row_remember_sort">تذكّر الترتيب</string>
-    <string name="row_simple_editor">محرر مبسط</string>
-    <string name="row_round_covers">أغلفة دائرية</string>
     <string name="row_licences">التراخيص</string>
     <string name="ok">موافق</string>
-    <string name="simple_editor_hint">شاشة التعديل بتعرض الاسم والفنان والألبوم والغلاف بس.</string>
-    <string name="round_covers_hint">أغلفة الألبومات في القائمة بتظهر دايرة.</string>
-    <string name="remember_sort_hint">الترتيب اللي تختاره يفضل زي ما هو لما تفتح التطبيق تاني.</string>
     <string name="licences_body">التطبيق ده مكتوب ليك مخصوص. بيستخدم مكتبات أندرويد القياسية بس، وكل الكود بتاعه موجود على GitHub.
 
 الخطوط المرفقة:
@@ -236,8 +217,6 @@ Almarai — Almarai Project Authors
     <string name="row_skip_sounds">تخطي نغمات الإشعارات</string>
     <string name="skip_sounds_hint">نغمات الإشعارات والرنين والمنبهات مش هتظهر في المكتبة.</string>
     <string name="empty_sounds_hint">أصوات الإشعارات والنغمات متخطية من الإعدادات.</string>
-    <string name="row_skip_short">تخطي المقاطع الأقصر من 60 ثانية</string>
-    <string name="skip_short_hint">أي مقطع أقصر من دقيقة مش هيظهر في المكتبة.</string>
     <string name="empty_rule_sounds">أصوات الإشعارات متخطية من الإعدادات</string>
     <string name="empty_rule_short">المقاطع الأقصر من دقيقة متخطية من الإعدادات</string>
     <string name="empty_rule_size">الملفات الصغيرة متخطية من الإعدادات</string>
@@ -277,7 +256,7 @@ Almarai — Almarai Project Authors
     <string name="move_down">تحت</string>
     <string name="playlist_added">اتضافت %1$d أغنية</string>
     <string name="delete_word">حذف</string>
-    <string name="playlist_none">مفيش قوائم. اعمل واحدة الأول.</string>
+    <string name="playlist_none">مفيش قوائم.</string>
     <string name="playlist_empty">القائمة فاضية</string>
     <string name="cover_found_from">الغلاف اتلقى من %1$s</string>
     <string name="fetch_covers">جلب الأغلفة</string>
@@ -296,7 +275,7 @@ Almarai — Almarai Project Authors
     <string name="about_version">الإصدار %1$s (%2$d)</string>
     <string name="about_author">طُوّر بواسطة %1$s</string>
     <string name="about_author_name">Aly Shoughi</string>
-    <string name="file_has_no_tags">الملف مفيش فيه وسوم. اكتب اللي تحبه واحفظ.</string>
+    <string name="file_has_no_tags">الملف مفيش فيه وسوم.</string>
     <string name="about_row_formats">الصيغ</string>
     <string name="about_formats_value">MP3، FLAC، M4A، OGG</string>
     <string name="about_row_account">الحساب</string>
@@ -338,11 +317,9 @@ Almarai — Almarai Project Authors
     <string name="batch_reading">بقرا وسوم الملفات…</string>
     <string name="batch_mixed">قيم مختلفة</string>
     <string name="batch_prefilled">الخانات اللي كل الملفات متطابقة فيها مليانة، والباقي مكتوب جنبه قيم مختلفة</string>
-    <string name="sec_updates">التحديثات</string>
     <string name="row_installed">الإصدار المثبّت</string>
     <string name="row_last_checked">آخر فحص</string>
     <string name="row_look_for_update">دوّر على تحديث</string>
-    <string name="check_now">افحص دلوقتي</string>
     <string name="row_tell_updates">بلّغني عن التحديثات</string>
     <string name="updates_hint">بيفحص كل مرة تفتح التطبيق، والتنزيل بيحصل في صفحة الإصدارات على المتصفح.</string>
     <string name="never_checked">لسه ما اتعملش</string>
@@ -374,7 +351,6 @@ Almarai — Almarai Project Authors
     <string name="lyrics">كلمات</string>
     <string name="queue">قائمة</string>
     <string name="no_lyrics">مفيش كلمات في الملف ده.</string>
-    <string name="playing_now_marker">بيتشغّل دلوقتي</string>
     <string name="widget_idle">مفيش أغنية</string>
     <string name="playback_channel">التشغيل</string>
     <string name="screen_player">المشغل</string>
@@ -403,7 +379,6 @@ Almarai — Almarai Project Authors
     <string name="sort_date">التاريخ</string>
     <string name="sort_duration">المدة</string>
     <string name="rescan">إعادة مسح المكتبة</string>
-    <string name="rescanned">اتعمل مسح جديد للمكتبة.</string>
     <string name="row_edit">تعديل</string>
     <string name="row_play">تشغيل</string>
     <string name="row_queue">ضيف لقائمة التشغيل</string>
@@ -438,7 +413,6 @@ Almarai — Almarai Project Authors
     <string name="cover_source">مصدر الغلاف</string>
     <string name="row_text_size">حجم الخط</string>
     <string name="row_lock_screen">إظهار على شاشة القفل</string>
-    <string name="notify_note">أزرار السماعة نفسها متظبّطة من صفحة التشغيل، مش من هنا، عشان الإعداد يبقى في مكان واحد.</string>
     <string name="row_backup">نسخة احتياطية قبل الحفظ</string>
     <string name="backup_hint">بيتحفظ نسخة من الملف قبل أي تعديل.</string>
     <string name="row_editor_fields">الحقول الظاهرة في المحرر</string>
@@ -516,4 +490,9 @@ Almarai — Almarai Project Authors
         <item quantity="many">%1$d مجموعة فيهم نسخ من نفس التسجيل</item>
         <item quantity="other">%1$d مجموعة فيهم نسخ من نفس التسجيل</item>
     </plurals>
+    <string name="batch_sub_rule">الخانة اللي تسيبها فاضية مش هتتغير.</string>
+    <string name="rescan_running">بمسح المكتبة…</string>
+    <string name="rescan_result">اتضاف %1$d، واتشال %2$d.</string>
+    <string name="rescan_detail">اتفحص %1$d ملف مش في الفهرس واتطلب من النظام يرشفهم.</string>
+    <string name="rescan_no_listing">مقدرتش أعدّي على المجلدات (النظام مش سامح)، فالمكتبة اتقرت تاني من فهرس النظام بس.</string>
 </resources>

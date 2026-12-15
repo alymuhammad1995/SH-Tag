@@ -12,7 +12,6 @@
     <string name="perm_body">The app reads the song list from the phone so you can pick from it. Nothing is uploaded or leaves the device. Write permission is asked per file when you save.</string>
     <string name="perm_button">Allow reading</string>
 
-    <string name="batch_sub">One set of values for every selected file. A field you leave empty is not changed.</string>
     <string name="batch_none">No files selected.</string>
     <string name="cover_keep">Cover stays as it is</string>
     <string name="cover_all">Cover for all</string>
@@ -27,20 +26,15 @@
     <string name="done">Done</string>
     <string name="excluded_toast">%1$d files were taken out of the list.</string>
 
-    <string name="settings_sub">Appearance, language, and what the library shows.</string>
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="lang_ar">العربية</string>
-    <string name="lang_en">English</string>
-    <string name="lang_system">System</string>
     <string name="nothing_excluded">Nothing is hidden.</string>
     <string name="restore">Restore</string>
     <string name="dir_label">Folder: %1$s</string>
     <string name="file_label">File: %1$s</string>
     <string name="folder_excluded">Folder hidden from the list</string>
     <string name="folder_path_failed">Could not resolve that folder path</string>
-    <string name="no_file_picker">Could not open a folder browser</string>
     <string name="no_image_picker">No image app available</string>
     <string name="image_error">Image problem: %1$s</string>
 
@@ -120,7 +114,6 @@
     <string name="batch_details">Details</string>
     <string name="batch_hide_details">Hide details</string>
     <string name="pick_cover">Choose a cover</string>
-    <string name="min_size_off_hint">Turned off. Every file is shown.</string>
     <string name="write_denied_status">The system did not allow editing this file.</string>
     <string name="image_read_failed">Could not read the image</string>
     <string name="cover_not_found_body">No matching cover found. Check the artist and album, make sure you are online, and try again.</string>
@@ -128,10 +121,7 @@
     <string name="batch_stopped">Stopped after %1$d of %2$d. The rest were not touched.</string>
     <string name="unknown_album">Unknown album</string>
     <string name="skip_rec_hint">Voice recordings and recorder calls stay out of the list.</string>
-    <string name="skip_rec_none">No recordings are hidden.</string>
-    <string name="skip_rec_title">Hidden recordings</string>
     <string name="min_size_value">%1$d KB</string>
-    <string name="restore_item">Restore</string>
     <plurals name="file_count">
         <item quantity="one">%1$d audio file</item>
         <item quantity="other">%1$d audio files</item>
@@ -164,13 +154,9 @@
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
-    <string name="sec_appearance">Appearance</string>
-    <string name="sec_customization">Customization</string>
-    <string name="sec_editor">Editor</string>
     <string name="sec_about">About</string>
     <string name="row_theme">Theme</string>
     <string name="row_accent">Accent colour</string>
-    <string name="row_language">Language</string>
     <string name="accent_blue">Blue</string>
     <string name="accent_green">Green</string>
     <string name="accent_orange">Orange</string>
@@ -180,13 +166,8 @@
     <string name="row_min">Skip small files</string>
     <string name="row_folders">Exclude a folder</string>
     <string name="row_remember_sort">Remember sort</string>
-    <string name="row_simple_editor">Simple editor</string>
-    <string name="row_round_covers">Round covers</string>
     <string name="row_licences">Licences</string>
     <string name="ok">OK</string>
-    <string name="simple_editor_hint">The editor shows title, artist, album and cover only.</string>
-    <string name="round_covers_hint">Album covers in the list are drawn as circles.</string>
-    <string name="remember_sort_hint">The sort you pick stays as it is when you open the app again.</string>
     <string name="licences_body">This app was written for you. It uses only the standard Android libraries, and all of its code is on GitHub.
 
 Bundled fonts:
@@ -204,8 +185,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="row_skip_sounds">Skip notification sounds</string>
     <string name="skip_sounds_hint">Ringtones, alarms and notification sounds stay out of the library.</string>
     <string name="empty_sounds_hint">Notification and ringtone audio is skipped in Settings.</string>
-    <string name="row_skip_short">Skip clips shorter than 60 seconds</string>
-    <string name="skip_short_hint">Anything under a minute stays out of the library.</string>
     <string name="empty_rule_sounds">notification sounds are skipped in Settings</string>
     <string name="empty_rule_short">clips under a minute are skipped in Settings</string>
     <string name="empty_rule_size">small files are skipped in Settings</string>
@@ -245,7 +224,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="move_down">Move down</string>
     <string name="playlist_added">%1$d songs added</string>
     <string name="delete_word">Delete</string>
-    <string name="playlist_none">No playlists yet. Create one first.</string>
+    <string name="playlist_none">No playlists.</string>
     <string name="playlist_empty">This playlist is empty</string>
     <string name="cover_found_from">Cover found on %1$s</string>
     <string name="fetch_covers">Fetch covers</string>
@@ -264,7 +243,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="about_version">Version %1$s (%2$d)</string>
     <string name="about_author">Built By %1$s</string>
     <string name="about_author_name">Aly Shoughi</string>
-    <string name="file_has_no_tags">This file has no tags yet. Type what you want and save.</string>
+    <string name="file_has_no_tags">This file has no tags.</string>
     <string name="about_row_formats">Formats</string>
     <string name="about_formats_value">MP3, FLAC, M4A, OGG</string>
     <string name="about_row_account">Account</string>
@@ -302,11 +281,9 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="batch_reading">Reading the files…</string>
     <string name="batch_mixed">Mixed values</string>
     <string name="batch_prefilled">Fields every file agrees on are filled; the rest are marked as mixed</string>
-    <string name="sec_updates">Updates</string>
     <string name="row_installed">Installed version</string>
     <string name="row_last_checked">Last checked</string>
     <string name="row_look_for_update">Look for an update</string>
-    <string name="check_now">Check now</string>
     <string name="row_tell_updates">Tell me about updates</string>
     <string name="updates_hint">Checks every time you open the app, and the download happens on the release page in your browser.</string>
     <string name="never_checked">Never</string>
@@ -338,7 +315,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="lyrics">Lyrics</string>
     <string name="queue">Queue</string>
     <string name="no_lyrics">This file has no lyrics.</string>
-    <string name="playing_now_marker">Playing now</string>
     <string name="widget_idle">Nothing playing</string>
     <string name="playback_channel">Playback</string>
     <string name="screen_player">Player</string>
@@ -363,7 +339,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="sort_date">Date added</string>
     <string name="sort_duration">Duration</string>
     <string name="rescan">Rescan the library</string>
-    <string name="rescanned">The library was scanned again.</string>
     <string name="row_edit">Edit</string>
     <string name="row_play">Play</string>
     <string name="row_queue">Add to queue</string>
@@ -398,7 +373,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="cover_source">Cover source</string>
     <string name="row_text_size">Text size</string>
     <string name="row_lock_screen">Show on the lock screen</string>
-    <string name="notify_note">The headset buttons themselves are set on the Playback page, not here, so the setting lives in one place.</string>
     <string name="row_backup">Back up before saving</string>
     <string name="backup_hint">A copy of the file is kept before every edit.</string>
     <string name="row_editor_fields">Fields shown in the editor</string>
@@ -464,4 +438,9 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
         <item quantity="one">%1$d group of copies of the same recording</item>
         <item quantity="other">%1$d groups of copies of the same recording</item>
     </plurals>
+    <string name="batch_sub_rule">A field you leave empty is not changed.</string>
+    <string name="rescan_running">Rescanning the library…</string>
+    <string name="rescan_result">%1$d added, %2$d removed.</string>
+    <string name="rescan_detail">%1$d files that were not in the index were handed to the system scanner.</string>
+    <string name="rescan_no_listing">Could not walk the folders (the system does not allow it here), so the library was only re-read from the system index.</string>
 </resources>

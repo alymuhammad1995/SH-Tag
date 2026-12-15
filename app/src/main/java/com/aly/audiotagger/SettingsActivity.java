@@ -277,7 +277,7 @@ public class SettingsActivity extends Activity {
         listing.addView(toggle(s(R.string.row_search), null, Prefs.showSearch(this), new IosSwitch.Listener() {
             public void onChanged(boolean on) { Prefs.setShowSearch(SettingsActivity.this, on); }
         }));
-        listing.addView(toggle(s(R.string.row_remember_sort), s(R.string.remember_sort_hint), Prefs.rememberSort(this),
+        listing.addView(toggle(s(R.string.row_remember_sort), null, Prefs.rememberSort(this),
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) { Prefs.setRememberSort(SettingsActivity.this, on); }
                 }));
@@ -350,7 +350,6 @@ public class SettingsActivity extends Activity {
                     }
                 }));
         bodyHolder.addView(card);
-        bodyHolder.addView(caption(s(R.string.notify_note)));
         return page;
     }
 

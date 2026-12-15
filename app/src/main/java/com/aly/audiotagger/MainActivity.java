@@ -2009,9 +2009,7 @@ public class MainActivity extends Activity {
         rescan.setOnClickListener(new View.OnClickListener() {
             public void onClick(View v) {
                 h.dismiss();
-                AudioRepo.COVER_CACHE_CLEAR();
-                reload();
-                Toast.makeText(MainActivity.this, s(R.string.rescanned), Toast.LENGTH_SHORT).show();
+                rescanLibrary();
             }
         });
         Fmt.pressable(rescan);
@@ -2109,7 +2107,7 @@ public class MainActivity extends Activity {
         ScrollView sc = new ScrollView(this);
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.addView(header(s(R.string.tab_batch), s(R.string.batch_sub)));
+        page.addView(header(s(R.string.tab_batch), s(R.string.batch_sub_rule)));
         LinearLayout body = new LinearLayout(this);
         body.setOrientation(LinearLayout.VERTICAL);
         int p = Fmt.dp(this, 18);
@@ -3023,6 +3021,121 @@ public class MainActivity extends Activity {
     }
 
 
+
+    /**
+     * A real rescan, in two parts that are each true: the system scanner is asked to index audio
+     * files it does not know about (only where the folders can be listed at all), then the
+     * library is read again from the system index, which drops rows whose files are gone. What
+     * changed is reported as counts, never as a cheerful toast that may be a lie.
+     */
+    private void rescanLibrary() {
+        final java.util.Set<String> before = new java.util.HashSet<String>();
+        for (AudioRepo.Item it : all) before.add(it.path);
+        final Sheet.Handle h = Sheet.open(this, s(R.string.rescan));
+        final TextView status = Fmt.text(this, s(R.string.rescan_running), Fmt.T_SUB, Fmt.MUTED, false);
+        status.setPadding(0, Fmt.dp(this, 6), 0, Fmt.dp(this, 6));
+        h.body.addView(status);
+        h.body.addView(Sheet.action(this, s(R.string.done), true, new View.OnClickListener() {
+            public void onClick(View v) { h.dismiss(); }
+        }));
+        h.dialog.show();
+        new Thread(new Runnable() {
+            public void run() {
+                int scanned = 0;
+                boolean listed = false;
+                try {
+                    listed = true;
+                    scanned = scanUnindexed(before);
+                } catch (Throwable t) {
+                    listed = false;
+                }
+                AudioRepo.COVER_CACHE_CLEAR();
+                final java.util.List<AudioRepo.Item> fresh = AudioRepo.load(MainActivity.this);
+                java.util.Set<String> now = new java.util.HashSet<String>();
+                for (AudioRepo.Item it : fresh) now.add(it.path);
+                int added = 0, removed = 0;
+                for (String p : now) if (!before.contains(p)) added++;
+                for (String p : before) if (!now.contains(p)) removed++;
+                final int fadded = added, fremoved = removed, fscanned = scanned;
+                final boolean flisted = listed;
+                runOnUiThread(new Runnable() {
+                    public void run() {
+                        if (isFinishing()) return;
+                        h.body.removeAllViews();
+                        TextView res = Fmt.text(MainActivity.this,
+                                getString(R.string.rescan_result, fadded, fremoved), Fmt.T_SUB, Fmt.TEXT, true);
+                        h.body.addView(res);
+                        TextView detail = Fmt.text(MainActivity.this,
+                                flisted ? getString(R.string.rescan_detail, fscanned) : s(R.string.rescan_no_listing),
+                                Fmt.T_FOOT, Fmt.MUTED, false);
+                        detail.setPadding(0, Fmt.dp(MainActivity.this, 8), 0, 0);
+                        h.body.addView(detail);
+                        h.body.addView(Sheet.action(MainActivity.this, s(R.string.done), true,
+                                new View.OnClickListener() {
+                                    public void onClick(View v) { h.dismiss(); }
+                                }));
+                        all.clear();
+                        all.addAll(fresh);
+                        filter(search == null ? "" : search.getText().toString());
+                        refreshPlayUi();
+                    }
+                });
+            }
+        }).start();
+    }
+
+    /**
+     * Walks the audio folders the system keeps and asks the media scanner to index the files the
+     * library does not know yet. Bounded on purpose: a rescan must not read the whole card.
+     */
+    private int scanUnindexed(java.util.Set<String> known) {
+        String[] roots = {"Music", "Download", "Recordings", "DCIM", "Podcasts", "Audio"};
+        java.io.File base = android.os.Environment.getExternalStorageDirectory();
+        java.util.List<String> paths = new java.util.ArrayList<String>();
+        for (String r : roots) {
+            java.io.File dir = new java.io.File(base, r);
+            collectAudio(dir, known, paths, 0);
+            if (paths.size() >= 400) break;
+        }
+        if (paths.isEmpty()) return 0;
+        final java.util.concurrent.CountDownLatch latch = new java.util.concurrent.CountDownLatch(1);
+        final int total = paths.size();
+        android.media.MediaScannerConnection.scanFile(this, paths.toArray(new String[0]), null,
+                new android.media.MediaScannerConnection.OnScanCompletedListener() {
+                    private int seen;
+
+                    public void onScanCompleted(String path, android.net.Uri uri) {
+                        // The latch opens when the scanner has answered for every file, not the first.
+                        if (++seen >= total) latch.countDown();
+                    }
+                });
+        try {
+            latch.await(10, java.util.concurrent.TimeUnit.SECONDS);
+        } catch (InterruptedException ignored) {
+        }
+        return paths.size();
+    }
+
+    private void collectAudio(java.io.File dir, java.util.Set<String> known, java.util.List<String> out, int depth) {
+        if (depth > 4 || out.size() >= 400) return;
+        java.io.File[] files = dir.listFiles();
+        if (files == null) return;
+        for (java.io.File f : files) {
+            if (out.size() >= 400) return;
+            if (f.isDirectory()) {
+                if (!f.getName().startsWith(".")) collectAudio(f, known, out, depth + 1);
+                continue;
+            }
+            String name = f.getName();
+            if (name.startsWith(".")) continue;
+            int dot = name.lastIndexOf('.');
+            if (dot < 0) continue;
+            if (!AudioRepo.isSupported(name.substring(dot + 1).toLowerCase(java.util.Locale.ROOT))) continue;
+            String path = f.getAbsolutePath();
+            if (known.contains(path)) continue;
+            out.add(path);
+        }
+    }
 
     private void refreshExclusions() {
         if (exList == null) return;
