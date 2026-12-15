@@ -13,7 +13,7 @@
     <string name="perm_button">Allow reading</string>
 
     <string name="batch_sub">One set of values for every selected file. A field you leave empty is not changed.</string>
-    <string name="batch_none">No files selected. Go to the Songs tab, tap Select, and pick the ones you want.</string>
+    <string name="batch_none">No files selected.</string>
     <string name="cover_keep">Cover stays as it is</string>
     <string name="cover_all">Cover for all</string>
     <string name="cover_none">No cover</string>
@@ -25,7 +25,7 @@
     <string name="working_file">Editing %1$d of %2$d • %3$s</string>
     <string name="batch_fields_changed">%1$d fields</string>
     <string name="done">Done</string>
-    <string name="excluded_toast">%1$d files hidden from the list. You can restore them in Settings.</string>
+    <string name="excluded_toast">%1$d files were taken out of the list.</string>
 
     <string name="settings_sub">Appearance, language, and what the library shows.</string>
     <string name="theme_system">System</string>
@@ -324,7 +324,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="update_channel">SH-Tag updates</string>
     <string name="update_channel_desc">A notification when a newer SH-Tag is out.</string>
     <string name="update_notification_title">A new SH-Tag version is out</string>
-    <string name="update_notification_body">Version %1$s is on GitHub. Tap for details.</string>
+    <string name="update_notification_body">Version %1$s is on GitHub.</string>
     <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
     <string name="player_title">Now playing</string>
     <string name="previous">Previous</string>
@@ -339,7 +339,7 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="queue">Queue</string>
     <string name="no_lyrics">This file has no lyrics.</string>
     <string name="playing_now_marker">Playing now</string>
-    <string name="widget_idle">Open SH-Tag and pick a song</string>
+    <string name="widget_idle">Nothing playing</string>
     <string name="playback_channel">Playback</string>
     <string name="screen_player">Player</string>
     <string name="favourite_add">Add to favourites</string>
@@ -383,7 +383,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="sec_notify">Notifications</string>
     <string name="sec_tags">Tags</string>
     <string name="row_replay_gain">Loudness levelling</string>
-    <string name="replay_gain_hint">Match every file by its ReplayGain value</string>
     <string name="replay_gain_note">Android has no loudness API, so the app reads the file\'s own ReplayGain tags and turns the volume down by that amount. A file without those tags plays untouched, and a tag that asks for a boost cannot be honoured above the original level.</string>
     <string name="replay_gain_mode">Levelling by</string>
     <string name="replay_gain_track">Track</string>
@@ -391,7 +390,6 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="row_resume_last">Resume the last track</string>
     <string name="resume_last_hint">The player opens on the last track at the same second, without starting by itself</string>
     <string name="row_headset">Headset control</string>
-    <string name="headset_hint">Headset buttons control playback</string>
     <string name="row_scan_folders">Excluded folders</string>
     <string name="row_short">Hide short files</string>
     <string name="short_hint">Clips shorter than %1$d seconds are left out of the library</string>
@@ -400,10 +398,9 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="cover_source">Cover source</string>
     <string name="row_text_size">Text size</string>
     <string name="row_lock_screen">Show on the lock screen</string>
-    <string name="lock_screen_hint">Title, artwork and transport on the lock screen</string>
     <string name="notify_note">The headset buttons themselves are set on the Playback page, not here, so the setting lives in one place.</string>
     <string name="row_backup">Back up before saving</string>
-    <string name="backup_hint">A copy of the file is kept before every edit so it can be restored</string>
+    <string name="backup_hint">A copy of the file is kept before every edit.</string>
     <string name="row_editor_fields">Fields shown in the editor</string>
     <string name="row_rename_pattern">Rename pattern</string>
     <string name="pattern_artist_title">Artist - title</string>
@@ -422,14 +419,13 @@ All under the SIL Open Font License 1.1, and the full licence texts ship with th
     <string name="row_clear_covers">Clear the cover cache</string>
     <string name="covers_cleared">Cache cleared, covers are read again</string>
     <string name="row_min_size">Smallest file size</string>
-    <string name="rec_hint">Voice and call recordings stay out of the library.</string>
     <string name="legacy_text_note">This file stores its tags in an old Windows encoding. It is shown here as Arabic, and saving writes it as proper Unicode.</string>
     <string name="save_unverified">Warning: these fields were written but did not read back the same: %1$s. The file may be locked, or the format may not accept that field.</string>
     <string name="batch_unverified">%1$d fields did not read back as written</string>
     <string name="row_battery">Keep running in the background</string>
     <string name="battery_on">Allowed</string>
     <string name="battery_off">Restricted by the system</string>
-    <string name="battery_note">Funtouch OS stops apps from working in the background. While this is restricted, playback can stop when the screen locks. Choosing Allowed takes you to the system setting.</string>
+    <string name="battery_note">Funtouch OS stops apps from working in the background. While this is restricted, playback can stop when the screen locks.</string>
     <string name="battery_manual">Open the battery settings, choose this app, then pick "No restrictions".</string>
     <string name="cannot_play">Cannot play %1$s. Android has no decoder for this format, but its tags can still be edited.</string>
     <string name="format_read_only">%1$s files are read-only here: the tag library cannot write this container. Saving is off so it never claims a write that did not happen.</string>

@@ -13,7 +13,7 @@
     <string name="perm_button">اسمح بالقراءة</string>
 
     <string name="batch_sub">قيم واحدة على كل الملفات المحددة. الخانة اللي تسيبها فاضية مش هتتغير.</string>
-    <string name="batch_none">مفيش ملفات محددة. ارجع لتاب «الأغاني» واضغط «تحديد» واختار اللي تحبه.</string>
+    <string name="batch_none">مفيش ملفات محددة.</string>
     <string name="cover_keep">الكوفر زي ما هو</string>
     <string name="cover_all">صورة للكل</string>
     <string name="cover_none">من غير صورة</string>
@@ -25,7 +25,7 @@
     <string name="working_file">بيعدّل %1$d من %2$d • %3$s</string>
     <string name="batch_fields_changed">%1$d حقل</string>
     <string name="done">تمام</string>
-    <string name="excluded_toast">اتشال %1$d ملف من القائمة. تقدر ترجّعهم من الإعدادات.</string>
+    <string name="excluded_toast">اتشال %1$d ملف من القائمة.</string>
 
     <string name="settings_sub">الشكل، واللغة، والقائمة اللي بتظهرلك.</string>
     <string name="theme_system">زي النظام</string>
@@ -360,7 +360,7 @@ Almarai — Almarai Project Authors
     <string name="update_channel">تحديثات SH-Tag</string>
     <string name="update_channel_desc">إشعار لما ينزل إصدار أحدث من SH-Tag.</string>
     <string name="update_notification_title">فيه إصدار جديد من SH-Tag</string>
-    <string name="update_notification_body">الإصدار %1$s نزل على GitHub. اضغط تشوف التفاصيل.</string>
+    <string name="update_notification_body">الإصدار %1$s نزل على GitHub.</string>
     <string name="installed_build_value">%1$s (%2$d) · %3$s</string>
     <string name="player_title">قيد التشغيل</string>
     <string name="previous">السابق</string>
@@ -375,7 +375,7 @@ Almarai — Almarai Project Authors
     <string name="queue">قائمة</string>
     <string name="no_lyrics">مفيش كلمات في الملف ده.</string>
     <string name="playing_now_marker">بيتشغّل دلوقتي</string>
-    <string name="widget_idle">افتح SH-Tag واختار أغنية</string>
+    <string name="widget_idle">مفيش أغنية</string>
     <string name="playback_channel">التشغيل</string>
     <string name="screen_player">المشغل</string>
     <string name="favourite_add">ضيف للمفضلة</string>
@@ -423,7 +423,6 @@ Almarai — Almarai Project Authors
     <string name="sec_notify">الإشعارات</string>
     <string name="sec_tags">الوسوم</string>
     <string name="row_replay_gain">تطبيع الصوت</string>
-    <string name="replay_gain_hint">يظبّط علو كل ملف حسب ReplayGain</string>
     <string name="replay_gain_note">مفيش في أندرويد واجهة لتطبيع الصوت، فالتطبيق بيقرا وسوم ReplayGain من الملف نفسه ويخفّض الصوت على أساسها. الملف اللي مش فيه الوسوم دي بيشتغل زي ما هو، ولو الوسم بيطلب رفع الصوت مش بنقدر نرفع فوق الأصل.</string>
     <string name="replay_gain_mode">طريقة التطبيع</string>
     <string name="replay_gain_track">حسب الأغنية</string>
@@ -431,7 +430,6 @@ Almarai — Almarai Project Authors
     <string name="row_resume_last">استئناف آخر أغنية</string>
     <string name="resume_last_hint">المشغل يفتح على آخر أغنية ونفس الثانية، من غير ما يشتغل لوحده</string>
     <string name="row_headset">التحكم بالسماعة</string>
-    <string name="headset_hint">أزرار السماعة تتحكم في التشغيل</string>
     <string name="row_scan_folders">المجلدات المستبعدة</string>
     <string name="row_short">إخفاء الملفات القصيرة</string>
     <string name="short_hint">المقاطع الأقصر من %1$d ثانية تختفي من المكتبة</string>
@@ -440,10 +438,9 @@ Almarai — Almarai Project Authors
     <string name="cover_source">مصدر الغلاف</string>
     <string name="row_text_size">حجم الخط</string>
     <string name="row_lock_screen">إظهار على شاشة القفل</string>
-    <string name="lock_screen_hint">اسم الأغنية والغلاف وأزرار التشغيل على شاشة القفل</string>
     <string name="notify_note">أزرار السماعة نفسها متظبّطة من صفحة التشغيل، مش من هنا، عشان الإعداد يبقى في مكان واحد.</string>
     <string name="row_backup">نسخة احتياطية قبل الحفظ</string>
-    <string name="backup_hint">بيتحفظ نسخة من الملف قبل أي تعديل، عشان تقدر ترجّعه</string>
+    <string name="backup_hint">بيتحفظ نسخة من الملف قبل أي تعديل.</string>
     <string name="row_editor_fields">الحقول الظاهرة في المحرر</string>
     <string name="row_rename_pattern">نمط إعادة التسمية</string>
     <string name="pattern_artist_title">الفنان - الاسم</string>
@@ -470,14 +467,13 @@ Almarai — Almarai Project Authors
     <string name="row_clear_covers">امسح كاش الأغلفة</string>
     <string name="covers_cleared">الكاش اتمسح، والأغلفة هتتقري تاني</string>
     <string name="row_min_size">أصغر حجم للملف</string>
-    <string name="rec_hint">تسجيلات الصوت والمكالمات مش هتظهر في المكتبة.</string>
     <string name="legacy_text_note">الوسوم في الملف ده محفوظة بترميز ويندوز القديم. عرضتها بالعربي، والحفظ هيكتبها Unicode سليم.</string>
     <string name="save_unverified">تحذير: الحقول دي اتبعتت للملف بس مرجعتش زي ما هي: %1$s. الملف ممكن يكون مقفول أو الصيغة مش بتقبل الحقل ده.</string>
     <string name="batch_unverified">%1$d حقل مرجعش زي ما اتكتب</string>
     <string name="row_battery">شغال في الخلفية</string>
     <string name="battery_on">مسموح</string>
     <string name="battery_off">مقيّد من النظام</string>
-    <string name="battery_note">فونوش بيفصل التطبيقات عن الشغل في الخلفية. لو ده مقفول، الصوت ممكن يقف لما الشاشة تتقفل. اختار "مسموح" وده بيوديك لإعدادات النظام.</string>
+    <string name="battery_note">فونوش بيفصل التطبيقات عن الشغل في الخلفية. لو ده مقفول، الصوت ممكن يقف لما الشاشة تتقفل.</string>
     <string name="battery_manual">افتح إعدادات البطارية واختار التطبيق، وبعدين "بلا قيود".</string>
     <string name="cannot_play">مش قادر أشغّل %1$s. أندرويد مفيهوش decoder للصيغة دي، بس تقدر تعدّل وسومها من المحرر.</string>
     <string name="format_read_only">الملفات من نوع %1$s بتتقري بس: المكتبة اللي بنستخدمها مش بتكتب وسوم فيها. الحفظ مقفول عشان ميقولش إنه نجح وهو مش بيكتب.</string>

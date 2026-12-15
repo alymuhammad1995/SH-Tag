@@ -136,7 +136,7 @@ public class SettingsActivity extends Activity {
         bodyHolder.addView(card);
 
         LinearLayout norm = card();
-        norm.addView(toggle(s(R.string.row_replay_gain), s(R.string.replay_gain_hint), Prefs.replayGain(this),
+        norm.addView(toggle(s(R.string.row_replay_gain), null, Prefs.replayGain(this),
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) {
                         Prefs.setReplayGain(SettingsActivity.this, on);
@@ -179,7 +179,7 @@ public class SettingsActivity extends Activity {
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) { Prefs.setResumeLast(SettingsActivity.this, on); }
                 }));
-        toggles.addView(toggle(s(R.string.row_headset), s(R.string.headset_hint), Prefs.headsetButtons(this),
+        toggles.addView(toggle(s(R.string.row_headset), null, Prefs.headsetButtons(this),
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) {
                         Prefs.setHeadsetButtons(SettingsActivity.this, on);
@@ -247,7 +247,7 @@ public class SettingsActivity extends Activity {
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) { Prefs.setSkipSounds(SettingsActivity.this, on); }
                 }));
-        rules.addView(toggle(s(R.string.row_rec), s(R.string.rec_hint), Prefs.skipRecordings(this),
+        rules.addView(toggle(s(R.string.row_rec), null, Prefs.skipRecordings(this),
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) { Prefs.setSkipRecordings(SettingsActivity.this, on); }
                 }));
@@ -342,7 +342,7 @@ public class SettingsActivity extends Activity {
             public void onClick(View v) { showSections(); }
         });
         LinearLayout card = card();
-        card.addView(toggle(s(R.string.row_lock_screen), s(R.string.lock_screen_hint), Prefs.lockScreen(this),
+        card.addView(toggle(s(R.string.row_lock_screen), null, Prefs.lockScreen(this),
                 new IosSwitch.Listener() {
                     public void onChanged(boolean on) {
                         Prefs.setLockScreen(SettingsActivity.this, on);
